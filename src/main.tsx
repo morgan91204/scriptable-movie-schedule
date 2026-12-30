@@ -1374,6 +1374,19 @@ class App {
   favQuery = ""; // 收藏電影頁的搜尋字
   favJob: { q: string; job: Promise<GlobalHits> } | null = null;
   favWas: FavMovie[] = []; // 打開「我的收藏」那時的收藏：這些片下面的「現正上映」不再列一次；這次才點 ♡ 的留在原位，可以馬上取消
+  favOff: FavMovie[] = []; // 這次在上面「已收藏」點 ♥ 取消的：留在原位變成 ♡，可以馬上點回來
+  favTop: FavMovie[] = []; // 上面「已收藏」現在列著的，照畫面的順序
+  favTopMemo: { sig: string; job: Promise<FavRow[]> } | null = null;
+  /** 上面「已收藏」要列的：這次才收藏的加在最前面；進來時就有的、在上面取消的都留在原位，離開這一頁才拿掉 */
+  favTopRows(): Promise<FavRow[]> {
+    const favs = this.settings.favMovies || [], stay = [...this.favWas, ...this.favOff];
+    const old = this.favTop.map((f) => favs.find(favSame(f)) || (stay.some(favSame(f)) ? f : null)).filter(Boolean) as FavMovie[];
+    this.favTop = [...favs.filter((f) => !old.some(favSame(f))), ...old];
+    if (this.favTop.every((f, i) => f === favs[i]) && favs.length === this.favTop.length) return favs.length ? this.favRowsJob() : Promise.resolve([]);
+    const sig = this.favTop.map((f) => f.key + "#" + (f.fid || "") + (f.fest ? "@" + f.fest.id : "")).join(",");
+    if (!this.favTopMemo || this.favTopMemo.sig !== sig) this.favTopMemo = { sig, job: favMovieRows({ ...this.settings, favMovies: this.favTop }).catch(() => [] as FavRow[]) };
+    return this.favTopMemo.job;
+  }
   favNowMax = NOW_PAGE; // 下面的「現正上映」畫到第幾部（快滑到底才接著畫）
   /** 收藏電影頁：管理收藏電影的地方。上面是已經收藏的（含現在的狀態）；
    *  搜尋會把全部的電影一起找：上映中、即將上映、已下檔（2016 年至今）、影展片（含往年）。
@@ -1395,6 +1408,9 @@ class App {
   openFavs(): void {
     this.cinemaFavQuery = this.favQuery = this.favPplQuery = this.issuerQuery = "";
     this.favWas = [...(this.settings.favMovies || [])];
+    this.favTop = [...this.favWas];
+    this.favOff = [];
+    this.favTopMemo = null;
     this.favNowMax = NOW_PAGE;
     this.go(() => this.favsView(), "讀取收藏…");
   }
@@ -1470,9 +1486,10 @@ class App {
       body = await this.watchBody(tools);
     } else {
       // 沒搜尋：已經收藏的（含現在的狀態），加上現正上映的片可以直接點愛心
-      const rows = favs.length ? await this.favRowsJob() : []; // 這次執行查過（5 分鐘內）就直接用
+      const rows = await this.favTopRows(); // 這次執行查過（5 分鐘內）就直接用
+      const off = (f: FavMovie) => { const h = heart(f.title, f); return { ...h, onTap: () => { if (!this.favOff.some(favSame(f))) this.favOff.push(f); h.onTap(); } }; };
       const was = { ...this.settings, favMovies: this.favWas };
-      const movies = (await loadMovies().catch(() => [] as TwMovie[])).filter((m) => !m.comingSoon && !(isFavMovie(was, { title: m.title, release: m.release || "" }) && isFavMovie(this.settings, { title: m.title, release: m.release || "" })));
+      const movies = (await loadMovies().catch(() => [] as TwMovie[])).filter((m) => !m.comingSoon && !isFavMovie(was, { title: m.title, release: m.release || "" }));
       const now = movies.slice(0, this.favNowMax);
       const thumb = await this.listThumbs([
         ...rows.map((r) => ({ key: "fav|" + r.fav.key, job: this.posterJobOf.fav(r) })),
@@ -1480,8 +1497,8 @@ class App {
       ], this.favNowMax > NOW_PAGE ? 0 : 600);
       body = (
         <>
-          <Section title={`已收藏（${favs.length}）`} hint={favs.length ? "點片名進那部片的頁面；點 ♥ 取消收藏。下檔的片也會留在這裡。" : "還沒有收藏。用上面的搜尋找電影，或在下面的清單點 ♡。"}>
-            {rows.map((r) => <Item thumb={thumb("fav|" + r.fav.key)} title={r.fav.title} subtitle={[favTwin(favs, r.fav), r.line].filter(Boolean).join("｜")} onTap={() => this.openFavRow(r)} action={heart(r.fav.title, r.fav)} />)}
+          <Section title={`已收藏（${favs.length}）`} hint={rows.length ? "點片名進那部片的頁面；點 ♥ 取消收藏。下檔的片也會留在這裡。" : "還沒有收藏。用上面的搜尋找電影，或在下面的清單點 ♡。"}>
+            {rows.map((r) => <Item thumb={thumb("fav|" + r.fav.key)} title={r.fav.title} subtitle={[favTwin(favs, r.fav), r.line].filter(Boolean).join("｜")} onTap={() => this.openFavRow(r)} action={off(r.fav)} />)}
           </Section>
           {/* data-stay：點這裡的 ♡，上面的「已收藏」會多一列，畫面要停在手指按的地方 */}
           <div data-stay="now"><Section title={`現正上映（${movies.length}）`} hint="已下檔的片、即將上映的片、影展片，用上面的搜尋找。">

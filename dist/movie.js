@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.30-0239
+// @movie-schedule-app 電影行程 v2026.12.30-0808
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -805,10 +805,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* 首頁「我的收藏」：切換列下面直接是內容；影人是一排圓形照片 */
 .fav-seg .seg{margin:var(--gap-s) 0 0}.fav-home .fav-seg .seg{margin:0 0 var(--gap-s)}
 .fav-home .hwk-row{margin-top:0;padding-top:0}
-.hwk-row.ppl{gap:var(--gap-xs);padding-left:calc(var(--gut) + var(--inset) - 8px)} /* 8 = 一格 88 減照片 72 的一半：第一張照片對齊標題 */
-.fv-p{flex:none;width:88px;display:flex;flex-direction:column;align-items:center;color:var(--fg)}
-.fv-p .pp-av{width:72px;height:72px;font-size:24px}
-.fv-p b{word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35;text-align:center}
+.hwk-row.ppl{--pw:calc(var(--t-foot)*6 + 4px);--pa:calc(72px*var(--fs));--po:calc((var(--pw) - var(--pa))/2);gap:var(--gap-xs);padding-left:calc(var(--gut) + var(--inset) - var(--po))} /* 一格放得下 6 個字（克里斯多福・），照片跟著文字放大；--po = 照片到格子邊的距離，扣掉它第一張照片才對齊標題 */
+.fv-p{flex:none;width:var(--pw);display:flex;flex-direction:column;align-items:center;color:var(--fg)}
+.fv-p .pp-av{width:var(--pa);height:var(--pa);font-size:calc(24px*var(--fs))}
+.fv-p b{word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;max-width:100%;margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35;text-align:center}
 .fv-p small{font-size:var(--t-cap2);line-height:1.35;color:var(--fg2);white-space:nowrap}.fv-p small.on{color:var(--accent);font-weight:600}
 .hwk-h{display:flex;align-items:center;justify-content:space-between;margin:0 var(--inset) var(--gap-s)}
 .hwk-t{margin:0;font-size:var(--t-body);font-weight:700;line-height:1.3}
@@ -820,7 +820,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hwk-p.gen .gt{font-size:var(--t-sub2);padding:0 9%}.hwk-p.gen .gt.m{font-size:var(--t-cap)}.hwk-p.gen .gt.l{font-size:var(--t-mini)}
 .hwk-d{position:absolute;top:6px;left:6px;display:flex;align-items:center;justify-content:center;height:calc(20px*var(--fb));padding:0 8px;border-radius:var(--r-xs);background:rgba(0,0,0,.62);color:#fff;font-size:var(--t-cap2);font-weight:700;line-height:1;white-space:nowrap}
 .hwk-d.on{background:var(--accent-bg)}
-.hwk-n{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35}.hwk-c.hold .hwk-n{min-height:2.7em} /* 片名最多兩行；讀取中先留兩行高 */
+.hwk-n{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35}.hwk-c.hold .hwk-n{min-height:2.7em}.fs2 .hwk-n{-webkit-line-clamp:3} /* 片名最多兩行（文字放大 1.3 倍以上三行）；讀取中先留兩行高 */
 .hwk-s{font-size:var(--t-cap2);line-height:1.35;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 小手機（示範首頁三種樣子）：照比例畫出搜尋框、那一排海報、四格入口、下面的清單。尺寸跟著 --mw 等比縮放 */
 .mph{--mw:96px;display:flex;flex-direction:column;flex:none;width:var(--mw);height:calc(var(--mw) * 1.8);padding:calc(var(--mw) * .08) calc(var(--mw) * .06);border:3px solid var(--fg);border-radius:calc(var(--mw) * .17);background:var(--bg);overflow:hidden;text-align:left}
@@ -3015,7 +3015,7 @@ input.field.mag[placeholder]:not([inputmode]):not(:placeholder-shown){background
 .fs1 .page:has(.hero-title) .bar-title .t{-webkit-line-clamp:1}.fs1 .page:has(.hero-title) .bar-title .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fs2 .us-main{flex-wrap:wrap;gap:0 10px}.fs2 .us-main>.us-name{flex:1;min-width:0}.fs2 .us-main>.us-sub{flex:1 0 100%;padding-left:42px}
 .fs2 .iv-2 .pf-btn{padding:0 4px;white-space:normal;line-height:1.2}
-@media(min-width:760px){.hwk-row{margin-left:0;margin-right:0;padding-left:var(--inset);padding-right:var(--inset)}.hwk-row.ppl{padding-left:calc(var(--inset) - 8px)}.nq-days{margin:0;padding:0}} /* 寬螢幕：可以滑的那一排停在卡片邊緣，不凸出去（手機是滑到螢幕邊） */
+@media(min-width:760px){.hwk-row{margin-left:0;margin-right:0;padding-left:var(--inset);padding-right:var(--inset)}.hwk-row.ppl{padding-left:calc(var(--inset) - var(--po))}.nq-days{margin:0;padding:0}} /* 寬螢幕：可以滑的那一排停在卡片邊緣，不凸出去（手機是滑到螢幕邊） */
 @media(max-width:319px){.chips.tabs .chip .l{font-size:4.4vw}}
 @media(prefers-reduced-motion:reduce){.clap-arm,.clap-shine,.skel::after,.content.fade-in,.fd-note.rv{animation:none}.clap-shine{display:none}.seg-thumb,.seg button{transition:none}}
 `;
@@ -3451,8 +3451,9 @@ document.addEventListener('scroll',function(){movedAt=Date.now();},{passive:true
 function softWait(){return !!peel||(fingers>0||Date.now()-movedAt<160)&&Date.now()-softAt<1500;}
 function softGo(){softT=0;if(softHeld===null)return;if(!window.__pending){softHeld=null;return;}if(softWait()){softT=setTimeout(softGo,80);return;}var h=softHeld;softHeld=null;window.__render(h,-1,2);}
 // 標了 data-stay 的那一塊：點裡面的東西之後，上面多一列或少一列，畫面都停在手指按的地方（我的收藏的「現正上映」）。換到沒有這一塊的頁就作廢
-var holdAt=null;function holdEl(){return holdAt&&document.querySelector('[data-stay="'+holdAt.k+'"]')}
-document.addEventListener('click',function(e){var h=e.target.closest&&e.target.closest('[data-stay]');holdAt=h?{k:h.getAttribute('data-stay'),top:h.getBoundingClientRect().top}:null},true);
+// 從這一塊點進別頁、在那裡收藏再返回，也停在離開時的地方（stayAt：離開時的位置，捲動位置對得上才用）
+var holdAt=null,stayAt=null;function holdEl(){return holdAt&&document.querySelector('[data-stay="'+holdAt.k+'"]')}
+document.addEventListener('click',function(e){var h=e.target.closest&&e.target.closest('[data-stay]');holdAt=h?{k:h.getAttribute('data-stay'),top:h.getBoundingClientRect().top}:null;if(holdAt)stayAt={k:holdAt.k,top:holdAt.top,y:window.scrollY}},true);
 function holdFix(root){var h=holdEl();if(!h){if(holdAt&&!root.querySelector('.loading'))holdAt=null;return false;}var d=h.getBoundingClientRect().top-holdAt.top;if(Math.abs(d)>1)scrollKeep(Math.max(0,window.scrollY+d));return true;}
 window.__render=function(html,to,soft){
   if(soft===1){if(softHeld===null)softAt=Date.now();if(softWait()){softHeld=html;if(!softT)softT=setTimeout(softGo,80);return;}}
@@ -3463,6 +3464,7 @@ window.__render=function(html,to,soft){
   if(typing&&composing){held=[html,to];return;} // 還在選字：選完再畫
   var kept=typing&&renderAround(root,cur,html),still=false;
   gwHold();
+  if(!holdAt&&stayAt&&to>0&&Math.abs(stayAt.y-to)<=2)holdAt={k:stayAt.k,top:stayAt.top};
   var hold=to<0&&holdEl();if(hold)holdAt.top=hold.getBoundingClientRect().top;
   if(!kept){if((to<0||peeled>=0)&&!was&&root.firstChild&&html.indexOf('class="loading')<0){var box=document.createElement('div');box.innerHTML=html;morph(root,box);still=!!soft||peeled>=0&&Math.abs(peeled-to)<=2;}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
