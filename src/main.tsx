@@ -14280,7 +14280,7 @@ class App {
         {this.favSeg()}
         <Search mag value={this.favPplQuery} placeholder="搜尋影人的名字來收藏" onInput={(t) => { this.favPplQuery = t; }} />
         {short ? <Note text="請輸入兩個字以上。" /> : null}
-        {local.length ? <Section title="片刻的片裡有的" hint="點名字看他的作品；點 ♡ 收藏、♥ 取消。">{local.map((p) => this.personRow(p, undefined, true))}</Section> : null}
+        {local.length ? <Section title="片刻的片裡有的">{local.map((p) => this.personRow(p, undefined, true))}</Section> : null}
         {far.length ? <Section title="TMDB 找到的" hint="名字相同不一定是同一個人，請點進去從作品確認。">{far.map((p) => this.personRow(p, undefined, true))}</Section> : null}
         {!short && waiting ? <Note text="正在找…" /> : null}
         {!short && !waiting && !local.length && !far.length ? <Note text={(f && f.err) || "找不到這個名字的影人（譯名可能不同），換個寫法試試。"} /> : null}

@@ -4,10 +4,11 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-30j",
+    id: "2026-12-30k",
     date: "2026/12/30",
     items: [
       { kind: "better", text: "「我的收藏 → 發行商」每一家的片數縮成一行，比較好比；首頁和收藏頁的說明文字改短，小螢幕不再多折一行" },
+      { kind: "better", text: "光點華山標「特殊場」的場次，現在歸在同一部電影裡，也算特別場" },
       { kind: "better", text: "「幫我挑一部」換了樣子：不再佔一整排，現正上映放在清單標題的右邊，待看清單和「現在可以看」放在清單上面" },
       { kind: "new", text: "新通知「有特別場時」：收藏和待看的電影排了海報場、特典場、應援場、跨年場這類特別場，會告訴你哪一種、哪一天、哪一間，點了直接看到那幾場。預設看你收藏的影城，也可以改成全台或幾個縣市" },
       { kind: "better", text: "通知設定選影城的地方重新設計：縣市照北、中、南、東部排成格子，不用再一直滑" },

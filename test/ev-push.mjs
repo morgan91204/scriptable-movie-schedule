@@ -1,13 +1,16 @@
 // 特別場通知：認出特別場、文字、一種只發一次、併進開放場次和上映、不補發、範圍（不連網，推送是假的）。執行：node test/ev-push.mjs
 import { DatabaseSync } from "node:sqlite";
 import { buildSync } from "esbuild";
+import { parseHTML } from "linkedom";
 import { PushHub } from "../web/push.js";
 import { evNote, evPlan, evRows, evScope } from "../web/push-ev.js";
 import { eventDays, eventKinds, evReady } from "../tools/notify-ev.mjs";
+import { stripEventWords } from "../src/event-name.ts";
 let bad = 0;
 const eq = (n, got, want) => { const y = JSON.stringify(got) === JSON.stringify(want); if (!y) bad++; console.log((y ? "✓ " : "✗ ") + n + (y ? "" : `\n    得到 ${JSON.stringify(got)}\n    應該 ${JSON.stringify(want)}`)); };
-const b = buildSync({ stdin: { contents: 'export * from "./src/core"; export { setPlatform } from "./src/platform";', resolveDir: new URL("..", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"t"' } });
+const b = buildSync({ stdin: { contents: 'export * from "./src/core"; export { setPlatform } from "./src/platform"; export { parseSpotHs } from "./src/parsers";', resolveDir: new URL("..", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"t"' } });
 const core = await import("data:text/javascript;base64," + Buffer.from(b.outputFiles[0].text).toString("base64"));
+const { parseSpotHs } = core;
 
 // ── 資料流程：從各份場次認出特別場 ──
 const mv = (title, ...v) => ({ title, runtime: 100, rating: "", versions: v.map(([label, ...times]) => ({ label, times })) }), T = "2026-12-30", F = "2027-01-02";
@@ -17,6 +20,14 @@ const seen = eventDays(core, { near, far, show, off }, T).flatMap(([id, d, l]) =
 eq("官網為準、近期蓋過遠期、片名上寫的、過去的不算、新光沒有官網不算", seen, ["spot 2027-01-02 海報場", "vscinemas-a 2026-12-30 海報場", "vscinemas-a 2027-01-02 應援場"]);
 eq("今天已經開演的不算，凌晨場算", [eventKinds(core, "x", T, mv("甲", ["海報場", "10:00"]), "11:00"), eventKinds(core, "x", T, mv("甲", ["海報場", "10:00", "00:30"]), "11:00")], [[], ["海報場"]]);
 eq("少一份場次就不判斷", [evReady({ near, far, show }), evReady({ near, far: null, show }), evReady({ near, far, show: { cinemas: {} } })], [true, false, false]);
+
+// 光點華山的「(特殊場)」：另訂票價、送海報的場次，算特別場；寫在片名下一行也要讀到（使用者同意的，2026-12-30）
+eq("特殊場：認得出來、對到同一部片", ["完美家庭風暴 (特殊場)", "東京教父:4K數位修復版(特殊場)"].map((t) => [core.eventWordOf(t), stripEventWords(t)]), [["特殊場", "完美家庭風暴"], ["特殊場", "東京教父:4K數位修復版"]]);
+{
+  const row = (t, cell) => `<tr><td>${t}</td><td>${cell}</td><td>115</td><td>C/E</td><td>普</td></tr>`;
+  const doc = parseHTML(`<html><body><div><table id="20270101"><tbody>${row("18:20", "琳達！琳達！4K數位修復版<br>\n(特殊場)<br />Linda Linda Linda")}${row("20:55", "金獅-身分不明的女人 (特殊場) <br />Woman Unknown")}${row("10:30", "跑趴男孩<br />Club Kid")}${row("12:00", "黑球<br />(2026)")}</tbody></table></div></body></html>`).document;
+  eq("光點華山時刻表：下一行的「(特殊場)」接在片名後面，別的括號不接；獎項開頭去掉", parseSpotHs(doc).schedules["2027-01-01"].map((m) => m.title), ["琳達！琳達！4K數位修復版 (特殊場)", "身分不明的女人 (特殊場)", "跑趴男孩", "黑球"]);
+}
 
 // ── 文字 ──
 const D = { evAt: 1, cs: ["tc", "cc", "nh", "wp"], cn: ["台中大遠百威秀影城", "台北長春國賓影城", "新莊晶冠國賓影城", "王牌映画影城"], cc: ["台中市", "台北市", "新北市", "台中市"] };
