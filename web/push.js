@@ -433,6 +433,26 @@ export function entryOf(fav, data) {
   const m = at("movies"), up = at("up");
   return { m, up, wait };
 }
+/** 收藏裡同一部片有好幾筆（「特別場-跑趴男孩」「跑趴男孩 (特別場)」；舊版 App 會分開傳）：對到通知資料同一筆的只發一次。
+ *  發過的紀錄合在一起（有一筆發過就算發過）、直接改 sent；回傳每部片一筆，same = 同一部的其他鍵。影展片、對不到的各算各的 */
+export function favOnce(favs, sent, data) {
+  const by = new Map(), out = [];
+  for (const fav of favs) {
+    const e = fav.fest ? null : entryOf(fav, data), at = e && (e.m || e.up), g = at && by.get(at);
+    if (g) { g.push(fav); continue; }
+    const l = [fav]; out.push(l);
+    if (at) by.set(at, l);
+  }
+  return out.map((l) => {
+    const same = [...new Set(l.map((f) => f.key))];
+    if (same.length > 1) {
+      const had = same.map((k) => sent[k]).filter(Boolean), old = had.some((m) => !m.wait) ? had.filter((m) => !m.wait) : had, mk = {};
+      for (const m of old) for (const [k, v] of Object.entries(m)) mk[k] = k === "hi" ? Math.max(mk.hi || 0, v || 0) : k === "fmt" ? [...new Set([...(mk.fmt || []), ...(v || [])])] : mk[k] || v;
+      if (old.length) for (const k of same) sent[k] = mk; // 共用同一份，這一輪發了哪幾種每個鍵都記到
+    }
+    return { fav: l.find((f) => stripEventWords(f.title) === f.title) || l[0], same };
+  });
+}
 function conditions(fav, data, cfg, mark, opt) {
   const { m, up, wait } = entryOf(fav, data);
   const f = fav.fest && data.fests ? data.fests[fav.fest.id] : null;
@@ -458,7 +478,7 @@ function conditions(fav, data, cfg, mark, opt) {
   };
 }
 function message(kind, fav, c, cfg) {
-  const t = `《${fav.title}》`;
+  const t = `《${fav.fest ? fav.title : stripEventWords(fav.title)}》`; // 片名不帶「特別場」這類場次種類，跟清單上一樣
   if (kind === "open") return { title: `${t}開放場次了`, body: "已經可以查場次，點這裡看哪些影城有放。" };
   if (kind === "rel") return { title: `${t}上映了`, body: c.m && c.m.c ? `今天有 ${c.m.c} 間影城放映，點這裡找場次。` : "點這裡找場次。" };
   if (kind === "end") {
@@ -2123,8 +2143,9 @@ export class PushHub {
       let changed = false, budget = 4; // 一個人一趟最多四則
       const cfg = endConfig(sub.endCfg), opt = optConfig(sub.opt);
       if (!this.env.PUSH_ANY_HOUR && inQuiet(opt.quiet, h)) continue; // 這個人的勿擾時段：留到之後再發（PUSH_ANY_HOUR 只有測試時設）
-      for (const fav of pass === 1 ? sub.favs || [] : []) {
+      for (const { fav, same } of pass === 1 ? favOnce(sub.favs || [], sub.sent, data) : []) {
         const mark = (sub.sent[fav.key] ||= { open: false, rel: false, end: false, fest: false, hi: 0 });
+        for (const k of same) sub.sent[k] = mark;
         const c = conditions(fav, data, cfg, mark, opt);
         if (c.wait) { if (!mark.wait) { mark.wait = 1; changed = true; } continue; }
         if (mark.wait) { delete mark.wait; for (const k of ["open", "rel", "pre", "rate", "favc"]) if (c[k]) mark[k] = true; mark.fmt = c.fmtNow; mark.hi = Math.max(mark.hi || 0, c.n || 0); changed = true; } // 剛分得出來：以現在為準，不補發

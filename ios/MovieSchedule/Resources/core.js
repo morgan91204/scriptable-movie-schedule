@@ -1314,7 +1314,13 @@ function parseTwMovieDay(doc) {
   var notifyQuiet = (p) => ({ on: false, from: p.quietFrom ?? 22, to: p.quietTo ?? 9 });
   var notifyFavs = (s) => {
     const list = [...s.favMovies || [], ...notifyPrefs(s).watch !== false ? s.watch || [] : []];
-    return favJoin(list).slice(0, 400).map((f) => ({ key: f.key, title: f.title, .../^tt\d+$/.test(f.fid || "") && !f.fest ? { fid: f.fid, ...favYear(f, f.fid) ? { y: favYear(f, f.fid) } : {} } : {}, ...f.fest ? { fest: { id: f.fest.id, name: f.fest.name } } : {} }));
+    const all = favJoin(list), tt = (f) => !f.fest && /^tt\d+$/.test(f.fid || "");
+    return favUniq(all).slice(0, 400).map((f) => {
+      if (f.fest) return { key: f.key, title: f.title, fest: { id: f.fest.id, name: f.fest.name } };
+      const same = favSame(f), g = tt(f) ? f : all.find((o) => tt(o) && same(o)), y = g ? favYear(g, g.fid) : 0;
+      const p = favPart(f.title), free = p.event && f.key === favBase(f) && !all.some((o) => o.key === p.plain && !same(o));
+      return { key: free ? p.plain : f.key, title: stripEventWords(f.title), ...g ? { fid: g.fid, ...y ? { y } : {} } : {} };
+    });
   };
   var MAPS_LABEL = { apple: "Apple 地圖", google: "Google 地圖" };
   function mapsUrl(name, address, app = "apple", short = false) {
@@ -9301,7 +9307,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.30-1113",
+    version: "2026.12.30-1118",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
