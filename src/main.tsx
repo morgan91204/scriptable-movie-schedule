@@ -398,6 +398,10 @@ const TIME_TOUR = [
 /** 伺服器回的自己的徽章（web/social.js 的 badges） */
 interface BadgeData { n: number; got: string[]; nu: string[]; show: string; nth: Record<string, number>; gat: Record<string, number>; mon?: MonthNow; mgot?: { id: string; at: number; f: MonthFilm[] }[]; since?: string /* 哪個月加入的（YYYY-MM） */; box?: number /* 收藏盒打開過了 */ }
 interface MonthFilm { k: string; title: string; seen: string; at: number }
+/** 徽章主題活動的企劃（web/month-plan.js，只有管理員讀得到） */
+interface ThemePlan { m?: string; id?: string; from?: string; to?: string; when?: string; name: string; st: string; need: number; say?: string; pick: string; badge: string; todo?: string; f?: string[] }
+interface MonthAdmin { list: { m: string; th: string; on?: number; got: number }[]; plan?: ThemePlan[]; weeks?: ThemePlan[] }
+const themeWhen = (p: ThemePlan): string => { const d = (x = "") => `${Number(x.slice(5, 7))}/${Number(x.slice(8))}`; return p.when || `${d(p.from)}～${d(p.to)}`; };
 /** 這個月的主題（web/month.js 的 monthNow）：soon = 還沒開始；left = 還有幾天；f = 這個月已經算進去的片 */
 interface MonthNow { m: string; th: string; need: number; n: number; soon?: number; left?: number; f: { k: string; title: string }[] }
 const MONTH_TOUR = [
@@ -2268,7 +2272,7 @@ class App {
         <Section title="內容">
           <Item icon="🎁" title="海報特典" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
           <Item icon="🖼" title="特典配圖" onTap={() => { this.adminGiftQ = ""; this.go(() => this.adminGiftsView(), "讀取中…"); }} />
-          <Item icon="🗓" title="每月主題" onTap={() => this.go(() => this.adminMonthView(), "讀取中…")} />
+          <Item icon="🗓" title="徽章主題活動" onTap={() => this.go(() => this.adminMonthView(), "讀取中…")} />
           <Item icon="📣" title="公告" onTap={() => { this.newsMem = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
         </Section>
         <Section title="系統">
@@ -12923,14 +12927,40 @@ class App {
       </Page>
     );
   }
-  /** 管理員：接下來 12 個月的主題，還沒開始的可以換 */
+  /** 管理員：全年的徽章主題活動（定案和草稿，web/month-plan.js）；做好之前系統先排舊的主題，點進去可以換 */
   async adminMonthView(): Promise<string> {
-    const r = await social<{ list: { m: string; th: string; on?: number; got: number }[] }>("admin-month", {});
+    const r = await social<MonthAdmin>("admin-month", {});
+    const row = (name: string, when: string, right: string, key: string) => <Item title={name} subtitle={when} right={right} onTap={() => this.go(() => this.adminThemeView(key), "讀取中…")} />;
     return (
-      <Page title="每月主題" subtitle="管理員專區" onBack={() => this.back()}>
-        <Section title="接下來 12 個月" hint="每月 1 日自動換。已經開始的月份不能換。">
-          {r.list.map((x) => <Item title={`${Number(x.m.slice(0, 4))} 年 ${Number(x.m.slice(5))} 月`} subtitle={(themeOf(x.th) || { name: x.th }).name} right={x.on ? `進行中・${x.got} 人拿到` : ""} chevron={!x.on} onTap={x.on ? undefined : () => this.go(() => this.adminMonthPick(x.m, x.th))} />)}
+      <Page title="徽章主題活動" subtitle="管理員專區" onBack={() => this.back()}>
+        <Section title="每月主題">
+          {r.list.map((x) => { const p = (r.plan || []).find((q) => q.m === x.m), live = (themeOf(x.th) || { name: x.th }).name; return row(p ? p.name : live, `${x.m.slice(0, 4)} 年 ${Number(x.m.slice(5))} 月`, x.on ? "進行中" : !p ? "還沒排" : p.name === live ? "已上線" : p.st, x.m); })}
         </Section>
+        <Section title="一週限定" hint="草稿的文案、片單、徽章都還會改。還沒做好的月份，系統先排舊的主題，點進去看得到是哪一個。">
+          {(r.weeks || []).map((w) => row(w.name, themeWhen(w), w.st, w.id || ""))}
+        </Section>
+      </Page>
+    );
+  }
+  /** 其中一個主題：key = 年月（每月主題）或代號（一週限定） */
+  async adminThemeView(key: string): Promise<string> {
+    const r = await social<MonthAdmin>("admin-month", {}), x = r.list.find((q) => q.m === key), p = [...(r.plan || []), ...(r.weeks || [])].find((q) => q.m === key || q.id === key);
+    const live = x ? (themeOf(x.th) || { name: x.th }).name : "", f = (p && p.f) || [], when = x ? `${key.slice(0, 4)} 年 ${Number(key.slice(5))} 月` : p ? themeWhen(p) : "";
+    return (
+      <Page title={p ? p.name : live} subtitle={p ? `${when}・${p.st}` : when} onBack={() => this.back()}>
+        {p ? <Section>
+          <Item title="介紹" subtitle={p.say || "還沒寫"} full />
+          <Item title="怎麼拿" subtitle={`為片單上的 ${p.need} 部片寫貼文`} full />
+          <Item title="片單方向" subtitle={p.pick} full />
+          <Item title="徽章" subtitle={p.badge} full />
+          {p.todo ? <Item title="還要做的" subtitle={p.todo} full /> : null}
+        </Section> : null}
+        {x ? <Section>
+          <Item title="系統現在排的" right={x.on ? `${live}・${x.got} 人拿到` : live} chevron={!x.on} onTap={x.on ? undefined : () => this.go(() => this.adminMonthPick(x.m, x.th))} />
+        </Section> : null}
+        {p ? <Section title={f.length ? `${p.st === "定案" || p.id === "trans" || f.length === 1 ? "片單" : "候選的片"}（${f.length} 部）` : "片單"}>
+          {f.length ? f.map((q) => { const [n, y] = q.split("|"); return <Item title={n} right={y} />; }) : <Note text="還沒排。" />}
+        </Section> : null}
       </Page>
     );
   }

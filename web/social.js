@@ -21,6 +21,7 @@
 //   meet-…        揪人看電影（web/meet.js）：meet-put 建立、meet-get 看、meet-ans／meet-unans 回覆和刪掉、meet-kick／meet-pick／meet-del 揪的人用、meet-mine 我的
 //   wipe          刪掉帳號的片單和社交資料（一次處理 20 筆，回傳還剩幾筆，App 送到 0 為止）
 import { monthInit, monthIds, monthCount, monthNow, monthGot, monthTodo, monthAdmin, monthWipe, monthOf, monthAdd, monthStart } from "./month.js";
+import { MONTHS, WEEKS } from "./month-plan.js";
 import { meet, meetCount, meetInit, meetWipe } from "./meet.js";
 import { cleanIntro, creditsOf, introAny } from "../tools/intro-text.mjs";
 import { askFilm, checkPoster, freshRun, overdue, putIntro, today as dayNum } from "../tools/tmdb-fresh.mjs";
@@ -1934,7 +1935,7 @@ export async function social(hub, path, b) {
   if (op === "admin-month") { // 管理員：接下來 12 個月的主題，還沒開始的可以換
     if (!isAdmin) return json({ error: "forbidden" }, 403);
     const r = monthAdmin(sql, b);
-    return json(r, r.error ? 400 : 200);
+    return json(r.error ? r : { ...r, plan: MONTHS, weeks: WEEKS }, r.error ? 400 : 200);
   }
   if (op === "me") return json({ ok: true, ...((n) => (n ? { meets: n } : {}))(meetCount(sql, uid)), unread: one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', uid.slice(0, 40), (one(sql, 'SELECT at FROM activity_seen WHERE "to" = ?', uid.slice(0, 40)) || { at: 0 }).at).c, ...(isAdmin ? { admin: true } : {}), user: me ? { ...userOut(me), bio: me.bio || "", code: codeOf(sql, me), ...linksOut(me), ...bgsOut(sql, me), pub: !!me.pub, hidden: !!me.hidden, canRename: Date.now() - me.named > RENAME_EVERY, inv: inviteN(sql, uid), ...(me.mem ? { mem: me.mem, ...(me.mh ? { mh: 1 } : {}) } : {}) } : null, counts: counts(sql, uid, false) });
   if (op === "invite") {
