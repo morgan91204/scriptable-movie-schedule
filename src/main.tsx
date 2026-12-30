@@ -13242,16 +13242,16 @@ class App {
     );
   }
   /** 從底部升起的篩選面板（id 跟膠囊的一樣）：沒打開就不畫 */
-  filtSheet(id: string, title: string, body: string, done = true /* 點了就選好、或面板裡自己有按鈕的，不放「完成」 */): string {
+  filtSheet(id: string, title: string, body: string, done = true /* 點了就選好、或面板裡自己有按鈕的，不放「完成」 */, onClose?: (done: boolean /* 按「完成」；false = 收起面板 */) => void): string {
     if (this.filt !== id) return "";
     const anim = this.filtAnim; this.filtAnim = false;
-    const close = () => { this.filt = ""; };
+    const close = () => { if (onClose) onClose(false); else this.filt = ""; }, ok = () => { if (onClose) onClose(true); else this.filt = ""; };
     return (
       <>
         <div class="sh-bg" role="button" aria-label="關閉" onTap={close} />
         <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label={title}>
           <button class="sh-grab" aria-label="關閉" onTap={close}><i aria-hidden="true" /></button>
-          <div class="sh-hd"><b>{esc(title)}</b>{done ? <button class="sh-r" onTap={close}>完成</button> : null}</div>
+          <div class="sh-hd"><b>{esc(title)}</b>{done ? <button class="sh-r" onTap={ok}>完成</button> : null}</div>
           <div class="sh-body fl-body fs-body">{body}</div>
         </div>
       </>
@@ -13648,7 +13648,7 @@ class App {
         {/* 「在全部電影和影城裡找」放在「找不到」的上面：放下面會被擠到畫面最底、被底部分頁列蓋住 */}
         {this.movieQuery.trim() ? this.searchAllLink(this.movieQuery.trim()) : null}
         {every.length ? null : <div class={this.movieQuery.trim() ? "empty-near" : ""}><Empty icon="🎞" text={`${sc === "year" ? "歷年電影" : "現正上映"}找不到相符的電影`} /></div>}
-        {luckOn ? <div class="now-lucky"><button class="pf-btn" onTap={() => this.luckQuick()}>幫我挑一部</button>{this.luckAtSheet(() => this.luckStart())}</div> : null}
+        {luckOn ? <div class="now-lucky"><button class="pf-btn" onTap={() => this.luckQuick()}>幫我挑一部</button>{this.luckAtSheet(() => this.luckStart(), true)}</div> : null}
         {/* 票房排行只有官方那一週有紀錄的片：新上映的還不在裡面，上面先講一聲，點了換到「所有電影」 */}
         {board.restAll && rows.length && !this.movieQuery.trim() ? <Section><Item title={`另有 ${board.restAll} 部上映中的片還沒有票房資料`} subtitle={`${board.restNew ? `其中 ${board.restNew} 部是這一週之後才上映的新片。` : ""}排在最下面；點這裡看所有電影`} onTap={() => { this.sortBy[sc] = "cinemas"; this.ascBy[sc] = false; }} /></Section> : null}
         {rows.length ? <Section title={board.title} hint={board.footer}>{rows.map(item)}</Section> : null}
@@ -16256,24 +16256,36 @@ class App {
     else this.luck = { films, less: text, mood: "", order: [], no: 0, label };
     return "";
   }
-  /** 從現正上映挑：在哪裡看。選過的優先，沒選過用收藏影城；都沒有就回空的（先問） */
-  luckAt(): string {
-    const at = this.settings.luckAt || "fav";
-    if (at === "near" || (at !== "fav" && this.cinemas.some((c) => c.city === at))) return at;
-    return this.settings.favorites.some((id) => this.cinemas.some((c) => c.id === id)) ? "fav" : "";
+  /** 從現正上映挑：在哪裡看（可複選）。選過的優先，沒選過用收藏影城；都沒有就回空的（先問） */
+  luckAts(): string[] {
+    const fav = this.settings.favorites.some((id) => this.cinemas.some((c) => c.id === id));
+    const at = (this.settings.luckAt || "").split(",").filter((x) => x === "near" || (x === "fav" ? fav : this.cinemas.some((c) => c.city === x)));
+    return at.length ? at : fav ? ["fav"] : [];
   }
-  luckAtSheet(go: () => void): string {
-    if (this.filt !== "luck.at") return "";
-    const now = this.luckAt(), n = (city: string) => this.cinemas.filter((c) => c.city === city).length, fav = this.settings.favorites.filter((id) => this.cinemas.some((c) => c.id === id)).length;
-    const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort((a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99));
-    const cell = (id: string, label: string, sub: string) => <button class={"fs-c" + (id === now ? " on" : "")} onTap={() => { this.filt = ""; this.settings.luckAt = id; saveSettings(this.settings); go(); }}><b>{esc(label)}</b><small>{sub}</small></button>;
-    return this.filtSheet("luck.at", "在哪裡看", <div class="fs-grid lk-g lk-3">{fav ? cell("fav", "收藏影城", `${fav} 間`) : null}{cell("near", "附近", "10 間")}{cities.map((c) => cell(c, c, `${n(c)} 間`))}</div>, false);
+  luckAtText(at: string[]): string {
+    const name = (x: string) => (x === "fav" ? "收藏影城" : x === "near" ? "附近 10 間" : x);
+    return at.length > 2 ? `${name(at[0])}等 ${at.length} 處` : at.map(name).join("、") || "選影城";
+  }
+  luckPick: string[] | null = null; // 面板開著時勾了哪些（收起來才一起重找，不會勾一個找一次）
+  /** ask = 還沒有可以找的影城、先問的那一次：按「完成」才開始挑，收起面板就只是不挑了 */
+  luckAtSheet(go: () => void, ask = false): string {
+    if (this.filt !== "luck.at") { this.luckPick = null; return ""; }
+    const now = this.luckAts(), on = (this.luckPick = this.luckPick || now), n = (city: string) => this.cinemas.filter((c) => c.city === city).length, fav = this.settings.favorites.filter((id) => this.cinemas.some((c) => c.id === id)).length;
+    const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort((a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99)), ids = ["fav", "near", ...cities];
+    const cell = (id: string, label: string, sub: string) => <button class={"fs-c" + (on.includes(id) ? " on" : "")} aria-pressed={on.includes(id) ? "true" : "false"} onTap={() => { this.luckPick = ids.filter((x) => (x === id) !== on.includes(x)); }}><b>{esc(label)}</b><small>{sub}</small></button>;
+    const close = (done: boolean) => {
+      if (done && !on.length) { this.ui.toast("至少選一個地方"); return; }
+      this.filt = ""; this.luckPick = null;
+      if (!on.length || (ask ? !done : on.join() === now.join())) return;
+      this.settings.luckAt = on.join(); saveSettings(this.settings); go();
+    };
+    return this.filtSheet("luck.at", "在哪裡看（可複選）", <div class="fs-grid lk-g lk-3">{fav ? cell("fav", "收藏影城", `${fav} 間`) : null}{cell("near", "附近", "10 間")}{cities.map((c) => cell(c, c, `${n(c)} 間`))}</div>, true, close);
   }
   /** 現正上映清單的「幫我挑一部」：不先問條件，直接從今天、收藏影城還沒開演的場次挑一部 */
   async luckQuick(): Promise<void> {
     useEvent("pkfilm");
     if (!this.cinemas.length) this.cinemas = await loadCinemas();
-    if (!this.luckAt()) { this.filt = "luck.at"; this.filtAnim = true; return; }
+    if (!this.luckAts().length) { this.filt = "luck.at"; this.filtAnim = true; return; }
     this.luckStart();
   }
   luckStart(): void {
@@ -16289,18 +16301,24 @@ class App {
   }
   /** 查日期、影城的場次，照想看什麼樣的挑好順序。沒有可以挑的把原因放進 why，日期、影城照樣可以換 */
   async luckFetch(): Promise<void> {
-    const L = this.luck!, q = L.q!, at = this.luckAt(), city = at === "fav" || at === "near" ? "" : at;
+    const L = this.luck!, q = L.q!, at = this.luckAts(), near = at.includes("near"), fav = at.includes("fav"), cities = at.filter((x) => x !== "fav" && x !== "near");
     q.why = ""; q.note = ""; q.retry = false; L.films = []; L.order = []; L.no = 0;
     const end = (why: string, retry = false) => { q.why = why; q.retry = retry; q.got = true; };
     if (!this.cinemas.length) this.cinemas = await loadCinemas();
     let me: LatLng | null = null;
-    if (at === "near") try { me = await this.locate(); } catch (e) { return end(String((e as Error)?.message || e)); }
-    const scope = this.nowScopeOf(me, { fav: at === "fav", picks: [], area: at === "near" ? "near" : "", cities: city ? [city] : [], chains: [] }).list;
+    if (near) try { me = await this.locate(); } catch (e) {
+      if (at.length < 2) return end(String((e as Error)?.message || e));
+      q.note = "拿不到目前位置，附近的影城沒有列入。";
+    }
+    // 附近和縣市在 nowScopeOf 只能算其中一種：分開算再合併，同一間只留一次（留有距離的）
+    const none = { fav: false, picks: [], area: "" as const, cities: [], chains: [] };
+    const scope = me ? this.nowScopeOf(me, { ...none, area: "near" }).list : [];
+    if (fav || cities.length) for (const x of this.nowScopeOf(null, { ...none, fav, cities }).list) if (!scope.some((y) => y.cinema.id === x.cinema.id)) scope.push(x);
     if (!scope.length) return end("還沒有要找的影城，先選在哪裡看。");
     let r = await findShowtimesMulti(scope, [q.day], ["all"]);
     if (q.auto && r.hits.length && !nowHits(r.hits).length) { // 今天的都開演了：直接看明天
       const next = addDays(q.day, 1), r2 = await findShowtimesMulti(scope, [next], ["all"]);
-      if (nowHits(r2.hits).length) { r = r2; q.day = next; q.note = "今天的場次都開演了，改挑明天的。"; }
+      if (nowHits(r2.hits).length) { r = r2; q.day = next; q.note += "今天的場次都開演了，改挑明天的。"; }
     }
     if (!r.hits.length) return r.failed.length ? end("場次暫時讀不到，請稍後再試。", true) : end(r.noData.length ? "這一天的場次還沒公布，換一天或換影城看看。" : "這一天沒有場次，換一天或換影城看看。");
     const why = await this.luckLoad(await linkMovies(groupByMovie(r.hits)), "", L);
@@ -16330,8 +16348,8 @@ class App {
     if (q && !q.got) await this.luckFetch();
     const mood = (nowMoods(L.films).find((x) => x.id === L.mood) || NOW_MOODS.find((x) => x.id === L.mood) || { label: "都可以" }).label;
     // 從現正上映來的：日期、影城、想看什麼樣的各一顆；從「現在可以看」來的條件都選好了，只有想看什麼樣的可以換
-    const at = q ? this.luckAt() : "", dayName = (d: string) => (d === todayTPE() ? "今天" : d === addDays(todayTPE(), 1) ? "明天" : mdY(d));
-    const top3 = q ? this.filtBar([{ id: "luck.day", text: dayName(q.day) }, { id: "luck.at", text: at === "fav" ? "收藏影城" : at === "near" ? "附近 10 間" : at || "選影城" }, L.films.length ? { id: "luck", text: L.mood ? mood : "想看什麼樣的", on: !!L.mood } : null])
+    const dayName = (d: string) => (d === todayTPE() ? "今天" : d === addDays(todayTPE(), 1) ? "明天" : mdY(d));
+    const top3 = q ? this.filtBar([{ id: "luck.day", text: dayName(q.day) }, { id: "luck.at", text: this.luckAtText(this.luckAts()) }, L.films.length ? { id: "luck", text: L.mood ? mood : "想看什麼樣的", on: !!L.mood } : null])
       + this.filtSheet("luck.day", "哪一天看", <div class="fs-grid lk-g lk-3">{[0, 1, 2, 3, 4, 5, 6].map((i) => addDays(todayTPE(), i)).map((d, i) => <button class={"fs-c" + (d === q.day ? " on" : "")} onTap={() => { this.filt = ""; if (d !== q.day) this.luckAgain(d); }}><b>{i === 0 ? "今天" : i === 1 ? "明天" : mdY(d)}</b><small>{i < 2 ? mdY(d) : "週" + (dateLabel(d).match(/（(.)）/)?.[1] || "")}</small></button>)}</div>, false)
       + this.luckAtSheet(() => this.luckAgain()) : "";
     if (q && (q.why || !L.order.length)) return (
