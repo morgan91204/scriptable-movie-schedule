@@ -7735,6 +7735,7 @@ export function personPage(id: number, hint?: { name?: string; orig?: string; im
     const have: Record<string, number[]> = {};
     for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
     const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
+    if (srv) faceNote([[id, srv.p || ""]]); // 返回時外面的清單也是這一張
     const imgPath = (srv && srv.p) || (hint && hint.img) || (row && row[3]) || ""; // TMDB 這次讀不到：用點進來那一張，外面、裡面才是同一張
     return { id, name: (row && row[1]) || (srv && srv.name) || (hint && hint.name) || "", orig: (row && row[2]) || (hint && hint.orig) || "", img: personImg(imgPath), imgPath, tw: twOnce, more: rest, bio: (srv && srv.b) || "", bioLang: (srv && srv.bl) || "", born: (srv && srv.bd) || "", died: (srv && srv.dd) || "", place: (srv && srv.pl) || "", partial: !srv };
   })();
@@ -7742,26 +7743,35 @@ export function personPage(id: number, hint?: { name?: string; orig?: string; im
   job.then((v) => { if (!v || v.partial) delete personMem[id]; }, () => { delete personMem[id]; });
   return job;
 }
-/** 收藏影人的照片現在是哪一張（TMDB 會換照片；收藏時記下的會變舊，跟影人頁對不起來）。這台 7 天內問過的不再問，一次最多 12 位；
- *  伺服器跟影人頁讀同一份（存 7 天），所以兩邊一定同一張。讀不到就停，下次再問 */
-export async function favFaces(ids: number[]): Promise<Record<number, string>> {
-  const F = "fav-face-at.json", out: Record<number, string> = {};
-  let at: Record<string, number> = {};
-  try { at = JSON.parse(cacheGet(F) || "{}") || {}; } catch (_) {}
-  const due = ids.filter((id) => !(Date.now() - (Number(at[id]) || 0) < 7 * 864e5)).slice(0, 12);
-  if (!due.length) return out;
+/** 影人的照片現在是哪一張（TMDB 會換照片，收藏時記下的、人名索引裡的都會變舊，跟影人頁對不起來）：[什麼時候問的, 照片路徑]，記 30 天 */
+const FACE_FILE = "fav-face-at.json";
+let faceMem: Record<string, [number, string]> | null = null;
+function faceAll(): Record<string, [number, string]> {
+  if (faceMem) return faceMem;
+  faceMem = {};
+  try { for (const [k, v] of Object.entries(JSON.parse(cacheGet(FACE_FILE) || "{}") || {})) if (Array.isArray(v) && Date.now() - Number(v[0]) < 30 * 864e5) faceMem[k] = [Number(v[0]), String(v[1] || "")]; } catch (_) {}
+  return faceMem;
+}
+function faceNote(got: [number, string][]): void {
+  if (!got.length) return;
+  const all = faceAll();
+  for (const [id, p] of got) all[id] = [Date.now(), p];
+  cacheSet(FACE_FILE, JSON.stringify(all));
+}
+/** 清單上這位影人要放哪一張：問過的用問到的（跟影人頁同一張），沒問過的用手上這一張 */
+export const faceOf = (id: number, img: string): string => (faceAll()[id] || [0, ""])[1] || img;
+/** 還沒問過（或超過 7 天）的影人去問一次，問好了 faceOf 就是新的；一次最多 12 位，伺服器跟影人頁讀同一份（存 7 天）。讀不到就停，下次再問 */
+export async function faceAsk(ids: number[]): Promise<void> {
+  const due = ids.filter((id) => !(Date.now() - (faceAll()[id] || [0])[0] < 7 * 864e5)).slice(0, 12);
   for (let i = 0, ok = true; ok && i < due.length; i += 3) {
+    const got: [number, string][] = [];
     await Promise.all(due.slice(i, i + 3).map(async (id) => {
       const r = await socialCall("person", { id }).catch(() => null);
-      if (!r || r.status !== 200 || !r.data) { ok = false; return; }
-      at[id] = Date.now();
-      const p = r.data.person && String(r.data.person.p || "");
-      if (p) out[id] = p;
+      if (!r || r.status !== 200 || !r.data) ok = false;
+      else got.push([id, String((r.data.person && r.data.person.p) || "")]);
     }));
+    faceNote(got);
   }
-  for (const k of Object.keys(at)) if (Date.now() - at[k] > 30 * 864e5) delete at[k];
-  cacheSet(F, JSON.stringify(at));
-  return out;
 }
 export interface PersonNow { now: string[]; next: string[] /* 只排幾天、今天沒有的：「夜王（2/7）」 */; soon: string[] }
 /** 收藏的影人現在有哪些片在上映、即將上映（只看片刻的人名索引：資料流程照同一個認定查到的演職員）。索引讀不到就是空的 */

@@ -212,10 +212,11 @@
     eventWordOf: () => eventWordOf,
     expireShowtimes: () => expireShowtimes,
     extractTmdbKey: () => extractTmdbKey,
+    faceAsk: () => faceAsk,
+    faceOf: () => faceOf,
     faceWhole: () => faceWhole,
     favApart: () => favApart,
     favDrop: () => favDrop,
-    favFaces: () => favFaces,
     favFill: () => favFill,
     favFix: () => favFix,
     favJoin: () => favJoin,
@@ -8421,6 +8422,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const have = {};
       for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
       const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
+      if (srv) faceNote([[id, srv.p || ""]]);
       const imgPath = srv && srv.p || hint && hint.img || row && row[3] || "";
       return { id, name: row && row[1] || srv && srv.name || hint && hint.name || "", orig: row && row[2] || hint && hint.orig || "", img: personImg(imgPath), imgPath, tw: twOnce, more: rest, bio: srv && srv.b || "", bioLang: srv && srv.bl || "", born: srv && srv.bd || "", died: srv && srv.dd || "", place: srv && srv.pl || "", partial: !srv };
     })();
@@ -8432,30 +8434,35 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
     return job;
   }
-  async function favFaces(ids) {
-    const F = "fav-face-at.json", out = {};
-    let at = {};
+  var FACE_FILE = "fav-face-at.json";
+  var faceMem = null;
+  function faceAll() {
+    if (faceMem) return faceMem;
+    faceMem = {};
     try {
-      at = JSON.parse(cacheGet(F) || "{}") || {};
+      for (const [k, v] of Object.entries(JSON.parse(cacheGet(FACE_FILE) || "{}") || {})) if (Array.isArray(v) && Date.now() - Number(v[0]) < 30 * 864e5) faceMem[k] = [Number(v[0]), String(v[1] || "")];
     } catch (_) {
     }
-    const due = ids.filter((id) => !(Date.now() - (Number(at[id]) || 0) < 7 * 864e5)).slice(0, 12);
-    if (!due.length) return out;
+    return faceMem;
+  }
+  function faceNote(got) {
+    if (!got.length) return;
+    const all = faceAll();
+    for (const [id, p] of got) all[id] = [Date.now(), p];
+    cacheSet(FACE_FILE, JSON.stringify(all));
+  }
+  var faceOf = (id, img) => (faceAll()[id] || [0, ""])[1] || img;
+  async function faceAsk(ids) {
+    const due = ids.filter((id) => !(Date.now() - (faceAll()[id] || [0])[0] < 7 * 864e5)).slice(0, 12);
     for (let i = 0, ok = true; ok && i < due.length; i += 3) {
+      const got = [];
       await Promise.all(due.slice(i, i + 3).map(async (id) => {
         const r = await socialCall("person", { id }).catch(() => null);
-        if (!r || r.status !== 200 || !r.data) {
-          ok = false;
-          return;
-        }
-        at[id] = Date.now();
-        const p = r.data.person && String(r.data.person.p || "");
-        if (p) out[id] = p;
+        if (!r || r.status !== 200 || !r.data) ok = false;
+        else got.push([id, String(r.data.person && r.data.person.p || "")]);
       }));
+      faceNote(got);
     }
-    for (const k of Object.keys(at)) if (Date.now() - at[k] > 30 * 864e5) delete at[k];
-    cacheSet(F, JSON.stringify(at));
-    return out;
   }
   async function peopleNowSoon(ids) {
     const out = {};
@@ -9300,7 +9307,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.30-1107",
+    version: "2026.12.30-1109",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
