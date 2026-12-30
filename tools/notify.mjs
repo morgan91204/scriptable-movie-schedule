@@ -9,14 +9,16 @@
 //     只放還沒上映、或上映 14 天內的新片（老片重映不放）；人只算導演、監製、編劇、演員表前 10 位
 //   fests 的 n：這個影展目前有幾部片（片單公布了沒）
 //   cs／cc：影城代碼與所在縣市；每部片的 i 是「今天有場次的影城」在 cs 裡的編號（給「只算某些縣市／收藏影城」用）
-// 用法：node tools/notify.mjs <上一份 notify.json> <這次的 festival.json> <輸出檔> [這次的 tw-near.json] [這次的 official.json] [這次的 upcoming.json] [這次的 meta.json]
+//   每部片的 ev：特別場，種類 → 日期 → 影城編號（{"海報場":{"2027-01-02":[3]}}）；evAt = 這一輪連鎖影城的場次都有讀到（沒有就不判斷特別場，見 tools/notify-ev.mjs）
+// 用法：node tools/notify.mjs <上一份 notify.json> <這次的 festival.json> <輸出檔> [這次的 tw-near.json] [這次的 official.json] [這次的 upcoming.json] [這次的 meta.json] [showtimes.json] [tw-far.json]
 import fs from "node:fs";
 import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
 import { atCodeOf, loadKnown } from "./film-id.mjs";
+import { eventDays, eventKinds, evReady } from "./notify-ev.mjs";
 import { idFinder, carry, slots } from "./notify-id.mjs";
 
-const [prevPath, festPath, outPath = "notify.json", nearPath = "", officialPath = "", upcomingPath = "", metaPath = ""] = process.argv.slice(2);
+const [prevPath, festPath, outPath = "notify.json", nearPath = "", officialPath = "", upcomingPath = "", metaPath = "", showPath = "", farPath = ""] = process.argv.slice(2);
 const mem = {};
 const built = buildSync({ stdin: { contents: 'export * from "./core"; export { setPlatform } from "./platform";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
 const core = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
@@ -65,6 +67,7 @@ for (const { x: m, k, r: rel, id, y } of nowList) {
 // 今天沒場次但還在上映的片（noShowToday）c 會是 0：不能因此判成「快下檔」，所以 c 是 0 的沿用上一次的數字
 for (const k of Object.keys(movies)) if (movies[k].s === 1 && movies[k].c === 0) movies[k].c = Math.max((before(k, movies[k].id) || {}).c || 0, 4);
 // 各影城今天的片單（場次通的 66 間連鎖，加上讀官網的幾間）→ 每部片今天在哪些影城放映
+let evAt = 0;
 const cs = [], cc = [], cn = []; // cn = 影城名稱（「收藏影城每週新片」的通知文字要用）
 try {
   const today = core.todayTPE();
@@ -94,7 +97,28 @@ try {
   for (const [id, days] of Object.entries((near && near.days) || {})) for (const [date, day] of Object.entries(days)) if (date >= today) add(id, (day && day.movies) || [], date === today, true);
   // 讀官網的幾間（誠品、光點…）：廳名不是特殊廳的名稱，不算特殊廳
   for (const [id, d] of Object.entries((off && off.cinemas) || {})) for (const [date, list] of Object.entries(d.schedules || {})) if (date >= today && date <= core.addDays(today, 1)) add(id, list || [], date === today, false);
-} catch (e) { console.log("各影城的明細這次沒有（只能算全台）：" + String(e.message || e)); }
+  // 特別場：後天以後和連鎖官網的場次也看（特典、應援場多半提早排）。管理員審核過的回報（showMark）一起算
+  const src = { near, far: read(farPath), show: read(showPath), off };
+  if (evReady(src)) {
+    await core.loadOverAll().catch(() => null);
+    const hm = new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 16);
+    // 片名鍵對不到的（「燕尾蝶 跨年元旦特別場」）照清單併列的鍵再找一次；同一把鍵有兩部的不猜
+    const bySame = {};
+    for (const { x, k } of nowList) for (const t of [x.title, ...(x.alts || [])]) { const s = core.sameMovieKey(t); bySame[s] = s in bySame && bySame[s] !== k ? "" : k; }
+    const twin = (t) => Object.keys(movies).some((o) => o.startsWith(core.communityKey(core.stripEventWords(t)) + "〔"));
+    const pickEv = (x) => (movies[core.communityKey(x.title)] || twin(x.title) ? pick(x) : movies[bySame[core.sameMovieKey(x.title)]]) || null;
+    for (const [id, d, l] of eventDays(core, src, today)) {
+      if (!cityOf[id]) continue; // 清單上沒有的影城：App 裡找不到，不通知
+      for (const x of core.splitMono(l)) {
+        const kinds = eventKinds(core, id, d, x, d === today ? hm : ""), m = kinds.length ? pickEv(x) : null;
+        if (!m) continue;
+        const idx = idxOf(id);
+        for (const k of kinds) { const at = ((m.ev ||= {})[k] ||= {}), a = (at[d] ||= []); if (a.indexOf(idx) < 0) a.push(idx); }
+      }
+    }
+    evAt = Date.now();
+  } else console.log("連鎖影城的場次少了一份：這一輪不判斷特別場");
+} catch (e) { evAt = 0; console.log("各影城的明細這次沒有（只能算全台）：" + String(e.message || e)); }
 const fests = {};
 for (const f of ((read(festPath) || {}).festivals) || []) fests[f.id] = { name: f.name, start: f.start, end: f.end, n: Array.isArray(f.films) ? f.films.length : 0 };
 // 還沒有場次的片（開眼的近期上映片單）：只留片名和上映日期
@@ -120,5 +144,5 @@ if (upFile && Array.isArray(upFile.films) && metaFile && metaFile.movies) {
   }
   for (const f of upFile.films) { const x = (upFile.tmdb || {})[atCodeOf(f.url)] || {}; if (f.release > todayISO) addP(f.tm, f.pi, f.title, f.release, x.y || 0, x.tt || "", f.approx ? { a: 1 } : {}); }
 } else ppl = prev.ppl || {}; // 這次少了一份資料：沿用上一次的，免得片子不見又出現、被當成新的
-fs.writeFileSync(outPath, JSON.stringify({ updated: Date.now(), cs, cc, cn, movies, up, fests, ppl }) + "\n");
-console.log(`影人新片 ${Object.keys(ppl).length} 部；通知資料：${Object.keys(movies).length} 部片（已上映 ${Object.values(movies).filter((m) => m.s).length}）、${Object.keys(fests).length} 個影展、有電影編號的 ${[...Object.values(movies), ...Object.values(up)].filter((m) => m.id).length} 部、${cs.length} 間影城有明細；檔案 ${Math.round(fs.statSync(outPath).size / 1024)}KB`);
+fs.writeFileSync(outPath, JSON.stringify({ updated: Date.now(), ...(evAt ? { evAt } : {}), cs, cc, cn, movies, up, fests, ppl }) + "\n");
+console.log(`影人新片 ${Object.keys(ppl).length} 部；通知資料：${Object.keys(movies).length} 部片（已上映 ${Object.values(movies).filter((m) => m.s).length}）、${Object.keys(fests).length} 個影展、有電影編號的 ${[...Object.values(movies), ...Object.values(up)].filter((m) => m.id).length} 部、${cs.length} 間影城有明細、有特別場的 ${Object.values(movies).filter((m) => m.ev).length} 部；檔案 ${Math.round(fs.statSync(outPath).size / 1024)}KB`);

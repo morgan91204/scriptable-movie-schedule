@@ -363,6 +363,7 @@
     loadMyFeedback: () => loadMyFeedback,
     loadNotes: () => loadNotes,
     loadNotice: () => loadNotice,
+    loadOverAll: () => loadOverAll,
     loadRecentReleases: () => loadRecentReleases,
     loadSeats: () => loadSeats,
     loadSettings: () => loadSettings,
@@ -425,11 +426,12 @@
     noteTidy: () => noteTidy,
     notesCached: () => notesCached,
     notifyEndPick: () => notifyEndPick,
-    notifyEndScope: () => notifyEndScope,
+    notifyEvPick: () => notifyEvPick,
     notifyFavs: () => notifyFavs,
     notifyPayload: () => notifyPayload,
     notifyPrefs: () => notifyPrefs,
     notifyQuiet: () => notifyQuiet,
+    notifyScope: () => notifyScope,
     nowFilter: () => nowFilter,
     nowGroupLine: () => nowGroupLine,
     nowHM: () => nowHM,
@@ -1270,8 +1272,10 @@ function parseTwMovieDay(doc) {
     const fav = p.endFav !== void 0 ? !!p.endFav : p.endScope === "fav";
     return { fav, cities: p.endFav === void 0 && p.endScope === "fav" ? [] : p.endCities || [] };
   }
-  function notifyEndScope(p) {
-    const { fav, cities: cs } = notifyEndPick(p);
+  function notifyEvPick(p, favN) {
+    return { fav: p.evFav !== false && favN > 0, cities: p.evCities || [] };
+  }
+  function notifyScope({ fav, cities: cs }) {
     const ct = cs.length > 3 ? `${cs.slice(0, 2).join("、")}等 ${cs.length} 個縣市` : cs.join("、");
     return [fav ? "收藏影城" : "", ct].filter(Boolean).join("＋") || "全台";
   }
@@ -1281,8 +1285,8 @@ function parseTwMovieDay(doc) {
     const scope = pick.fav && pick.cities.length ? "mix" : pick.fav ? "fav" : pick.cities.length ? "city" : "all";
     return {
       prefs: Object.fromEntries(NOTIFY_KINDS.map((k) => [k.id, !!p[k.id]])),
-      // 收藏影城只有開了「收藏影城開始放映時」或「收藏影城每週新片」才傳
-      opt: { fmts: (p.fmts || []).filter((f) => FORMATS.indexOf(f) >= 0), preDays: p.preDays || 3, quiet: notifyQuiet(p), cinemas: p.favc || p.cweek ? s.favorites.slice(0, 80) : [] },
+      // 收藏影城只有開了「收藏影城開始放映時」「有特別場時」或「收藏影城每週新片」才傳
+      opt: { fmts: (p.fmts || []).filter((f) => FORMATS.indexOf(f) >= 0), preDays: p.preDays || 3, quiet: notifyQuiet(p), cinemas: p.favc || p.ev || p.cweek ? s.favorites.slice(0, 80) : [], ev: p.ev ? notifyEvPick(p, s.favorites.length) : { fav: false, cities: [] } },
       endCfg: { max: Math.min(30, Math.max(1, p.endMax || 3)), scope, cities: pick.cities, cinemas: pick.fav ? s.favorites.slice(0, 80) : [] },
       favs: notifyFavs(s),
       ppl: p.ppl ? (s.favPeople || []).slice(0, 200).map((x) => ({ id: x.id, n: x.name })) : [],
@@ -1296,6 +1300,7 @@ function parseTwMovieDay(doc) {
     { id: "pre", label: "上映前提醒", group: "fav" },
     { id: "rel", label: "上映時", group: "fav" },
     { id: "favc", label: "收藏影城開始放映時", group: "fav" },
+    { id: "ev", label: "有特別場時", group: "fav" },
     { id: "fmt", label: "特殊廳有場次時", group: "fav" },
     { id: "rate", label: "評分出爐時", group: "fav" },
     { id: "end", label: "快下檔時", group: "fav" },
@@ -1310,7 +1315,7 @@ function parseTwMovieDay(doc) {
     { id: "follow", label: "有人追蹤我時", group: "social" }
   ];
   var NOTIFY_PRE_STEPS = [1, 3, 7];
-  var notifyPrefs = (s) => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ppl: true, ...s.notify || {} });
+  var notifyPrefs = (s) => ({ open: true, rel: true, end: true, fest: true, favc: true, ev: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ppl: true, ...s.notify || {} });
   var notifyQuiet = (p) => ({ on: false, from: p.quietFrom ?? 22, to: p.quietTo ?? 9 });
   var notifyFavs = (s) => {
     const list = [...s.favMovies || [], ...notifyPrefs(s).watch !== false ? s.watch || [] : []];
@@ -9307,7 +9312,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.30-1109",
+    version: "2026.12.30-1148",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

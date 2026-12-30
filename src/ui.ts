@@ -643,6 +643,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fs-c{display:flex;flex-direction:column;align-items:center;justify-content:center;height:calc(56px*var(--fb));border-radius:var(--r-box);background:var(--chip);color:var(--fg)}
 .fs-c b{font-size:var(--t-body);font-weight:600}
 .fs-c small{margin-top:2px;font-size:var(--t-cap2);color:var(--fg2)}
+.ct-top{grid-template-columns:repeat(2,1fr)}
+.ct-g{grid-template-columns:repeat(4,1fr)}.ct-g .fs-c{height:var(--h-tap)}.ct-g .fs-c b{font-size:var(--t-sub);white-space:nowrap}
+.ct-h{margin:var(--gap-m) 0 var(--gap-xs);font-size:var(--t-foot);font-weight:600;color:var(--fg2)}
+.fs2 .ct-g{grid-template-columns:repeat(3,1fr)}
 .fs-c.on{background:var(--accent-bg);color:#fff}
 .fs-c.on small{color:#fff}
 .fs-seg{display:flex;gap:var(--gap-xs);padding:3px;border-radius:var(--r-box);background:var(--chip);margin-bottom:var(--gap-s)}
@@ -2517,6 +2521,7 @@ button.item{width:100%;text-align:left}
 .ac-text b{font-weight:700}.ac-text .nm-b{display:inline-flex;max-width:100%;vertical-align:bottom}
 .ac-text em{font-style:normal;color:var(--fg2);white-space:nowrap}
 .ac-quote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:var(--t-sub2);line-height:1.4;color:var(--fg2)}
+.ac-quote.full{display:block} /* 電影的通知：影城、日期寫在後面，不能截掉（字數是我們自己寫的，有限） */
 .ac-state{flex:none;font-size:var(--t-foot);color:var(--fg2);white-space:nowrap}
 .ac-btn{flex:none;height:var(--h-s);padding:0 14px;border-radius:var(--r-full);background:var(--chip);color:var(--fg2);font-size:var(--t-sub2);font-weight:600;line-height:calc(32px*var(--fs));white-space:nowrap}
 .ac-btn.go{background:var(--accent-bg);color:#fff}

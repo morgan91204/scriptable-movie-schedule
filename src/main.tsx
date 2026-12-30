@@ -17,7 +17,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, fmtShow, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, showOver, lastNight, nightShort, nightLong, showWhen, shareText,
-  feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, statusText, PersonNow, faceOf, faceAsk, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, type FavLike, favApart, favDrop, favFill, favJoin, favNamed, favRelease, favSure, favTwin, filmIndexReady, favSame, isMono, origTitle, monoTwin, audioTwin, isAudio, twInfo, deviceId, nowTag, nextShow, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, FACE_ERR, faceWhole, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, ThemeFilm, ThemeList, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, statusText, PersonNow, faceOf, faceAsk, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, type FavLike, favApart, favDrop, favFill, favJoin, favNamed, favRelease, favSure, favTwin, filmIndexReady, favSame, isMono, origTitle, monoTwin, audioTwin, isAudio, twInfo, deviceId, nowTag, nextShow, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, FACE_ERR, faceWhole, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyScope, notifyEndPick, notifyEvPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, ThemeFilm, ThemeList, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import { PRE_LABEL, inviteHeld, inviteHold, INVITE_CODE, mdY, twDayOfTmdb, forceUpcoming } from "./core";
 import { SHOW_KINDS, showKindOf, showKindName, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
@@ -308,6 +308,7 @@ const fontApply = (n?: number): void => {
 /** 第一次打開設定：文字大小可以自己調 */
 /** 意見回饋：系統版本會自動帶入 */
 const FBR_TOUR = [{ sel: "[data-tour=fbr]", tap: 1, title: "可以接著回覆站長", text: "問題還在，或想多說一點，按這裡接著寫，不用另外送一則。" }];
+const EV_TOUR = [{ sel: "[data-tour=evs]", tap: 1, title: "有特別場會通知你", text: "收藏和待看的電影排了海報場、應援場這類特別場，就會通知你。先看你收藏的影城，也可以改成全台或幾個縣市。" }];
 const OS_TOUR = [{ sel: "[data-tour=os]", tap: 1, title: "系統版本會自動帶入", text: "站長比較好找出問題。要回報別台裝置的狀況，可以在這裡改。" }];
 const TEXT_TOUR = [{ sel: "[data-tour=text]", tap: 1, title: "文字可以放大了", text: "平常會跟著手機的字級設定，想在片刻裡另外調整也可以。" }];
 /** 疊在圖片上的字用的思源黑體（跟分享圖卡同一套字型檔）：打開這些頁面才下載，而且只下載用到的那幾塊 */
@@ -7857,7 +7858,44 @@ class App {
     if (!fav) return void (await this.ui.toast("這則通知沒有對應的頁面"));
     const film = fav;
     const row = (await favMovieRows({ ...this.settings, favMovies: [film] }).catch(() => [] as FavRow[]))[0];
+    if (kind === "ev") return this.openEvent(row, film, (/[?&]d=(\d{4}-\d{2}-\d{2})/.exec(e.url || "") || [])[1] || "");
     if (row) this.openFavRow(row); else this.go(() => this.favMovieView(film), `讀取《${film.title}》…`);
+  }
+  /** 點特別場的通知：開那部片，捲到場次、打開「特別場」篩選，停在通知寫的那一天。那天過了就找下一個有特別場的日期（先看收藏影城，再看通知設定選的範圍）；都演完了照常開電影頁、說一聲 */
+  async openEvent(row: FavRow | undefined, film: FavMovie, date: string): Promise<void> {
+    const t = row && row.target;
+    if (row && t && t.kind === "movie") {
+      if (!(date >= todayTPE())) date = await this.nextEvent(t.m.slug).catch(() => "");
+      if (date) {
+        this.movieCities = []; this.movieFormats = []; this.movieFavOnly = false; this.movieFold = "";
+        this.evWant = true;
+        this.openFavRow(row, date);
+        return this.toTimes();
+      }
+    }
+    if (row) this.openFavRow(row); else this.go(() => this.favMovieView(film), `讀取《${film.title}》…`);
+    await this.ui.toast("這部片目前沒有特別場了");
+  }
+  evWant = false; // 從特別場的通知進電影頁：打開「特別場」篩選
+  async nextEvent(slug: string): Promise<string> {
+    const d = await movieDay(slug, undefined), list = (await movieDays(slug, d.dates.filter((x) => x >= todayTPE()).slice(0, 14))).filter(dayHasEvent);
+    const p = notifyEvPick(notifyPrefs(this.settings), this.settings.favorites.length), first = (cities: string[], favIds: string[] | null) => movieRows(list, { cities, formats: [], favIds, event: true }).map((r) => r.date).sort()[0] || "";
+    return first([], this.settings.favorites) || (p.cities.length ? first(p.cities, null) : "") || first([], null);
+  }
+  /** 電影頁畫好後捲到場次。上面的評分、簡介還在補的時候位置會動：兩秒內沒有自己滑過就再對一次 */
+  toTimes(): void {
+    const G = globalThis as any, D = G.document, depth = this.stack.length;
+    if (!D) return;
+    let left = 40, done = 0, moved = false;
+    const stop = () => { moved = true; };
+    for (const e of ["touchstart", "wheel", "pointerdown", "keydown"]) D.addEventListener(e, stop, { once: true, passive: true });
+    const look = () => {
+      const el = D.querySelector("#root #times");
+      if (moved || this.stack.length !== depth || !left--) return;
+      if (el) { if (!done) { done = 1; left = Math.min(left, 10); } el.scrollIntoView({ block: "start" }); }
+      G.setTimeout(look, 200);
+    };
+    G.setTimeout(look, 200);
   }
   /** 電影通知說的是哪一部：收藏或待看清單裡的那一筆 */
   noteFilm(key: string): FavMovie | undefined {
@@ -7958,7 +7996,7 @@ class App {
         <div class={"ac" + (fresh ? " fresh" : "")}>
           <button class="ac-main" onTap={() => open(e)}>
             <span class="ac-av">{po && po.src ? <img class="ac-po" src={po.src} alt="" loading="lazy" /> : <span class={"av ac-ic " + hue} aria-hidden="true">{emojiIcon(icon, 22) || icon}</span>}</span>
-            <span class="ac-text"><b>{esc(e.title)}</b><em>・{esc(agoLabel(e.at))}</em>{e.body ? <span class="ac-quote">{esc(e.body)}</span> : null}</span>
+            <span class="ac-text"><b>{esc(e.title)}</b><em>・{esc(agoLabel(e.at))}</em>{e.body ? <span class={"ac-quote" + (hue === "fav" ? " full" : "")}>{esc(e.body)}</span> : null}</span>
           </button>
         </div>
       );
@@ -9389,7 +9427,6 @@ class App {
   syncAsk: { what: "" | "mine" | "all"; at: number } = { what: "", at: 0 }; // 同步頁：正在問哪一種刪除（跳出的確認視窗）
   pubAsk = 0; // 按了「公開個人頁」的時間：一分鐘內顯示確認（同 notifyOffAsk）
   notifyOffAsk = 0; // 按了「關閉通知」的時間：一分鐘內顯示「確定要關嗎」（過了就當沒按，免得下次進來還停在確認）
-  notifyOpen = false; // 設定頁「算哪些影城」的選項有沒有展開
   /** 網頁版的通知介面（web/shim.ts 的 __push）；Scriptable 版沒有 */
   push(): any { return IS_WEB ? (globalThis as any).__push : null; }
   /** 收藏或通知種類變了：把最新的清單同步給通知伺服器（沒開通知時什麼都不做） */
@@ -9428,10 +9465,46 @@ class App {
   async notifyView(): Promise<string> {
     const p = this.push();
     return (
-      <Page title="通知設定" onBack={() => { this.endAsk = false; this.back(); }}>
+      <Page title="通知設定" onBack={() => { this.endAsk = false; this.filt = ""; this.back(); }}>
         {await this.notifySection()}
       </Page>
     );
+  }
+  evTipDue = false;
+  /** 通知開著、「有特別場時」也開著的人第一次進通知設定：示範「特別場算哪些影城」（寫法照 osTip） */
+  evTip(): void {
+    if (!IS_WEB || this.settings.evTourSeen || this.evTipDue || this.tourRan) return;
+    this.evTipDue = true;
+    const depth = this.stack.length, G = globalThis as any;
+    G.setTimeout(() => {
+      this.evTipDue = false;
+      const D = G.document, a = D && D.activeElement;
+      if (this.tourRan || this.stack.length !== depth || !D || !D.querySelector("#root [data-tour=evs]") || D.querySelector(".dlg-wrap,.sh,.bx-un") || (a && /^(TEXTAREA|INPUT)$/.test(a.tagName))) return;
+      if (typeof G.__tour !== "function" || !G.__tour(EV_TOUR)) return;
+      this.tourRan = true; this.settings.evTourSeen = Date.now(); saveSettings(this.settings);
+    }, 900);
+  }
+  /** 「算哪些影城」的面板（特別場、快下檔共用）：收藏影城、全台在最上面，縣市照地區排成格子（使用者定的，2026-12-30：一排左右滑的，住中南部的要一直滑） */
+  scopeSheet(id: string, title: string, pick: { fav: boolean; cities: string[] }, cities: string[], set: (fav: boolean, cities: string[]) => void): string {
+    const n = this.settings.favorites.length, cs = pick.cities;
+    const cell = (label: string, on: boolean, tap: () => void, sub = "") => <button class={"fs-c" + (on ? " on" : "")} aria-pressed={on ? "true" : "false"} onTap={tap}><b>{esc(label)}</b>{sub ? <small>{esc(sub)}</small> : null}</button>;
+    const last = REGIONS.slice(-2), regions: [string, string[]][] = [...REGIONS.slice(0, -2), [last.map((x) => x[0]).join("、"), last.flatMap((x) => x[1])]]; // 東部、離島合成一組
+    const groups = regions.map(([g, l]): [string, string[]] => [g, l.filter((x) => cities.indexOf(x) >= 0)]), rest = cities.filter((x) => !regions.some((g) => g[1].indexOf(x) >= 0));
+    if (rest.length) groups.push(["其他", rest]);
+    return this.filtSheet(id, title, (
+      <>
+        <div class="fs-grid ct-top">
+          {cell("收藏影城", pick.fav, () => { if (!pick.fav && !n) return this.ui.toast("還沒有收藏影城"); set(!pick.fav, cs); }, n ? `${n} 間` : "還沒有收藏")}
+          {cell("全台", !pick.fav && !cs.length, () => set(false, []))}
+        </div>
+        {groups.filter((g) => g[1].length).map(([g, l]) => (
+          <>
+            <h3 class="ct-h">{esc(g)}</h3>
+            <div class="fs-grid ct-g">{l.map((c) => cell(c, cs.indexOf(c) >= 0, () => set(pick.fav, cs.indexOf(c) < 0 ? [...cs, c] : cs.filter((z) => z !== c))))}</div>
+          </>
+        ))}
+      </>
+    ));
   }
   async notifySection(): Promise<string> {
     const p = this.push();
@@ -9459,7 +9532,7 @@ class App {
       );
     if (state !== "on")
       return (
-        <Section hint="開啟後，你收藏的片名和影人會存在我們的伺服器上，用來判斷什麼時候通知你；有登入的話，也會記下這台裝置登入的帳號，有人回覆、追蹤你時才通知得到。隨時可以關閉，關閉時伺服器上的資料會一起刪掉。">
+        <Section hint="開啟後，你收藏的片名、影人和影城會存在我們的伺服器上，用來判斷什麼時候通知你；有登入的話，也會記下這台裝置登入的帳號，有人回覆、追蹤你時才通知得到。隨時可以關閉，關閉時伺服器上的資料會一起刪掉。">
           <Item icon="🔔" title="開啟通知" subtitle={signedIn() ? "有人回覆、提到或追蹤你時；收藏的電影開放場次、上映、快下檔時" : n ? `目前收藏了 ${n} 部：開放場次、上映、快下檔、影展開始時通知` : "開放場次、上映、快下檔、影展開始時通知。先開著，之後收藏的片都會算進去"} chevron={false} />
           <button class="btn primary" data-perm="notify" onTap={async () => {
             try {
@@ -9483,10 +9556,11 @@ class App {
     const kind = (id: NotifyKind) => row(NOTIFY_KINDS.find((k) => k.id === id)!);
     // 快下檔的細項：剩下幾間以下、算哪些影城（全台／指定縣市，可複選／收藏影城）
     const max = prefs.endMax || 3;
-    const pick = endPick, picked = pick.cities;
-    const pickSet = (fav: boolean, cs: string[]) => set({ endFav: fav, endCities: cs, endScope: undefined });
+    const evPick = notifyEvPick(prefs, this.settings.favorites.length);
     if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
     const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort((a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99));
+    const openScope = (id: string) => () => { this.filt = id; this.filtAnim = true; };
+    if (prefs.ev) this.evTip();
     return (
       <>
         {/* 一種通知一個開關；細項（幾天前、哪些廳、快下檔的條件）直接接在那個開關下面，開著才出現 */}
@@ -9509,8 +9583,10 @@ class App {
           {kind("rel")}
           {kind("rate")}
         </Section>
-        <Section title="收藏的電影：場次" hint="特殊廳只看連鎖影城今天和明天的場次。">
+        <Section title="收藏的電影：場次" hint="海報場、特典場、應援場、搶先場、跨年場都算特別場。特殊廳只看連鎖影城今天和明天的場次。">
           {kind("favc")}
+          {kind("ev")}
+          {prefs.ev ? <div class="tz-row" data-tour="evs"><Item kv title="特別場算哪些影城" right={`${notifyScope(evPick)} ▸`} chevron={false} onTap={openScope("nt.ev")} /></div> : null}
           {kind("fmt")}
           {prefs.fmt ? (
             <Chips scroll>
@@ -9539,14 +9615,7 @@ class App {
                 </div>
               </div>
             ) : null}
-            <Item kv title="算哪些影城" right={`${notifyEndScope(prefs)} ${this.notifyOpen ? "▾" : "▸"}`} chevron={false} onTap={() => { this.notifyOpen = !this.notifyOpen; }} />
-            {this.notifyOpen ? (
-              <Chips scroll>
-            <Chip label="全台" muted={pick.fav || picked.length > 0} onTap={() => pickSet(false, [])} />
-                <Chip label="收藏影城" sub={`${this.settings.favorites.length} 間`} muted={!pick.fav} onTap={() => pickSet(!pick.fav, picked)} />
-                {cities.map((c) => <Chip label={c} muted={picked.indexOf(c) < 0} onTap={() => pickSet(pick.fav, picked.indexOf(c) < 0 ? [...picked, c] : picked.filter((z) => z !== c))} />)}
-              </Chips>
-            ) : null}
+            <Item kv title="快下檔算哪些影城" right={`${notifyScope(endPick)} ▸`} chevron={false} onTap={openScope("nt.end")} />
           </> : null}
         </Section>
         <Section title="收藏的影人" hint="算導演、監製、編劇和主要演員；老片重映不算。">
@@ -9564,7 +9633,7 @@ class App {
           {kind("news")}
           {this.meMem && this.meMem.data.admin ? kind("admin") : null}
         </Section>
-        <Section hint={`已開啟${n ? `，目前收藏了 ${n} 部` : "；還沒有收藏的電影，到電影頁點愛心收藏"}。晚上 11 點到早上 8 點不發通知，留到早上 8 點以後再送（有人回覆、追蹤你除外）。你收藏的片名和影人存在我們的伺服器上，只用來判斷什麼時候通知；關閉通知時會一起刪掉。`}>
+        <Section hint={`已開啟${n ? `，目前收藏了 ${n} 部` : "；還沒有收藏的電影，到電影頁點愛心收藏"}。晚上 11 點到早上 8 點不發通知，留到早上 8 點以後再送（有人回覆、追蹤你除外）。你收藏的片名、影人和影城存在我們的伺服器上，只用來判斷什麼時候通知；關閉通知時會一起刪掉。`}>
           <Item icon="📨" title="傳一則測試通知" chevron={false} onTap={async () => { await this.ui.toast((await p.test()) ? "已送出，幾秒內應該會收到" : "送不出去，請關閉通知後重新開啟"); }} />
           {Date.now() - this.notifyOffAsk < 60e3 ? (
             <div class="nt-form">
@@ -9574,6 +9643,8 @@ class App {
             </div>
           ) : <Item icon="🔕" title="關閉通知" chevron={false} onTap={() => { this.notifyOffAsk = Date.now(); }} />}
         </Section>
+        {this.scopeSheet("nt.ev", "特別場算哪些影城", evPick, cities, (fav, cs) => set({ evFav: fav, evCities: cs }))}
+        {this.scopeSheet("nt.end", "快下檔算哪些影城", endPick, cities, (fav, cs) => set({ endFav: fav, endCities: cs, endScope: undefined }))}
       </>
     );
   }
@@ -14649,6 +14720,7 @@ class App {
       this.movieDates = date ? [date] : [];
       this.movieEvent = false;
     }
+    if (this.evWant) { this.movieEvent = true; this.evWant = false; if (date) this.movieDates = [date]; } // 上一次看的就是這部片也一樣
     const d = await movieDay(m.slug, undefined); // 預設那一天：片名、可選日期都從這裡來
     const dates = d.dates.filter((x) => x >= todayTPE() || (x === lastNight() && (d.nights || []).indexOf(x) >= 0)); // 半夜：昨晚還沒演的凌晨場也留著
     const allDates = dates.length ? dates : [d.date];

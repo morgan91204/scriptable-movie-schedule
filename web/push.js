@@ -4,6 +4,7 @@ import { DEPLOYED } from "./version.js";
 import { flowState } from "./flows.js";
 import { DATA_FLOWS, flowLate } from "../src/flows.ts";
 import { stripEventWords } from "../src/event-name.ts";
+import { evNote, evPlan, evRows, evScope } from "./push-ev.js";
 import { monthPushLine } from "./month.js";
 import { social, noteOf, filmFresh, filmLate, tmdbSweep, holdFlush, growth, usageMore, adminCards, filmNames, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
@@ -21,9 +22,9 @@ const SUBJECT = "https://movietimetw.com/about/"; // 推送服務出問題時可
 const NOTIFY_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/notify.json";
 // 只接受各家瀏覽器的推送服務，其他網址一律不送（不讓這個端點被拿去打別的網站）
 const PUSH_HOSTS = [/\.push\.apple\.com$/, /^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /^android\.googleapis\.com$/];
-const KINDS = ["open", "rel", "end", "fest", "favc", "fmt", "pre", "rate", "week", "flist", "cweek", "reply", "follow", "admin", "news", "ppl"]; // ppl = 收藏的影人有新片（見 peoplePlan）； news = 站長公告（沒特別關掉就算開著）； reply、follow = 有人回覆我的貼文、有人追蹤我（事情發生當下就推，見 socialPush）
+const KINDS = ["open", "rel", "end", "fest", "favc", "ev", "fmt", "pre", "rate", "week", "flist", "cweek", "reply", "follow", "admin", "news", "ppl"]; // ppl = 收藏的影人有新片（見 peoplePlan）； news = 站長公告（沒特別關掉就算開著）； reply、follow = 有人回覆我的貼文、有人追蹤我（事情發生當下就推，見 socialPush）
 // 跟著收藏的片走的通知（依序判斷）；week、flist 是不用收藏也會發的
-const FAV_KINDS = ["open", "rel", "favc", "fmt", "pre", "rate", "end", "fest"];
+const FAV_KINDS = ["open", "rel", "pre", "ev", "favc", "fmt", "rate", "end", "fest"];
 const FORMATS = ["IMAX", "杜比", "4DX", "MX4D", "ScreenX", "巨幕", "LED", "頂級廳", "3D"];
 
 const RATINGS_WAIT = 5 * 60e3; // 管理員認定歷年電影後等多久才啟動資料流程（這段時間內認定的一起查）
@@ -395,6 +396,7 @@ function optConfig(raw) {
     preDays: Math.min(14, Math.max(1, Math.round(Number(raw.preDays) || 3))),
     quiet: { on: false, from: hour(q.from, 22), to: hour(q.to, 9) }, // 勿擾時段這個功能拿掉了（站長決定）：以前開著的也一律當成關，之前先記著的通知下一個整點就送出
     cinemas: (Array.isArray(raw.cinemas) ? raw.cinemas : []).slice(0, 80).map((c) => String(c).slice(0, 60)).filter(Boolean),
+    ev: evScope(raw.ev), // 特別場算哪些影城
   };
 }
 /** 夜間不發的時段：23:00–08:00（台灣時間，使用者定的）；每週新片星期四幾點以後發 */
@@ -447,7 +449,7 @@ export function favOnce(favs, sent, data) {
     const same = [...new Set(l.map((f) => f.key))];
     if (same.length > 1) {
       const had = same.map((k) => sent[k]).filter(Boolean), old = had.some((m) => !m.wait) ? had.filter((m) => !m.wait) : had, mk = {};
-      for (const m of old) for (const [k, v] of Object.entries(m)) mk[k] = k === "hi" ? Math.max(mk.hi || 0, v || 0) : k === "fmt" ? [...new Set([...(mk.fmt || []), ...(v || [])])] : mk[k] || v;
+      for (const m of old) for (const [k, v] of Object.entries(m)) mk[k] = k === "hi" ? Math.max(mk.hi || 0, v || 0) : k === "fmt" ? [...new Set([...(mk.fmt || []), ...(v || [])])] : k === "ev" ? { ...v, ...mk.ev } : mk[k] || v;
       if (old.length) for (const k of same) sent[k] = mk; // 共用同一份，這一輪發了哪幾種每個鍵都記到
     }
     return { fav: l.find((f) => stripEventWords(f.title) === f.title) || l[0], same };
@@ -465,7 +467,10 @@ function conditions(fav, data, cfg, mark, opt) {
   // 這幾天有場次的特殊廳裡，使用者要的那幾種
   const fmtNow = m && Array.isArray(m.f) ? opt.fmts.filter((x) => m.f.indexOf(x) >= 0) : [];
   const fmtNew = fmtNow.filter((x) => !(mark && Array.isArray(mark.fmt) && mark.fmt.indexOf(x) >= 0));
+  // 特別場：這一輪場次沒讀齊（沒有 evAt）就不判斷也不記；wait 的那一筆還分不出是哪一部，也不判斷
+  const evs = m && data.evAt ? evRows(m, data, opt.ev, opt.cinemas, today) : [], evp = data.evAt && !wait ? evPlan(evs, mark && mark.ev, today) : null;
   return {
+    ev: !!evp && evp.fresh.length > 0, evs, evp,
     favc: favAt.length > 0, favAt,
     fmt: fmtNew.length > 0, fmtNow, fmtNew,
     pre: !!r && today < r && today >= addDays(r, -opt.preDays), r,
@@ -486,6 +491,7 @@ function message(kind, fav, c, cfg) {
     const where = cfg.scope === "city" ? cityText : cfg.scope === "fav" ? "你收藏的影城" : cfg.scope === "mix" ? `${cityText}和你收藏的影城` : "全台";
     return { title: `${t}快下檔了`, body: c.n > 0 ? `${where}只剩 ${c.n} 間影城還有場次，想看要把握。` : `${where}今天已經沒有場次了。` };
   }
+  if (kind === "ev") return { title: `${t}有${c.evn.kind}了`, body: c.evn.body };
   if (kind === "favc") return { title: `${t}在你收藏的影城有場次了`, body: `你收藏的影城有 ${c.favAt.length} 間排了這部片，點這裡找場次。` };
   if (kind === "fmt") return { title: `${t}有 ${c.fmtNew.join("、")} 場次了`, body: "點這裡看哪些影城有放。" };
   if (kind === "pre") { const d = Math.round((Date.parse(c.r) - Date.parse(todayTPE())) / 864e5); return { title: `${t}${d <= 1 ? "明天" : `再 ${d} 天`}上映`, body: `${Number(c.r.slice(5, 7))}/${Number(c.r.slice(8, 10))} 上映${c.m ? "，已經可以查場次。" : "，影城還沒排場次。"}` }; }
@@ -703,7 +709,7 @@ export class PushHub {
     const sent = {};
     for (const f of favs) {
       const c = conditions(f, data, endCfg, null, opt);
-      const base = { open: c.open, rel: c.rel, end: false, fest: c.fest, hi: c.n || 0, favc: c.favc, fmt: c.fmtNow, pre: c.pre, rate: c.rate };
+      const base = { open: c.open, rel: c.rel, end: false, fest: c.fest, hi: c.n || 0, favc: c.favc, fmt: c.fmtNow, pre: c.pre, rate: c.rate, ...(c.evp ? { ev: c.evp.all } : {}) };
       if (c.wait) base.wait = 1;
       const was = (old.favs || []).find((o) => (o.fid && o.fid === f.fid) || o.key === f.key), a = was && entryOf(was, data), b = entryOf(f, data);
       const prevMark = was && a.m === b.m && a.up === b.up && !(was.fid && f.fid && was.fid !== f.fid) ? old.sent && old.sent[was.key] : null; // 對到的那一筆換了：以現在為準，不補發
@@ -715,6 +721,7 @@ export class PushHub {
       if (!Array.isArray(mk.fmt) || JSON.stringify(oldOpt.fmts) !== JSON.stringify(opt.fmts)) mk.fmt = c.fmtNow;
       if (mk.pre === undefined || oldOpt.preDays !== opt.preDays) mk.pre = c.pre;
       if (mk.rate === undefined) mk.rate = c.rate;
+      if (!mk.ev || JSON.stringify([oldOpt.ev, oldOpt.cinemas]) !== JSON.stringify([opt.ev, opt.cinemas])) { if (c.evp) mk.ev = c.evp.all; else delete mk.ev; }
       sent[f.key] = mk;
     }
     // 不用收藏的通知：現在已經公布片單的影展、這一週的新片摘要都算處理過
@@ -2148,13 +2155,20 @@ export class PushHub {
         for (const k of same) sub.sent[k] = mark;
         const c = conditions(fav, data, cfg, mark, opt);
         if (c.wait) { if (!mark.wait) { mark.wait = 1; changed = true; } continue; }
-        if (mark.wait) { delete mark.wait; for (const k of ["open", "rel", "pre", "rate", "favc"]) if (c[k]) mark[k] = true; mark.fmt = c.fmtNow; mark.hi = Math.max(mark.hi || 0, c.n || 0); changed = true; } // 剛分得出來：以現在為準，不補發
+        if (mark.wait) { delete mark.wait; for (const k of ["open", "rel", "pre", "rate", "favc"]) if (c[k]) mark[k] = true; mark.fmt = c.fmtNow; mark.hi = Math.max(mark.hi || 0, c.n || 0); delete mark.ev; changed = true; } // 剛分得出來：以現在為準，不補發
         // 舊的紀錄沒有新種類的欄位：以現在的狀況為準，不補發
         if (mark.favc === undefined) { mark.favc = c.favc; changed = true; }
         if (!Array.isArray(mark.fmt)) { mark.fmt = c.fmtNow; c.fmt = false; changed = true; }
         if (mark.pre === undefined) { mark.pre = c.pre; changed = true; }
         if (mark.rate === undefined) { mark.rate = c.rate; changed = true; }
         if (c.n !== null && c.n > (mark.hi || 0)) { mark.hi = c.n; changed = true; } // 記下看過最多的影城數
+        if (c.evp) { // 特別場：沒有紀錄（舊訂閱、上次沒讀齊、剛分得出來）的以現在為準；沒開這一種的照樣記著，之後才開也不補發
+          const quiet = !mark.ev || !sub.prefs.ev, next = quiet ? c.evp.all : c.evp.keep;
+          if (JSON.stringify(mark.ev) !== JSON.stringify(next)) { mark.ev = next; changed = true; }
+          if (quiet) c.ev = false;
+          else if (c.ev) c.evn = evNote(c.evs.filter((x) => c.evp.fresh.indexOf(x.k) >= 0), data);
+        }
+        const evDone = () => { mark.ev = c.evp.all; mark.evd = today; c.ev = false; if (c.evn.mine) mark.favc = true; changed = true; }; // 寫過收藏影城的，這部片就不再發「收藏影城開始放映」
         // 一出現就已經在上映的片：只發「上映了」，不重複發「開放場次了」
         const order = FAV_KINDS.filter((k) => k !== (c.rel && !mark.rel ? "open" : "rel"));
         if (c.rel && !mark.rel && !mark.open) { mark.open = true; changed = true; }
@@ -2162,13 +2176,16 @@ export class PushHub {
           const done = (v) => { if (kind === "fmt") mark.fmt = Array.from(new Set([...(mark.fmt || []), ...c.fmtNew])); else mark[kind] = v; changed = true; };
           // 上映前提醒：上映日改了（延期）就重新算
           if (kind === "pre" && mark.pre && !c.pre && c.r && today < addDays(c.r, -opt.preDays)) { mark.pre = false; changed = true; }
-          if (!c[kind] || (kind !== "fmt" && mark[kind])) continue;
+          if (!c[kind] || (kind !== "fmt" && kind !== "ev" && mark[kind])) continue;
+          if (kind === "ev" && mark.evd === today) continue; // 同一部片一天最多一則特別場通知：明天再發
           if (!sub.prefs[kind]) { done(true); continue; } // 沒開這一種：記成處理過，之後才開也不會補發舊的
           if (budget <= 0) continue;
-          const msg = message(kind, fav, c, cfg);
-          const status = await push(id, sub, { ...msg, tag: `${kind}:${fav.key}`, url: "/?fav=1" });
+          const msg = message(kind, fav, c, cfg), join = c.ev && (kind === "open" || kind === "rel" || kind === "pre"); // 同一輪有特別場：併成一則
+          if (join) msg.body = (kind === "open" ? "已經可以查場次。" : msg.body.replace(/，?點這裡找場次。$/, "。").replace(/^。$/, "")) + c.evn.body;
+          const status = await push(id, sub, { ...msg, tag: `${kind}:${fav.key}`, url: kind === "ev" ? `/?fav=1&d=${c.evn.day}` : "/?fav=1" });
           if (status === 404 || status === 410) { await this.dropSub(id); gone++; budget = -1; changed = false; break; }
-          if (status >= 200 && status < 300) { done(true); budget--; sentCount++; }
+          if (status >= 200 && status < 300) { if (kind === "ev") evDone(); else { done(true); if (join) evDone(); } budget--; sentCount++; }
+          else if (join) c.ev = false; // 這一則沒送成：特別場留到下一輪一起送
         }
         if (budget < 0) break;
       }

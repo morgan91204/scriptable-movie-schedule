@@ -75,6 +75,7 @@ export interface Settings {
   plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒記一筆用）；跟著帳號同步
   fbOsOff?: boolean; // 意見回饋不自動帶入系統版本
   fbrTourSeen?: number; // 看過意見回饋「回覆」的示範了（每台裝置一次）
+  evTourSeen?: number; // 看過通知設定「特別場算哪些影城」的示範了（每台裝置一次）
   osTourSeen?: number; // 看過意見回饋「系統版本」的示範了（每台裝置一次）
   afterOff?: boolean; // 關掉「看完後提醒記一筆」
   calPlain?: boolean; // 行事曆的行程名稱不加《》（預設加：《片名》）
@@ -119,6 +120,7 @@ export interface Settings {
 export interface NotifyPrefs {
   open: boolean; rel: boolean; end: boolean; fest: boolean;
   watch?: boolean; // 待看清單的片也照收藏電影的通知發（預設開；兩邊都有的片只發一次）
+  ev?: boolean; evFav?: boolean; evCities?: string[]; // 有特別場時：算收藏影城（沒設過 = 算）、算這些縣市；都沒選 = 全台
   favc?: boolean; fmt?: boolean; pre?: boolean; rate?: boolean; week?: boolean; flist?: boolean; cweek?: boolean; reply?: boolean; follow?: boolean; admin?: boolean; news?: boolean; ppl?: boolean;
   fmts?: string[]; // 特殊廳有場次時：要哪幾種廳（IMAX、杜比…）
   preDays?: number; // 上映前幾天提醒（預設 3）
@@ -133,35 +135,39 @@ export function notifyEndPick(p: NotifyPrefs): { fav: boolean; cities: string[] 
   const fav = p.endFav !== undefined ? !!p.endFav : p.endScope === "fav";
   return { fav, cities: p.endFav === undefined && p.endScope === "fav" ? [] : p.endCities || [] };
 }
-/** 「快下檔」算哪些影城的說法：「全台」「台北市、新北市」「收藏影城」「收藏影城＋台北市」 */
-export function notifyEndScope(p: NotifyPrefs): string {
-  const { fav, cities: cs } = notifyEndPick(p);
+/** 「特別場」算哪些影城：預設收藏影城；還沒有收藏影城的人先看全台，收藏之後自動改看收藏影城（使用者定的，2026-12-30） */
+export function notifyEvPick(p: NotifyPrefs, favN: number): { fav: boolean; cities: string[] } {
+  return { fav: p.evFav !== false && favN > 0, cities: p.evCities || [] };
+}
+/** 算哪些影城的說法：「全台」「台北市、新北市」「收藏影城」「收藏影城＋台北市」 */
+export function notifyScope({ fav, cities: cs }: { fav: boolean; cities: string[] }): string {
   const ct = cs.length > 3 ? `${cs.slice(0, 2).join("、")}等 ${cs.length} 個縣市` : cs.join("、");
   return [fav ? "收藏影城" : "", ct].filter(Boolean).join("＋") || "全台";
 }
 /** 交給通知伺服器的整包設定：要哪幾種、快下檔的門檻與範圍、收藏的片（只有片名鍵、片名、影展代碼）。
  *  收藏影城只有在範圍有選「收藏影城」時才傳 */
-export function notifyPayload(s: Settings): { prefs: Record<string, boolean>; opt: { fmts: string[]; preDays: number; quiet: { on: boolean; from: number; to: number }; cinemas: string[] }; endCfg: { max: number; scope: string; cities: string[]; cinemas: string[] }; favs: ReturnType<typeof notifyFavs>; ppl: { id: number; n: string }[]; d: string } {
+export function notifyPayload(s: Settings): { prefs: Record<string, boolean>; opt: { fmts: string[]; preDays: number; quiet: { on: boolean; from: number; to: number }; cinemas: string[]; ev: { fav: boolean; cities: string[] } }; endCfg: { max: number; scope: string; cities: string[]; cinemas: string[] }; favs: ReturnType<typeof notifyFavs>; ppl: { id: number; n: string }[]; d: string } {
   const p = notifyPrefs(s);
   const pick = notifyEndPick(p);
   const scope = pick.fav && pick.cities.length ? "mix" : pick.fav ? "fav" : pick.cities.length ? "city" : "all";
   return {
     prefs: Object.fromEntries(NOTIFY_KINDS.map((k) => [k.id, !!p[k.id]])),
-    // 收藏影城只有開了「收藏影城開始放映時」或「收藏影城每週新片」才傳
-    opt: { fmts: (p.fmts || []).filter((f) => (FORMATS as readonly string[]).indexOf(f) >= 0), preDays: p.preDays || 3, quiet: notifyQuiet(p), cinemas: p.favc || p.cweek ? s.favorites.slice(0, 80) : [] },
+    // 收藏影城只有開了「收藏影城開始放映時」「有特別場時」或「收藏影城每週新片」才傳
+    opt: { fmts: (p.fmts || []).filter((f) => (FORMATS as readonly string[]).indexOf(f) >= 0), preDays: p.preDays || 3, quiet: notifyQuiet(p), cinemas: p.favc || p.ev || p.cweek ? s.favorites.slice(0, 80) : [], ev: p.ev ? notifyEvPick(p, s.favorites.length) : { fav: false, cities: [] } },
     endCfg: { max: Math.min(30, Math.max(1, p.endMax || 3)), scope, cities: pick.cities, cinemas: pick.fav ? s.favorites.slice(0, 80) : [] },
     favs: notifyFavs(s),
     ppl: p.ppl ? (s.favPeople || []).slice(0, 200).map((x) => ({ id: x.id, n: x.name })) : [], // 收藏影人：開著「收藏的影人有新片」才傳
     d: deviceId(), // 這台裝置的匿名代號：站長處理了這台送出的意見回饋時，才知道要通知哪一台
   };
 }
-export type NotifyKind = "open" | "rel" | "end" | "fest" | "favc" | "fmt" | "pre" | "rate" | "week" | "flist" | "cweek" | "reply" | "follow" | "admin" | "news" | "ppl";
+export type NotifyKind = "open" | "rel" | "end" | "fest" | "favc" | "ev" | "fmt" | "pre" | "rate" | "week" | "flist" | "cweek" | "reply" | "follow" | "admin" | "news" | "ppl";
 /** 通知種類。group：fav = 跟著收藏的電影走；all = 不用收藏也會發（預設關） */
 export const NOTIFY_KINDS: { id: NotifyKind; label: string; group: "fav" | "all" | "social" | "admin" }[] = [
   { id: "open", label: "開放場次時", group: "fav" },
   { id: "pre", label: "上映前提醒", group: "fav" },
   { id: "rel", label: "上映時", group: "fav" },
   { id: "favc", label: "收藏影城開始放映時", group: "fav" },
+  { id: "ev", label: "有特別場時", group: "fav" },
   { id: "fmt", label: "特殊廳有場次時", group: "fav" },
   { id: "rate", label: "評分出爐時", group: "fav" },
   { id: "end", label: "快下檔時", group: "fav" },
@@ -177,7 +183,7 @@ export const NOTIFY_KINDS: { id: NotifyKind; label: string; group: "fav" | "all"
 ];
 /** 「上映前提醒」可以選幾天前 */
 export const NOTIFY_PRE_STEPS = [1, 3, 7];
-export const notifyPrefs = (s: Settings): NotifyPrefs => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ppl: true, ...(s.notify || {}) });
+export const notifyPrefs = (s: Settings): NotifyPrefs => ({ open: true, rel: true, end: true, fest: true, favc: true, ev: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ppl: true, ...(s.notify || {}) });
 /** 勿擾時段：這個功能拿掉了（站長決定），一律送「關」；以前開著的人也不再有勿擾時段 */
 export const notifyQuiet = (p: NotifyPrefs): { on: boolean; from: number; to: number } => ({ on: false, from: p.quietFrom ?? 22, to: p.quietTo ?? 9 });
 /** 交給通知伺服器的收藏清單：只有片名鍵、片名、電影編號、出品年、影展代碼（海報、收藏時間這些不傳） */
@@ -7907,7 +7913,7 @@ export const combosAdmin = (): Promise<Record<string, ComboPart[]>> => loadOverA
 let genreOverMem: { at: number; job: Promise<OverAll> } | null = null;
 let identOverNow: Record<string, IdentOver> = {};
 let posterOverNow: Record<string, string> = {}; // 最近一次讀到的海報覆蓋（給不能等的地方同步查）
-function loadOverAll(): Promise<OverAll> {
+export function loadOverAll(): Promise<OverAll> {
   if (genreOverMem && Date.now() - genreOverMem.at < 300e3) return genreOverMem.job;
   const job = (async (): Promise<OverAll> => {
     let disk: ({ at: number } & Partial<OverAll>) | null = null;
