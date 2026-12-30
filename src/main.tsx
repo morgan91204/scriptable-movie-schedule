@@ -17,7 +17,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, fmtShow, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, showOver, lastNight, nightShort, nightLong, showWhen, shareText,
-  feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, statusText, PersonNow, favFaces, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, type FavLike, favApart, favDrop, favFill, favJoin, favNamed, favRelease, favSure, favTwin, filmIndexReady, favSame, isMono, origTitle, monoTwin, audioTwin, isAudio, twInfo, deviceId, nowTag, nextShow, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, FACE_ERR, faceWhole, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, ThemeFilm, ThemeList, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, statusText, PersonNow, faceOf, faceAsk, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, type FavLike, favApart, favDrop, favFill, favJoin, favNamed, favRelease, favSure, favTwin, filmIndexReady, favSame, isMono, origTitle, monoTwin, audioTwin, isAudio, twInfo, deviceId, nowTag, nextShow, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, FACE_ERR, faceWhole, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, ThemeFilm, ThemeList, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import { PRE_LABEL, inviteHeld, inviteHold, INVITE_CODE, mdY, twDayOfTmdb, forceUpcoming } from "./core";
 import { SHOW_KINDS, showKindOf, showKindName, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
@@ -1810,6 +1810,7 @@ class App {
   }
   /** 首頁「我的收藏」的一位影人：圓形照片、名字、有沒有新片（st 沒給 = 還在查） */
   favFace(f: FavPerson, st?: PersonNow): string {
+    f = { ...f, img: faceOf(f.id, f.img || "") };
     const img = personImg(f.img || ""), say = !st ? "" : st.now.length ? "新片上映中" : st.soon.length ? "即將有新片" : "目前沒有新片";
     return (
       <button class="fv-p" aria-label={say ? `${f.name}，${say}` : f.name} onTap={() => this.go(() => this.personView(f.id, { name: f.name, orig: f.orig, img: f.img }), `讀取 ${f.name}…`)}>
@@ -13879,6 +13880,7 @@ class App {
   }
   /** heart = 右邊放愛心（管理收藏影人頁）：點名字進影人頁，點愛心收藏或取消 */
   personRow(who: PersonHit, line?: string, heart = false): string {
+    who = { ...who, img: faceOf(who.id, who.img) }; // 跟影人頁同一張
     const img = personImg(who.img);
     const sub = line !== undefined ? line : [who.orig, roleText(who.roles), who.n ? `片刻有 ${who.n} 部` : ""].filter(Boolean).join("・");
     if (heart) {
@@ -13935,6 +13937,7 @@ class App {
     const far = !got.length && this.peopleFar && this.peopleFar.q === q ? this.peopleFar.got || [] : [];
     const list = got.length ? got : far;
     if (!list.length) return { html: "", wait };
+    wait.push(...this.faceWait(list, () => this.homeQuery.trim() === q.trim()));
     return { wait, html: (
       <Section title="影人" hint={got.length ? undefined : "片刻的片裡沒有這個名字，以上是 TMDB 找到的。"}>
         {list.map((p) => this.personRow(p))}
@@ -13963,6 +13966,7 @@ class App {
       if (local.length || remote.length) break;
     }
     const list = [...local, ...remote];
+    this.late = [...(this.late || []), ...this.faceWait(list)];
     return (
       <Page title="影人" subtitle={list.length ? `「${name}」找到 ${list.length} 位` : `「${shown}」`} onBack={() => this.back()}>
         {list.length ? <Section hint="名字相同不一定是同一個人，請從作品確認。資料來自 TMDB。">{list.map((p) => this.personRow(p))}</Section> : <Empty icon="🔎" text={err || "TMDB 上找不到這個名字的影人（譯名可能不同）。"} />}
@@ -13976,19 +13980,34 @@ class App {
     if (!this.favPplJob || this.favPplJob.sig !== sig || Date.now() - this.favPplJob.at > 300e3) this.favPplJob = { sig, at: Date.now(), job: peopleNowSoon(list.map((x) => x.id)).catch(() => ({})) };
     return this.favPplJob.job;
   }
-  /** 收藏影人的照片換成 TMDB 現在那一張（跟影人頁同一張）。有換才存 */
-  setFavFaces(got: Record<number, string>): void {
+  /** 收藏記下的照片換成現在那一張（個人頁公開的收藏、別台裝置也會跟著換）。有換才存 */
+  setFavFaces(): void {
     const list = this.settings.favPeople || [];
-    if (!list.some((x) => got[x.id] && got[x.id] !== x.img)) return;
-    this.settings.favPeople = list.map((x) => (got[x.id] ? { ...x, img: got[x.id] } : x));
+    if (!list.some((x) => faceOf(x.id, x.img || "") !== (x.img || ""))) return;
+    this.settings.favPeople = list.map((x) => { const img = faceOf(x.id, x.img || ""); return img ? { ...x, img } : x; });
     saveSettings(this.settings);
+  }
+  faceJob: { sig: string; done: boolean; job: Promise<void> } | null = null;
+  /** 搜尋影人的結果：在背景問照片現在是哪一張，回傳還在等的工作（交給 late，問好補畫）。
+   *  還在打字的（still）停手 0.7 秒才問；同一批人只問一次 */
+  faceWait(list: PersonHit[], still?: () => boolean): Promise<void>[] {
+    const sig = list.map((p) => p.id).join(",");
+    if (!sig) return [];
+    if (!this.faceJob || this.faceJob.sig !== sig) {
+      const mine: NonNullable<App["faceJob"]> = (this.faceJob = { sig, done: false, job: Promise.resolve() });
+      mine.job = (async () => {
+        if (still) { await sleep(700); if (!still() || this.faceJob !== mine) { if (this.faceJob === mine) this.faceJob = null; return; } }
+        await faceAsk(list.map((p) => p.id));
+      })().catch(() => undefined).then(() => { mine.done = true; });
+    }
+    return this.faceJob.done ? [] : [this.faceJob.job];
   }
   favFaceJob: { at: number; done: boolean; job: Promise<void> } | null = null;
   /** 看得到收藏影人的地方在背景問一次照片有沒有換（10 分鐘內只跑一批），問好了補畫 */
   favFaceCheck(list: FavPerson[]): void {
     if (!this.favFaceJob || Date.now() - this.favFaceJob.at > 600e3) {
       const mine: NonNullable<App["favFaceJob"]> = (this.favFaceJob = { at: Date.now(), done: false, job: Promise.resolve() });
-      mine.job = favFaces(list.map((x) => x.id)).then((got) => this.setFavFaces(got)).catch(() => undefined).then(() => { mine.done = true; });
+      mine.job = faceAsk(list.map((x) => x.id)).then(() => this.setFavFaces()).catch(() => undefined).then(() => { mine.done = true; });
     }
     if (!this.favFaceJob.done) this.late = [...(this.late || []), this.favFaceJob.job];
   }
@@ -14039,6 +14058,7 @@ class App {
     const local = f ? (f.local.length ? f.local : await Promise.race([searchPeople(q, 12).catch(() => [] as PersonHit[]), sleep(this.rerendering ? 0 : 300).then(() => [] as PersonHit[])])) : [];
     const far = (f && f.far) || [];
     const waiting = !!f && f.far === null;
+    if (!waiting) this.late = [...(this.late || []), ...this.faceWait([...local, ...far], () => this.favPplQuery.trim() === q)]; // TMDB 那邊找完才問，名單才不會變
     return (
       <Page title="我的收藏" subtitle={list.length ? `已收藏 ${list.length} 位影人` : "還沒有收藏的影人"} onBack={() => this.back()}>
         {this.favSeg()}
@@ -14061,7 +14081,7 @@ class App {
     const early = warmFace(personImg((hint && hint.img) || "")); // 點下去就先載照片，不等影人資料
     const pg = await personPage(id, hint).catch(() => null);
     if (!pg) return <Page title={(hint && hint.name) || "影人"} ptr onBack={() => this.back()}><Empty icon="🎬" text="暫時讀不到這位影人的資料，請稍後再試。" /></Page>;
-    if (!pg.partial && pg.imgPath) this.setFavFaces({ [id]: pg.imgPath }); // 返回時外面也是這一張
+    this.setFavFaces();
     // 頭貼跟頁面一起出現：最多等 0.3 秒，還沒好就先放灰底圓圈、載好再淡入；載不到才顯示名字的第一個字
     const face = pg.img && early.url === pg.img ? early : warmFace(pg.img);
     if (face.st === "wait" && !this.rerendering) await Promise.race([face.job, sleep(300)]);

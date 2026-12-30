@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.30-1008
+// @movie-schedule-app 電影行程 v2026.12.30-1103
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3863,7 +3863,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-30d",
+    id: "2026-12-30e",
     date: "2026/12/30",
     items: [
       { kind: "new", text: "1 月的每月主題換成「阿嬤講的話」（2027/1/1 開始）：為片單上的 2 部台語、客語、原住民族語言或台灣手語片寫貼文，就拿到收音機徽章，什麼時候看的都算" },
@@ -3873,7 +3873,7 @@ var CHANGELOG = [
       { kind: "better", text: "「我的收藏 → 電影」下面的「現正上映」不再重複列已經收藏的片，往下滑會全部列出來（以前只列前 40 部）" },
       { kind: "better", text: "修正：在「我的收藏」點 ♡ 收藏或點 ♥ 取消，清單會跳一列、容易點到別部片。現在停在原位，點錯可以馬上點回來" },
       { kind: "better", text: "首頁收藏的影人，名字不再斷在奇怪的地方；文字放大時，片名和影人名字也看得完整" },
-      { kind: "better", text: "修正：收藏的影人，首頁和「我的收藏」的照片跟影人頁不一樣。現在會跟著更新成同一張" }
+      { kind: "better", text: "修正：影人的照片，首頁、「我的收藏」、搜尋結果跟影人頁不一樣。現在會跟著更新成同一張" }
     ]
   },
   {
