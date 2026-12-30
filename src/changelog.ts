@@ -4,6 +4,13 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-31",
+    date: "2026/12/31",
+    items: [
+      { kind: "better", text: "讀取中的場記板動畫重新畫過" },
+    ],
+  },
+  {
     id: "2026-12-30n",
     date: "2026/12/30",
     items: [

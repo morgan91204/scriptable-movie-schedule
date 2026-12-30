@@ -597,18 +597,18 @@ export function Note(props: { text: string; kind?: "info" | "warn" | "error" }):
 export function Loading(props: { text?: string }): string {
   return (
     <div class="loading">
-      {/* 場記板：板蓋掀開輕扣一下，之後停住，斜紋上一道藍光每 1.5 秒掃過一次（表示還在讀）。開了「減少動態效果」就是靜止的 */}
-      <svg class="clap" viewBox="0 0 48 44" aria-hidden="true">
-        <defs><clipPath id="clapc"><rect x="4" y="6" width="40" height="9" rx="2.5" /></clipPath></defs>
+      {/* 場記板：樣子照 App 圖示（深色板身、斜紋、橘色播放鍵）。板蓋掀開、扣下，扣到的那一下板身一沉、播放鍵彈一下，每 1.8 秒一次。
+          開機畫面（web/public/index.html）是同一個，要一起改。開了「減少動態效果」就是板蓋半開、不動 */}
+      <svg class="clap" viewBox="0 0 64 60" aria-hidden="true">
         <g class="clap-arm">
-          <rect x="4" y="6" width="40" height="9" rx="2.5" fill="currentColor" />
-          <g clip-path="url(#clapc)">
-            <path class="clap-stripe" d="M11 5l-6 11M21 5l-6 11M31 5l-6 11M41 5l-6 11" stroke-width="4" fill="none" />
-            <rect class="clap-shine" x="-16" y="4" width="11" height="13" />
-          </g>
+          <rect class="clap-d" x="4" y="7" width="56" height="11.5" rx="3" />
+          <path class="clap-w" d="M16.5 8.5h8l-4 8.5h-8zM32.5 8.5h8l-4 8.5h-8zM48.5 8.5h8l-4 8.5h-8z" />
         </g>
-        <rect class="clap-body" x="4.75" y="17.75" width="38.5" height="22.5" rx="4" stroke="currentColor" stroke-width="1.5" />
-        <path d="M11 25.5h26M11 32.5h15" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5" fill="none" />
+        <g class="clap-base">
+          <path class="clap-d" d="M7 19.5h50a3 3 0 0 1 3 3V50a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8V22.5a3 3 0 0 1 3-3z" />
+          <path class="clap-w" d="M12.5 21h8l4 8.5h-8zM28.5 21h8l4 8.5h-8zM44.5 21h8l4 8.5h-8z" />
+          <path class="clap-p" d="M28 38l11 6-11 6z" />
+        </g>
       </svg>
       <div>{esc(props.text || "讀取中…")}</div>
     </div>

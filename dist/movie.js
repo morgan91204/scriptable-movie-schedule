@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.30-2124
+// @movie-schedule-app 電影行程 v2026.12.31-0004
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2965,11 +2965,13 @@ body:has(.tabbar):has(.lv) .toast.act{bottom:calc(max(calc(env(safe-area-inset-b
 .dnd-tip{padding:14px var(--inset);font-size:var(--t-sub);line-height:1.5}
 .dnd-tip p{margin:0;color:var(--fg2)}
 .dnd-tip ol{margin:var(--gap-s) 0;padding-left:1.4em}
-.clap{display:block;width:54px;height:50px;margin:0 auto 14px;color:var(--fg2);overflow:visible}
-.clap-body{fill:var(--card)}
-.clap-stripe{stroke:var(--bg)}
-.clap-arm{transform-box:view-box;transform-origin:6px 15px;animation:clap .6s ease-out 1}
-.clap-shine{fill:var(--accent);opacity:.9;transform:translateX(0) skewX(-28deg);animation:clapshine 1.5s linear .7s infinite}
+.clap{display:block;width:60px;height:56px;margin:0 auto 14px;overflow:visible}
+.clap-d{fill:#3a3a3c}.clap-w{fill:#f2f2f7}
+@media(prefers-color-scheme:dark){.clap-d{fill:#48484a}}
+.clap-p{fill:var(--orange);stroke:var(--orange);stroke-width:3;stroke-linejoin:round}
+.clap-arm,.clap-base,.clap-p{transform-box:view-box;transform-origin:7px 18px;animation:clap 1.8s infinite}
+.clap-base{animation-name:clapbase}
+.clap-p{transform-origin:32px 44px;animation-name:clapplay}
 /* 往下拉重新整理：場記板跟著拉的距離出現、板蓋越拉越開；放手後扣一下、藍光掃過，然後重新整理 */
 /* 瀏覽器自己的下拉重新整理也一樣：不是資料頁（沒有 data-ptr）、或有視窗蓋著的時候關掉 */
 html:not(:has(.page[data-ptr])),html:not(:has(.page[data-ptr])) body,html:has(.sh-bg,.dlg-bg,.sheet,.cmp),html:has(.sh-bg,.dlg-bg,.sheet,.cmp) body,
@@ -2992,8 +2994,9 @@ html:has([data-still]),html:has([data-still]) body,html:has(.mb-full),html:has(.
 @keyframes ptspin{from{transform:rotate(-200deg)}to{transform:rotate(160deg)}}
 @keyframes ptwipe{from{stroke-dasharray:0 63}to{stroke-dasharray:63 63}}
 @media(prefers-reduced-motion:reduce){.ptr.go .pt-a,.ptr.go .pt-w{animation-duration:2.4s}.ptr.ok .pt-a{animation:none}.ptr .pt-k{transition:none!important}}
-@keyframes clap{0%{transform:rotate(0)}32%{transform:rotate(-24deg)}62%{transform:rotate(0)}72%{transform:rotate(-5deg)}84%,100%{transform:rotate(0)}}
-@keyframes clapshine{0%{transform:translateX(0) skewX(-28deg)}50%,100%{transform:translateX(76px) skewX(-28deg)}}
+@keyframes clap{0%{transform:rotate(0);animation-timing-function:cubic-bezier(.3,0,.2,1)}34%,44%{transform:rotate(-26deg);animation-timing-function:cubic-bezier(.6,0,1,.7)}53%{transform:rotate(0);animation-timing-function:ease-out}60%{transform:rotate(-5deg);animation-timing-function:ease-in}67%,100%{transform:rotate(0)}}
+@keyframes clapbase{0%,52%{transform:none}56%{transform:translateY(2px)}67%,100%{transform:none}}
+@keyframes clapplay{0%,52%{transform:none}58%{transform:scale(1.22)}74%,100%{transform:none}}
 .content.fade-in{animation:fadein .18s ease-out}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 .skel{margin:10px 14px;border-radius:var(--r-card);background:var(--card);overflow:hidden;position:relative}
@@ -3030,7 +3033,7 @@ input.field.mag[placeholder]:not([inputmode]):not(:placeholder-shown){background
 .fs2 .iv-2 .pf-btn{padding:0 4px;white-space:normal;line-height:1.2}
 @media(min-width:760px){.hwk-row{margin-left:0;margin-right:0;padding-left:var(--inset);padding-right:var(--inset)}.hwk-row.ppl{padding-left:calc(var(--inset) - var(--po))}.nq-days{margin:0;padding:0}} /* 寬螢幕：可以滑的那一排停在卡片邊緣，不凸出去（手機是滑到螢幕邊） */
 @media(max-width:319px){.chips.tabs .chip .l{font-size:4.4vw}}
-@media(prefers-reduced-motion:reduce){.clap-arm,.clap-shine,.skel::after,.content.fade-in,.fd-note.rv{animation:none}.clap-shine{display:none}.seg-thumb,.seg button{transition:none}}
+@media(prefers-reduced-motion:reduce){.clap-arm,.clap-base,.clap-p,.skel::after,.content.fade-in,.fd-note.rv{animation:none}.clap-arm{transform:rotate(-14deg)}.seg-thumb,.seg button{transition:none}}
 `;
 var SHELL = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -3875,6 +3878,13 @@ var FMT_OF = back(FMT);
 
 // src/changelog.ts
 var CHANGELOG = [
+  {
+    id: "2026-12-31",
+    date: "2026/12/31",
+    items: [
+      { kind: "better", text: "讀取中的場記板動畫重新畫過" }
+    ]
+  },
   {
     id: "2026-12-30n",
     date: "2026/12/30",
