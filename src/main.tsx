@@ -877,7 +877,7 @@ class App {
       // 超過 0.2 秒還沒好才顯示「讀取中」，避免快速操作時畫面閃一下
       const quick = await Promise.race([job.then(() => true, () => true), sleep(peeled ? 1500 : 200).then(() => false)]);
       // 同一頁重新讀（換日期、換篩選、換分頁）：頁面留著，只把會變的那一塊換成骨架；換到別頁才顯示整頁的場記板
-      if (!quick && !(same && (await this.ui.busy().catch(() => false)))) { this.ui.route = "~"; this.ui.peek = 0; await this.ui.render(<Page title="片刻"><Loading text={this.loadingText} /></Page>); }
+      if (!quick && !(same && (await this.ui.busy().catch(() => false)))) { this.ui.route = "~"; this.ui.peek = 0; await this.ui.render(<Page title="片刻" plain><Loading text={this.loadingText} /></Page>); }
       this.loadingText = "讀取中…";
       let html: string;
     try {
@@ -957,7 +957,7 @@ class App {
     if (off) this.netWatch();
     const root = this.stack.length <= 1; // 已經在這個頁籤的第一頁：「回上一頁」沒有地方可回，不顯示
     return (
-      <Page title="出了點問題" onBack={root ? undefined : () => this.back()}>
+      <Page title="出了點問題" plain onBack={root ? undefined : () => this.back()}>
         <Empty icon="⚠️" text={(off ? OFFLINE : msg) + "，請稍後再試。"} />
         <Button label="重試" onTap={() => {}} />
         {root ? null : <Button label="回上一頁" kind="secondary" onTap={() => this.back()} />}

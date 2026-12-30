@@ -275,7 +275,7 @@ const ON_SERVER = /^\/(api\/|img\/|og\/|version\.json|s[/?]|s$)/;
 
 // ── 連不連得上網路 ──
 // 訊號卡住時 fetch 可以一兩分鐘都沒有結果，畫面就一直「讀取中」。所以：
-// ・每個讀取都有時限（15 秒，已經知道連不上時 12 秒；別的還有在回應就繼續等，最多 2 分鐘）；送出的（POST）30 秒，照片這種大的不限
+// ・每個讀取都有時限（15 秒，已經知道連不上時 8 秒；別的還有在回應就繼續等，最多 2 分鐘）；送出的（POST）30 秒，照片這種大的不限
 // ・netDown：斷網；最近一次是失敗的；或送出去好幾秒、這段時間什麼回應都沒有。資料層（core.ts）用它決定要不要先拿手機上存的
 // 只看自己的伺服器和資料檔（raw.githubusercontent）：第三方被擋不算斷網
 const net = { ok: 0, bad: 0, wait: new Set<{ t: number; lim: number }>() };
@@ -290,7 +290,7 @@ async function timedFetch(url: string, init: RequestInit | undefined, read: (r: 
   const mine = /^https:\/\/raw\.githubusercontent\.com\//.test(url) || url.indexOf("/api/") === 0;
   const live = url.indexOf("/api/fetch") === 0; // 代抓影城網頁：對方本來就慢，等久一點才算
   const ctl = new AbortController(), w = { t: Date.now(), lim: live ? 10e3 : 5e3 };
-  const max = post ? 30e3 : netDown() ? 12e3 : 15e3;
+  const max = post ? 30e3 : netDown() ? 8e3 : 15e3;
   // 時限到了但別的請求還一直有回應：是慢、不是斷，繼續等。網路很慢的人第一次打開，幾個檔排隊下載就會超過 15 秒
   const over = () => { const left = net.ok + max - Date.now(); if (!post && left > 0 && Date.now() - w.t < 120e3) timer = setTimeout(over, left); else ctl.abort(); };
   let timer: any = big ? 0 : setTimeout(over, max);

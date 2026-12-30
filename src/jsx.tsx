@@ -159,7 +159,7 @@ function TabBarView(): string {
 }
 
 /** 放在每一頁內容最上面的一條（網頁版的「下載 App」）：要不要放由 src/main.tsx 的 storeBar 決定 */
-let pageTop: ((live: boolean) => string) | null = null; // live = 呈現資料的頁（標了 ptr 的）
+let pageTop: ((live: boolean) => string) | null = null; // live = 有頁籤列的一般頁（輸入頁、讀取中、出錯的畫面不算）
 export const setPageTop = (f: ((live: boolean) => string) | null): void => { pageTop = f; };
 
 export function Page(props: {
@@ -170,6 +170,7 @@ export function Page(props: {
   backLabel?: string; // 左上角不是「返回」（例如勾選模式的「取消」）：只有字、沒有箭頭
   right?: string;
   left?: string; // 沒有「返回」時放在左上角的按鈕（社群頁的「＋」）
+  plain?: boolean; // 讀取中、出錯的畫面：上面不放「連不上網路」那一行
   noTabs?: boolean; // 輸入頁等不顯示分頁列
   ptr?: true | "root"; // 可以往下拉重新整理的頁（沒標的一律不能拉，使用者定的，2026-12-24）：只給呈現資料的頁。true＝有「返回」也能拉，只重讀這一頁（電影頁、影城頁、影人頁）；"root"＝當頁籤的第一頁時才能拉，整個重新整理
   still?: boolean; // 完全不能下拉（邀請、會員的各頁）：沒有下拉重新整理，也沒有瀏覽器自己的下拉回彈
@@ -199,7 +200,7 @@ export function Page(props: {
         </div>
         {props.right ? <span class="bar-right">{props.right}</span> : <span class="back-spacer" />}
       </header>
-      <main class="content">{pageTop ? pageTop(!!props.ptr) : null}{props.children}</main>
+      <main class="content">{pageTop ? pageTop(!props.noTabs && !props.plain) : null}{props.children}</main>
       {props.noTabs ? null : <TabBarView />}
     </div>
   );

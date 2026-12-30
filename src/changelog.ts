@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-31e",
+    id: "2026-12-31f",
     date: "2026/12/31",
     items: [
       { kind: "new", text: "評分和記錄改成一頁填完：電影頁直接點分數，哪一天看的、貼文、特典都在同一頁，全部選填，按一次「儲存」就好。存好後電影頁只留一行「我的紀錄」" },
@@ -13,6 +13,8 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "看完的電影也找得到紀念票了：「我的紀錄」的觀影紀錄下面可以直接下載。看過好幾次的可以選哪一次；還沒填日期或影城的，會告訴你補什麼" },
       { kind: "better", text: "分享圖卡的配色只列現在能用的，不再放還沒拿到的深藍" },
       { kind: "better", text: "讀取中的場記板動畫重新畫過" },
+      { kind: "new", text: "連不上網路時，看過的電影清單、影城和場次照樣看得到，最上面會寫是什麼時候的資料；網路回來會自己更新" },
+      { kind: "better", text: "修正：訊號很弱時一直停在「讀取電影清單…」" },
     ],
   },
   {

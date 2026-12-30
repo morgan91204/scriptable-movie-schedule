@@ -47,6 +47,7 @@ async function run(name, { warm, mode, hours = 0, inn, back, scheme, max = 9 }) 
     ck(`${name}：電影頁 ${s.toFixed(1)} 秒、有場次`, s < 20 && /\d\d:\d\d/.test(x.replace(/資料|的資料/g, "")) && !/出了點問題/.test(x), x.slice(0, 300));
     await p.getByText(/^查場次/).first().click(); await p.waitForTimeout(1500); while (await p.locator(LOAD).count()) await p.waitForTimeout(200); await shot("查場次");
     const y = await p.evaluate(() => document.querySelector("#root").innerText.replace(/\s+/g, " ")), day = new Date(Date.now() + (hours + 8) * H).toISOString().slice(0, 10), md = `${Number(day.slice(5, 7))}/${Number(day.slice(8))}`;
+    ck(`${name}：查場次也標明`, SAY.test((await p.locator(BAR).allInnerTexts()).join()), "沒有那一行");
     ck(`${name}：查場次是今天（${md}）的`, y.includes(md) && !/出了點問題/.test(y), y.slice(0, 300));
     await go(p, tab(p, "首頁"));
   }
