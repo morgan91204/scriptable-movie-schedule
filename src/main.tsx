@@ -2837,10 +2837,14 @@ class App {
     );
   }
   // 典藏紀念票
+  /** 這部片可以做紀念票的那幾次：在影城看、有日期（連映場不做） */
+  ticketViews(title: string, vs: Viewing[]): { title: string; cinema: string; day: string; time: string }[] {
+    return title && !comboIs(title) ? vs.filter((v) => /^c\|/.test(v.loc || "") && /^\d{4}-\d{2}-\d{2}$/.test(v.seen)).map((v) => ({ title, cinema: locText(v.loc!), day: v.seen, time: tmOf(v) })) : [];
+  }
   /** 可以做紀念票的觀影：在影城看、有日期的每一次（新的在前） */
   async cinemaViews(): Promise<{ title: string; cinema: string; day: string; time: string }[]> {
     const list = await this.myDiary().catch(() => [] as DiaryEntry[]);
-    return list.flatMap((e) => (e.title && !comboIs(e.title) ? viewingsOf(e).filter((v) => /^c\|/.test(v.loc || "") && /^\d{4}-\d{2}-\d{2}$/.test(v.seen)).map((v) => ({ title: e.title, cinema: locText(v.loc!), day: v.seen, time: tmOf(v) })) : [])).sort((a, b) => b.day.localeCompare(a.day));
+    return list.flatMap((e) => this.ticketViews(e.title, viewingsOf(e))).sort((a, b) => b.day.localeCompare(a.day));
   }
   async goldDemo(): Promise<string> {
     const v = this.unlockPeek ? undefined : (await this.cinemaViews())[0], sheet = ShareSheet as any;
@@ -5524,6 +5528,7 @@ class App {
       if (undo) await this.ui.toastAct(say, "復原", () => { setPriv(!on, false).then(() => this.redrawSoon()).catch(() => undefined); }); else await this.ui.toast("已復原");
     };
     const empty = (t: string) => <div class="group"><p class="rec-none">{t}</p></div>;
+    const tickets = IS_WEB ? this.ticketViews(title, vs) : []; // 看完之後要找得到紀念票：直接放在觀影紀錄下面，看過好幾次的進去再換哪一次
     return (
       <Page title="我的紀錄" subtitle={`《${title}》`} onBack={() => this.back()}>
         {!e && mineGifts.length ? <Note text="這部片目前只記了特典，不在看過裡。" /> : null}
@@ -5546,9 +5551,9 @@ class App {
                 <Item title={t.title} subtitle={t.sub} onTap={() => this.openView(title, i)} />
                 {mineGifts.filter((g) => at(g) === i).map((g) => this.giftSub(g))}
               </>
-            ); })}</div>
+            ); })}{tickets.length ? <Item icon="🎟" title="下載紀念票" accent onTap={() => this.openStub({ ...tickets[0], ver: "", rating: "", seat: "", edit: true, views: tickets })} /> : null}</div>
           ) : empty("還沒記哪一天看的。")}
-          <p class="hint">填了日期才會算進年度回顧。</p>
+          <p class="hint">{IS_WEB && !tickets.length && !comboIs(title) ? "填了日期才會算進年度回顧；填了日期和影城，就能下載紀念票。" : "填了日期才會算進年度回顧。"}</p>
         </section>
         <section class="sec">
           <h2 class="sec-title">{posts.length ? `貼文（${posts.length}）` : "貼文"}</h2>
@@ -11174,6 +11179,7 @@ class App {
     const leave = (v?: Record<string, string>) => { keep(v); if (dirty()) { this.leaveAsk = "view"; return; } this.back(); };
     const day = /^\d{4}-/.test(b.seen) ? this.dayShort(b.seen) : "", place = b.label || (b.loc ? locText(b.loc) : "");
     const posts = e ? e.pn || (e.x ? 1 : 0) : 0, gifts = e ? e.gn || 0 : 0;
+    const ticket = /^c\|/.test(d.loc) && /^\d{4}-/.test(d.seen); // 做得了紀念票：有日期、在影城看
     const del = async () => {
       d.sure = false;
       const r = await send({ vdel: 1 }, "");
@@ -11188,9 +11194,9 @@ class App {
         {this.leaveDlg("view", { title: "要儲存嗎？", text: d.seen !== b.seen ? `現在離開的話，這一次還是 ${day || "沒有日期"}。` : "現在離開的話，這次改的不會存。", ok: "儲存", onOk: save, no: "不存了", onNo: () => this.back(), stay: "繼續修改" })}
         {d.err ? <p class="hint why" role="alert">沒存成功（{esc(d.err.replace(/。$/, ""))}），再按一次儲存。</p> : null}
         <Section hint="填了日期才會算進年度回顧。">{this.recRows({ loc: d.loc, locLabel: d.loc === b.loc ? b.label : "", seen: d.seen, w: d.w, tm: d.tm }, { pre: keep, tm: (t) => { d.tm = t; }, loc: (loc) => { if (loc !== d.loc) d.tm = loc === b.loc ? b.tm : ""; d.loc = loc; }, seen: (x) => { d.seen = x || "?"; }, w: (w) => { d.w = w; } })}</Section>
-        {IS_WEB && /^c\|/.test(d.loc) ? (
-          <Section hint={/^\d{4}-/.test(d.seen) ? undefined : "補上哪一天看的，就能做這一次的紀念票。"}>
-            <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent={/^\d{4}-/.test(d.seen)} chevron={/^\d{4}-/.test(d.seen)} onTap={() => { if (/^\d{4}-/.test(d.seen)) this.openStub({ title, cinema: locText(d.loc), day: d.seen, time: tmOf(d), ver: "", rating: "", seat: "", edit: true }); }} />
+        {IS_WEB && !comboIs(title) && (!d.loc || d.loc === "h|cinema" || /^c\|/.test(d.loc)) ? (
+          <Section hint={ticket ? undefined : `補上${[/^\d{4}-/.test(d.seen) ? "" : "哪一天看的", /^c\|/.test(d.loc) ? "" : "在哪間影城看的"].filter(Boolean).join("、")}，就能做這一次的紀念票。`}>
+            <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent={ticket} chevron={ticket} onTap={() => { if (ticket) this.openStub({ title, cinema: locText(d.loc), day: d.seen, time: tmOf(d), ver: "", rating: "", seat: "", edit: true }); }} />
           </Section>
         ) : null}
         <button class="lg-del" onTap={(v: Record<string, string>) => { keep(v); d.sure = true; }}>刪除這一次</button>
@@ -12949,18 +12955,18 @@ class App {
     const d = await Promise.race([this.badges().catch(() => null), sleep(4000).then(() => null)]);
     return d && d.got.indexOf("moon") >= 0 ? "moon" : "";
   }
-  /** 圖卡頁的配色那一排：黑色／深藍（還沒拿到的寫還差幾部） */
+  /** 圖卡頁的配色那一排：黑色／會員三款／深藍。還沒拿到深藍的整顆不放（使用者要的，2026-12-31），只剩黑色可以選時整排不放 */
   tonePick(): string {
-    const d = signedIn() && this.badgeMem ? this.badgeMem.data : null;
+    const d = signedIn() && this.badgeMem ? this.badgeMem.data : null, moon = !!d && d.got.indexOf("moon") >= 0;
     const mem = signedIn() && this.isMember();
-    if (!d && !mem) return "";
-    const moon = !!d && d.got.indexOf("moon") >= 0, now = this.settings.cardTone, on = moon && now === "moon", mine = mem && MEMBER_TONES.some((x) => x[0] === now);
+    if (!moon && !mem) return "";
+    const now = this.settings.cardTone, on = moon && now === "moon", mine = mem && MEMBER_TONES.some((x) => x[0] === now);
     const set = (t?: Settings["cardTone"]) => { if (t !== now) useEvent("tone"); if (t) this.settings.cardTone = t; else delete this.settings.cardTone; saveSettings(this.settings); };
     return (
       <div class="tone-r"><Chips>
         <Chip label="黑色" muted={on || mine} onTap={() => set()} />
         {mem ? MEMBER_TONES.map(([t, n]) => <Chip label={n} muted={now !== t} onTap={() => set(t)} />) : null}
-        {d ? <Chip label={moon ? "深藍" : `深藍（再 ${this.moonLeft(d)} 部）`} muted={!on} onTap={async () => { if (moon) set("moon"); else await this.ui.toast(`寫滿 5 部片的貼文就能用深藍圖卡，還差 ${this.moonLeft(d)} 部`); }} /> : null}
+        {moon ? <Chip label="深藍" muted={!on} onTap={() => set("moon")} /> : null}
       </Chips></div>
     );
   }
@@ -13177,7 +13183,7 @@ class App {
   stubPick: "" | "plain" | "poster" | "gold" = ""; // 看哪一款（空的 = 這間影城的專屬款，沒有就是通用款；poster = 海報票，徽章「第五場」；gold = 典藏款，會員）
   stubAt = 0; // 好幾個座位時看第幾張
   /** 紀念票要畫的這一場（edit：「看過」來的，場次時間、影廳座位可以在紀念票頁補填，只用來畫票、不會存） */
-  stubSrc: { title: string; cinema: string; day: string; time: string; ver: string; rating: string; seat: string; edit?: boolean } | null = null;
+  stubSrc: { title: string; cinema: string; day: string; time: string; ver: string; rating: string; seat: string; edit?: boolean; views?: { title: string; cinema: string; day: string; time: string }[] /* 看過好幾次：可以換哪一次 */; vi?: number } | null = null;
   stubOfPick(p: Pick): NonNullable<App["stubSrc"]> {
     return { title: p.movie.title, cinema: p.cinema.name, day: showDay(p.cinema.source, p.date, p.time), time: p.time, ver: tidyLabel(p.version.label).replace(/\s*\S*廳\S*/g, "").trim(), rating: ratingShort((p.movie as any).rating), seat: this.seat };
   }
@@ -13221,6 +13227,7 @@ class App {
     const seatName = (sp: StubSpec) => (sp.row ? `${sp.row}排` : "") + `${sp.no}號`;
     return (
       <Page title="觀影紀念票" subtitle={x.title} onBack={() => this.back()}>
+        {x.views && x.views.length > 1 ? <Chips tabs={x.views.length < 5}>{x.views.map((v, k) => <Chip label={mdY(v.day)} sub={x.views!.some((o) => o !== v && o.day === v.day) ? v.time || cinemaLabel(v.cinema) : undefined} muted={k !== (x.vi || 0)} onTap={() => { this.stubSrc = { ...x, ...v, seat: "", vi: k }; this.stubAt = 0; }} />)}</Chips> : null}
         {own || bd || mem ? <Chips tabs>
           {own ? <Chip label="影城款" muted={this.stubPick !== ""} onTap={() => { this.stubPick = ""; }} /> : null}
           <Chip label="通用款" muted={own ? this.stubPick !== "plain" : this.stubPick !== ""} onTap={() => { this.stubPick = own ? "plain" : ""; }} />

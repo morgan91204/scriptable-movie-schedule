@@ -1323,7 +1323,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .wt-pick.on{box-shadow:0 0 0 1.5px var(--accent) inset}
 .wt-ico{flex:none;font-size:18px;line-height:1}
 .wt-text{flex:1;min-width:0;font-size:var(--t-call);font-weight:600;font-variant-numeric:tabular-nums}
-.wt-pick:not(.on) .wt-text{color:var(--accent)}
+.wt-pick:not(.on) .wt-text{color:var(--accent-c)}
 .wt-pick:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .wt-pick input{cursor:pointer}
 .nt-form.stub-f{display:flex;flex-direction:column;gap:var(--gap-s);padding:var(--inset)}

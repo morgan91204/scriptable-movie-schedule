@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.30-2032
+// @movie-schedule-app 電影行程 v2026.12.31-0026
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1651,7 +1651,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .wt-pick.on{box-shadow:0 0 0 1.5px var(--accent) inset}
 .wt-ico{flex:none;font-size:18px;line-height:1}
 .wt-text{flex:1;min-width:0;font-size:var(--t-call);font-weight:600;font-variant-numeric:tabular-nums}
-.wt-pick:not(.on) .wt-text{color:var(--accent)}
+.wt-pick:not(.on) .wt-text{color:var(--accent-c)}
 .wt-pick:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .wt-pick input{cursor:pointer}
 .nt-form.stub-f{display:flex;flex-direction:column;gap:var(--gap-s);padding:var(--inset)}
@@ -3875,6 +3875,14 @@ var FMT_OF = back(FMT);
 
 // src/changelog.ts
 var CHANGELOG = [
+  {
+    id: "2026-12-31",
+    date: "2026/12/31",
+    items: [
+      { kind: "better", text: "看完的電影也找得到紀念票了：「我的紀錄」的觀影紀錄下面可以直接下載。看過好幾次的可以選哪一次；還沒填日期或影城的，會告訴你補什麼" },
+      { kind: "better", text: "分享圖卡的配色只列現在能用的，不再放還沒拿到的深藍" }
+    ]
+  },
   {
     id: "2026-12-30n",
     date: "2026/12/30",
