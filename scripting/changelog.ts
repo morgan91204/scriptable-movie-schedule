@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-30b",
+    id: "2026-12-30c",
     date: "2026/12/30",
     items: [
       { kind: "better", text: "修正：打開電影頁後畫面閃一下或連閃好幾下、往下滑時被拉回最上面。網路慢、有資料讀不到的時候也不會再閃" },
@@ -13,6 +13,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "「我的收藏 → 電影」下面的「現正上映」不再重複列已經收藏的片，往下滑會全部列出來（以前只列前 40 部）" },
       { kind: "better", text: "修正：在「我的收藏」點 ♡ 收藏或點 ♥ 取消，清單會跳一列、容易點到別部片。現在停在原位，點錯可以馬上點回來" },
       { kind: "better", text: "首頁收藏的影人，名字不再斷在奇怪的地方；文字放大時，片名和影人名字也看得完整" },
+      { kind: "better", text: "修正：收藏的影人，首頁和「我的收藏」的照片跟影人頁不一樣。現在會跟著更新成同一張" },
     ],
   },
   {

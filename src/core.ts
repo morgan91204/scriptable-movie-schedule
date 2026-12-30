@@ -7728,11 +7728,33 @@ export function personPage(id: number, hint?: { name?: string; orig?: string; im
     const have: Record<string, number[]> = {};
     for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
     const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
-    return { id, name: (row && row[1]) || (srv && srv.name) || (hint && hint.name) || "", orig: (row && row[2]) || (hint && hint.orig) || "", img: personImg((srv && srv.p) || (row && row[3]) || (hint && hint.img) || ""), imgPath: (srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", tw: twOnce, more: rest, bio: (srv && srv.b) || "", bioLang: (srv && srv.bl) || "", born: (srv && srv.bd) || "", died: (srv && srv.dd) || "", place: (srv && srv.pl) || "", partial: !srv };
+    const imgPath = (srv && srv.p) || (hint && hint.img) || (row && row[3]) || ""; // TMDB 這次讀不到：用點進來那一張，外面、裡面才是同一張
+    return { id, name: (row && row[1]) || (srv && srv.name) || (hint && hint.name) || "", orig: (row && row[2]) || (hint && hint.orig) || "", img: personImg(imgPath), imgPath, tw: twOnce, more: rest, bio: (srv && srv.b) || "", bioLang: (srv && srv.bl) || "", born: (srv && srv.bd) || "", died: (srv && srv.dd) || "", place: (srv && srv.pl) || "", partial: !srv };
   })();
   personMem[id] = { at: Date.now(), job };
   job.then((v) => { if (!v || v.partial) delete personMem[id]; }, () => { delete personMem[id]; });
   return job;
+}
+/** 收藏影人的照片現在是哪一張（TMDB 會換照片；收藏時記下的會變舊，跟影人頁對不起來）。這台 7 天內問過的不再問，一次最多 12 位；
+ *  伺服器跟影人頁讀同一份（存 7 天），所以兩邊一定同一張。讀不到就停，下次再問 */
+export async function favFaces(ids: number[]): Promise<Record<number, string>> {
+  const F = "fav-face-at.json", out: Record<number, string> = {};
+  let at: Record<string, number> = {};
+  try { at = JSON.parse(cacheGet(F) || "{}") || {}; } catch (_) {}
+  const due = ids.filter((id) => !(Date.now() - (Number(at[id]) || 0) < 7 * 864e5)).slice(0, 12);
+  if (!due.length) return out;
+  for (let i = 0, ok = true; ok && i < due.length; i += 3) {
+    await Promise.all(due.slice(i, i + 3).map(async (id) => {
+      const r = await socialCall("person", { id }).catch(() => null);
+      if (!r || r.status !== 200 || !r.data) { ok = false; return; }
+      at[id] = Date.now();
+      const p = r.data.person && String(r.data.person.p || "");
+      if (p) out[id] = p;
+    }));
+  }
+  for (const k of Object.keys(at)) if (Date.now() - at[k] > 30 * 864e5) delete at[k];
+  cacheSet(F, JSON.stringify(at));
+  return out;
 }
 export interface PersonNow { now: string[]; next: string[] /* 只排幾天、今天沒有的：「夜王（2/7）」 */; soon: string[] }
 /** 收藏的影人現在有哪些片在上映、即將上映（只看片刻的人名索引：資料流程照同一個認定查到的演職員）。索引讀不到就是空的 */
