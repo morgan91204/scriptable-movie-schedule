@@ -848,8 +848,9 @@ function cover(c: C, im: HTMLImageElement, x: number, y: number, w: number, h: n
   c.drawImage(im, (im.width - sw) / 2, (im.height - sh) * ay, sw, sh, x, y, w, h);
 }
 const MOON = "#10255f", MOON_T = "#eaf0ff";
-/** 海報票輸出成限時動態 9:16（1080×1920，單位 360×640）；上下各留 36，最下面的字離圖的下緣才有 160 左右，不會被 IG 的留言泡泡蓋住（同 web/shim.ts 的圖卡） */
-const STORY = { w: 360, h: 640, top: 36, bot: 36, side: 20 };
+/** 海報票輸出成限時動態 9:16（1080×1920，單位 360×640）。上面留 52：IG 的頭像和名字蓋到 50（使用者實測的對齊線，2026-12-30）；
+ *  下面留 36：留言列從 607 開始，也不會被留言泡泡蓋住 */
+const STORY = { w: 360, h: 640, top: 52, bot: 36, side: 20 };
 /** 海報票（徽章「第五場」）：整張海報不裁、不蓋漸層，撕線下面是這一場的資料；不印模擬那一句（使用者定的，2026-12-30）。
  *  資料越多海報越小、但永遠完整；票縮到 256 寬就不再縮（字會擠），改成票寬 268、海報四周留一圈票面。沒有海報就用放映機的光束 */
 const poster: Draw = (c, sp, im) => {
@@ -859,7 +860,7 @@ const poster: Draw = (c, sp, im) => {
   return r;
 };
 const posterAt = (c: C, sp: StubSpec, im: Parameters<Draw>[2], P: number): ReturnType<Draw> => {
-  const W = P >= 256 ? P : 268, X = 20, IW = W - X * 2, dim = "#b9c8f5", T: TO = { col: MOON_T }, p = im && im[0];
+  const W = P >= 256 ? P : 268, X = 16, IW = W - X * 2, dim = "#b9c8f5", T: TO = { col: MOON_T }, p = im && im[0];
   box(c, 0, 0, W, MAXH, MOON);
   const m = p ? (W - P) / 2 : 0, mt = Math.min(m, 16), IH = Math.round(mt + (p ? (P * p.height) / p.width : P * 1.4));
   if (p) cover(c, p, m, mt, P, IH - mt);
@@ -877,8 +878,8 @@ const posterAt = (c: C, sp: StubSpec, im: Parameters<Draw>[2], P: number): Retur
     ls.forEach((l, i) => tx(c, l, X, IH - 26 - (ls.length - 1 - i) * lh, sz, { w: 700, ...T }));
   }
   // 撕線離海報一個缺口的半徑以上，兩端的半圓才不會咬到海報
-  const cy = IH + 13; line(c, 14, cy, W - 14, cy, "rgba(234,240,255,.5)", 1.5, DASH);
-  let y = cy + 15, b = top(c, HEAD, X, y, 11, { w: 700, ls: 1, col: dim });
+  const cy = IH + 12; line(c, 14, cy, W - 14, cy, "rgba(234,240,255,.5)", 1.5, DASH);
+  let y = cy + 14, b = top(c, HEAD, X, y, 11, { w: 700, ls: 1, col: dim });
   if (sp.s) stars(c, W - X - (13 * 5 + 12), (y + b) / 2, 13, sp.s, MOON_T);
   y = b;
   if (p) y = para(c, sp.title, X, y + 13, 22, { w: 700, ...T }, IW, 2, 1.26);
@@ -888,7 +889,7 @@ const posterAt = (c: C, sp: StubSpec, im: Parameters<Draw>[2], P: number): Retur
   const one = ([["日期", `${sp.date} ${wk(sp)}`], ["時間", sp.time]] as [string, string][]).filter((x) => x[1]), two = ([["影廳", hallTxt(sp)], ["座位", seatTxt(sp, "")]] as [string, string][]).filter((x) => x[1]);
   const all = [...one, ...two], sum = (z: number) => all.reduce((n, [k, v]) => n + vw(k, v, z), 0);
   y += 15;
-  const z = [15, 14, 13, 12].find((q) => sum(q) + (all.length - 1) * 12 <= IW);
+  const z = [15, 14, 13, 12].find((q) => sum(q) + (all.length - 1) * 10 <= IW);
   if (z) {
     const gap = Math.min(20, (IW - sum(z)) / Math.max(1, all.length - 1)); let x = X;
     y = cells(c, y, all.map(([k, v]) => { const q: Cell = { x, l: k, v: [[v, z, { w: 700, ...T }]] }; x += vw(k, v, z) + gap; return q; }), dim);
@@ -902,7 +903,7 @@ const posterAt = (c: C, sp: StubSpec, im: Parameters<Draw>[2], P: number): Retur
   const pw = widthOf(c, sp.place, 12.5, { w: 600 }) + 10;
   if (sp.ver && pw + widthOf(c, sp.ver, 11.5) <= IW) { const q = y + 13 + ink(c, sp.place, 12.5, { w: 600 }).a; tx(c, sp.place, X, q, 12.5, { w: 600, ...T }); tx(c, sp.ver, X + pw, q, 11.5, { col: dim }); y = q + ink(c, sp.place, 12.5, { w: 600 }).d; }
   else { y = para(c, sp.place, X, y + 13, 12.5, { w: 600, ...T }, IW, 2); if (sp.ver) y = para(c, sp.ver, X, y + 7, 11.5, { col: dim }, IW, 2); }
-  return [W, y + 18, { y: cy }];
+  return [W, y + 16, { y: cy }];
 };
 /** 典藏款（會員）：黑卡、燙金字，右上角一圈圈的金線。不屬於任何影城 */
 const gold: Draw = (c, sp) => {
