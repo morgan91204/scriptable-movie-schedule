@@ -344,6 +344,15 @@ export function fbDiffPlan(items, seen, now, night) {
   const f = fresh[0], md = `${Number(f.day.slice(5, 7))}/${Number(f.day.slice(8, 10))}`;
   return { seen: keep, note: { title: `${f.name}的場次圖跟開眼對不上`, body: `${md}：場次圖 ${f.fb} 場、開眼 ${f.at} 場，相同 ${f.same} 場${fresh.length > 1 ? `，另外還有 ${fresh.length - 1} 天` : ""}。趁舊圖還沒刪，看一下粉絲專頁置頂的場次圖`, url: "/?tab=admin", tag: "admin-fbsched" } };
 }
+/** 讀場次圖連續失敗要不要通知（只算、不發；測試 test/read-retry.mjs）。it＝{ code, name, run 連續失敗幾輪, why }（tools/readfail.mjs）、sent＝{ 來源: 通知時間 }。
+ *  連續 3 輪才通知，恢復之前只通知一次；夜間不發也不記，早上那一輪還沒好就會發 */
+export function readFailPlan(it, sent, now, night) {
+  const keep = { ...(sent || {}) };
+  if (!it.run) { delete keep[it.code]; return { note: null, sent: keep }; }
+  if (night || it.run < 3 || keep[it.code]) return { note: null, sent: keep };
+  keep[it.code] = now;
+  return { sent: keep, note: { title: `${it.name}的場次圖讀不到`, body: `連續 ${it.run} 次失敗${it.why ? "：" + it.why : ""}。這段時間的新場次可能會缺`, url: "/?tab=admin", tag: "admin-readfail" } };
+}
 /** 用量提醒要發哪幾則（只算、不發，方便單獨測）。sent＝{ 日期: 已經發到第幾級 }（1 提醒、2 緊急），只留昨天和今天。
  *  同一天（世界標準時間）每一級最多一則；夜間不發——台灣早上 8 點剛好換日，夜裡超過的隔天早上用「昨天那一天」補發，標題寫日期 */
 export function usageAlertPlan(cf, sent, now, night) {
@@ -876,6 +885,15 @@ export class PushHub {
       const old = (await this.state.storage.get("fbdiff")) || {};
       const plan = fbDiffPlan(b.items, old, Date.now(), !this.env.PUSH_ANY_HOUR && isNight(hourTPE()));
       if (JSON.stringify(plan.seen) !== JSON.stringify(old)) await this.state.storage.put("fbdiff", plan.seen); // 先記再發，有變才寫
+      if (plan.note) await this.adminPush(plan.note);
+      return json({ ok: true, sent: plan.note ? 1 : 0 });
+    }
+    if (path === "/mac/readfail") {
+      let b = null; try { b = await req.json(); } catch (_) {}
+      if (!b || !/^[a-z0-9]{2,8}$/.test(b.code) || typeof b.name !== "string" || !b.name || b.name.length > 20 || !Number.isInteger(b.run) || b.run < 0 || b.run > 1e5 || typeof b.why !== "string" || b.why.length > 40) return json({ error: "bad" }, 400);
+      const old = (await this.state.storage.get("readfail")) || {};
+      const plan = readFailPlan(b, old, Date.now(), !this.env.PUSH_ANY_HOUR && isNight(hourTPE()));
+      if (JSON.stringify(plan.sent) !== JSON.stringify(old)) await this.state.storage.put("readfail", plan.sent); // 先記再發，有變才寫
       if (plan.note) await this.adminPush(plan.note);
       return json({ ok: true, sent: plan.note ? 1 : 0 });
     }
@@ -2319,6 +2337,11 @@ export async function handleMac(req, env, path) {
     if (req.method !== "POST") return json({ error: "method" }, 405);
     if (Number(req.headers.get("content-length") || 0) > 300000) return json({ error: "too large" }, 413);
     return hub.fetch(new Request("https://hub/mac/fbdiff", { method: "POST", body: await req.text() }));
+  }
+  if (sub === "/mac/readfail") { // 讀場次圖連續失敗（tools/readfail.mjs）
+    if (req.method !== "POST") return json({ error: "method" }, 405);
+    if (Number(req.headers.get("content-length") || 0) > 2000) return json({ error: "too large" }, 413);
+    return hub.fetch(new Request("https://hub/mac/readfail", { method: "POST", body: await req.text() }));
   }
   if (sub === "/mac/zero") { // 每間影城今天有幾場（tools/spare.mjs）
     if (req.method !== "POST") return json({ error: "method" }, 405);

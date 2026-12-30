@@ -1,22 +1,24 @@
 // 中山73 影視藝文空間的每月節目圖 → 場次 JSON（tools/sites/zs73.mjs 讀它）。
 // 用法：node tools/zs73.mjs <上一份 zs73.json> <輸出 zs73.json>
 // 臺中市影視發展基金會每月在最新消息貼「中山73 影視藝文空間 YYYY年MM月份節目資訊」，場次只在圖上。
-// 有新的一則才請 Claude 讀圖（ANTHROPIC_API_KEY；一則只讀一次），讀出來先檢查（日期在那個月、時間格式、片名都在片單裡、場數合理），
+// 有新的一則才請 Claude 讀圖（ANTHROPIC_API_KEY；一則只讀一次，呼叫失敗的不算讀過、下一輪再試，見 tools/readfail.mjs），讀出來先檢查（日期在那個月、時間格式、片名都在片單裡、場數合理），
 // 不合格就不用：沿用上一份，沒有上一份就沒有（App 照舊用開眼）。不帶使用者或專案的識別資料。
 import fs from "node:fs";
 import sharp from "sharp";
+import { READ_MAX, closeRound, failOf, noteFail } from "./readfail.mjs";
 
 const [prevPath, outPath] = process.argv.slice(2);
-const SITE = "https://www.tfdf.org.tw/";
+const SITE = process.env.ZS73_SITE || "https://www.tfdf.org.tw/"; // ZS73_SITE：測試用
 const SEED = new URL("./sites/zs73-seed.json", import.meta.url);
 const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return null; } };
 const data = read(prevPath) || { months: {}, tried: {} };
 data.months ||= {}; data.tried ||= {};
+const fails = (data.fails ||= {}); // 讀圖失敗、還會再試的：{ 那一則的 id: { n, at, no: [已經知道不是場次表的圖] } }
 for (const [ym, m] of Object.entries((read(SEED) || {}).months || {})) if (!data.months[ym]) data.months[ym] = m;
 
 const get = async (url, bin) => {
   const r = await fetch(url, { headers: { "user-agent": "data-fetch/1.0" }, signal: AbortSignal.timeout(30000) });
-  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  if (!r.ok) throw Object.assign(new Error(`${r.status} ${url}`), { http: r.status });
   return bin ? Buffer.from(await r.arrayBuffer()) : r.text();
 };
 
@@ -122,25 +124,37 @@ if (process.env.ZS73_TEST === "1" && posts[0]) {
   }
   process.exit(0);
 }
+let tries = 0, bad = null; // bad：這一輪最後一次失敗的原因
 for (const p of posts) {
   if (p.ym < now) continue;
   const had = data.months[p.ym];
   if (had && had.source === `${SITE}news_show.php?id=${p.id}`) continue; // 這一則讀過了
-  if (data.tried[p.id]) continue; // 讀過但不合格：不重試（要重讀就從 zs73.json 的 tried 拿掉）
-  if (!process.env.ANTHROPIC_API_KEY) { console.log(`中山73 ${p.ym} 有新的節目資訊（id=${p.id}），沒有 ANTHROPIC_API_KEY，先不讀`); continue; }
-  data.tried[p.id] = Date.now();
+  if (data.tried[p.id]) continue; // 讀過但不合格、或失敗到上限：不重試（要重讀就從 zs73.json 的 tried 拿掉）
+  if (!process.env.ANTHROPIC_API_KEY) { console.log(`中山73 ${p.ym} 有新的節目資訊（id=${p.id}），沒有 ANTHROPIC_API_KEY，先不讀`); bad = { env: true, why: "沒有設定金鑰" }; continue; }
+  tries++;
+  const no = (fails[p.id] && fails[p.id].no) || []; // 前幾輪已經讀過、不是場次表的那幾張
   try {
     const page = await get(`${SITE}news_show.php?id=${p.id}`);
     const imgs = [...new Set([...page.matchAll(/archive\/images\/editor\/news\/[\w.-]+\.(?:jpe?g|png)/gi)].map((x) => SITE + x[0]))].slice(0, 4);
     for (const url of imgs) {
+      if (no.includes(url)) continue;
       const got = check(await readImage(await get(url, true), p.ym), p.ym);
-      if (!got) { console.log(`中山73 ${p.ym}：${url} 不是場次表或讀出來不合理，不用`); continue; }
+      if (!got) { no.push(url); console.log(`中山73 ${p.ym}：${url} 不是場次表或讀出來不合理，不用`); continue; }
       data.months[p.ym] = { source: `${SITE}news_show.php?id=${p.id}`, image: url, ...got, by: "claude", at: Date.now() };
       console.log(`中山73 ${p.ym}：${got.shows.length} 場、${Object.keys(got.films).length} 部片`);
       break;
     }
-  } catch (e) { console.log(`中山73 ${p.ym} 讀圖失敗：${e.message}`); }
+    data.tried[p.id] = Date.now(); // 每一張都讀完了才算讀過
+    delete fails[p.id];
+  } catch (e) {
+    bad = failOf(e);
+    const over = noteFail(fails, p.id, bad);
+    if (over) { data.tried[p.id] = Date.now(); delete fails[p.id]; } else if (no.length) fails[p.id].no = no;
+    console.log(`中山73 ${p.ym} 讀圖失敗：${e.message}${over ? `（已經 ${READ_MAX} 次，不再讀）` : "（下一輪再試）"}`);
+  }
 }
+await closeRound((data.fail ||= {}), { code: "zs73", name: "中山73", tries, bad });
+for (const id of Object.keys(fails)) if (Date.now() - fails[id].at > 60 * 864e5) delete fails[id];
 // 只留這個月和以後的
 for (const ym of Object.keys(data.months)) if (ym < now) delete data.months[ym];
 fs.writeFileSync(outPath, JSON.stringify(data));
