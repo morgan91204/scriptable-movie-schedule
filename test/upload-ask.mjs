@@ -18,7 +18,7 @@ async function open(w, scheme) {
     if (/ibb\.co/.test(r.request().url())) return r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#7a8fb8"/></svg>' });
     if (!/\/api\//.test(r.request().url())) return r.abort();
     const q = r.request().postData() || "", op = (r.request().url() + q).match(/upload-(list|drop|forget|swap)|gift-upload/)?.[0];
-    if (op) sent.push([op, Number(q.match(/"id":(\d+)/)?.[1] || 0)]);
+    if (op && !/"count":1/.test(q)) sent.push([op, Number(q.match(/"id":(\d+)/)?.[1] || 0)]); // count = 開啟幾秒後在背景問「有幾件待處理」，不是重讀清單，不算
     return r.fulfill({ json: { ok: true, removed: true, url: "https://i.ibb.co/x/9.jpg", n: 1, left: 0, list: op === "upload-list" ? LIST : [], flagged: {}, recent: [], flows: [], user: { name: "測試", color: "#1f4fd8" }, counts: {}, admin: true } });
   });
   const p = await c.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(e.message));
