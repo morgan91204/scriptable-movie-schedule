@@ -1,7 +1,7 @@
 // 同名的兩部電影：收藏、待看、通知照電影編號和出品年分開（不連網）。執行：node test/fav-id.mjs
 import { DatabaseSync } from "node:sqlite";
 import { buildSync } from "esbuild";
-import { PushHub, entryOf } from "../web/push.js";
+import { PushHub, entryOf, favOnce } from "../web/push.js";
 import { idFinder, carry, slots } from "../tools/notify-id.mjs";
 let bad = 0; const ok = (n, v) => { if (!v) bad++; console.log(v ? "✓" : "✗", n); };
 const eq = (n, got, want) => { const y = JSON.stringify(got) === JSON.stringify(want); ok(n + (y ? "" : `\n    得到 ${JSON.stringify(got)}\n    應該 ${JSON.stringify(want)}`), y); };
@@ -62,7 +62,7 @@ function mk() {
   const storage = { sql, get: async (k) => structuredClone(kv.get(k)), put: async (k, v) => void kv.set(k, structuredClone(v)), delete: async (k) => kv.delete(k), setAlarm: async () => {}, list: async ({ prefix, startAfter = "", limit = 1000 }) => new Map([...kv].filter(([k]) => k.startsWith(prefix) && k > startAfter).slice(0, limit).map(([k, v]) => [k, structuredClone(v)])) };
   const hub = new PushHub({ storage, waitUntil() {} }, { NOTIFY_URL_TEST: "https://data.test/notify.json", VAPID_JWK: JWK, RATINGS: { admin: async () => ({ ok: true }) } });
   hub.deliver = async (id, x, p) => { said.push(p.title); return 201; };
-  return { hub, kv, sub: async (favs) => (await hub.fetch(new Request("https://x/subscribe", { method: "POST", body: JSON.stringify({ subscription: { endpoint: "https://web.push.apple.com/t", keys: { p256dh: "a", auth: "b" } }, prefs: { open: true, rel: true, pre: true }, favs }) }))).json(), run: async () => { said.length = 0; await hub.run(); return said.length; } };
+  return { hub, kv, sub: async (favs) => (await hub.fetch(new Request("https://x/subscribe", { method: "POST", body: JSON.stringify({ subscription: { endpoint: "https://web.push.apple.com/t", keys: { p256dh: "a", auth: "b" } }, prefs: { open: true, rel: true, pre: true }, favs }) }))).json(), run: async () => { said.length = 0; await hub.run(); return said.length; }, said };
 }
 const nw = (o = {}) => ({ t: "失樂園", r: "2027-01-10", id: "tt38771856", y: 2027, ...o });
 const S1 = { up: { 失樂園: nw() } }, S2 = { movies: { 失樂園: nw({ s: 0, c: 0, p: 0 }) } }, S3 = { movies: { 失樂園: nw({ s: 1, c: 9, p: 9 }) } }, S2x = { movies: { 失樂園: { t: "失樂園", r: "2027-01-10", s: 0, c: 0, p: 0 } } };
@@ -77,6 +77,21 @@ const Q = { key: "屍變終夜", title: "屍變終夜", fid: "tt28821371", y: 20
 eq("國外早出品的新片（編號有跟上）：照常發", await go([Q], [{ up: { 屍變終夜: { t: "屍變終夜", r: "2027-01-10", id: "tt28821371", y: 2024 } } }, q({}), q({ s: 1, c: 9, p: 9 })]), 2);
 eq("同一個編號兩種片名：先用收藏的那個片名", entryOf({ key: "甲", fid: "tt1", y: 2026 }, { movies: { 甲: { id: "tt1", t: "甲" }, 特別場甲: { id: "tt1", t: "乙" } } }).m.t, "甲");
 { now = at(24, 14); data = S3; const h = mk(); await h.sub([FB]); now += 3600e3; await h.sub([{ ...FO, key: "失樂園〔1997〕" }, { ...FN, key: "失樂園〔2027〕" }]); now += 3600e3; eq("舊訂閱換成帶編號的：不補發", await h.run(), 0); }
+// 同一部片用三種片名收過（使用者回報：《跑趴男孩》的通知一次來兩則）：只發一次、片名不帶「特別場」
+{
+  const id = { fid: "tt38058097", y: 2026 }, R3 = [{ key: "跑趴男孩", title: "跑趴男孩 (特別場)", ...id }, { key: "特別場跑趴男孩", title: "特別場-跑趴男孩", ...id }, { key: "海報場跑趴男孩", title: "海報場 跑趴男孩", ...id }];
+  const e = (o) => ({ movies: { 跑趴男孩: { t: "跑趴男孩", r: "2026-12-31", s: 0, c: 0, p: 0, id: id.fid, y: 2026, ...o } } });
+  now = at(24, 14); data = {}; const h = mk(); await h.sub(R3); const all = [];
+  for (const x of [e({}), e({}), e({ s: 1, c: 9, p: 9 }), e({ s: 1, c: 9, p: 9 })]) { if (x.movies.跑趴男孩.s) now = Math.max(now, at(31, 14)); data = x; now += 3600e3; await h.run(); all.push([...h.said]); }
+  eq("三種片名：每種通知只發一則", all, [["《跑趴男孩》開放場次了"], [], ["《跑趴男孩》上映了"], []]);
+  const sent = { 跑趴男孩: { open: true, rel: false, hi: 3, fmt: ["IMAX"] }, 特別場跑趴男孩: { open: false, rel: true, hi: 5, fmt: [] } };
+  const g = favOnce([...R3.slice(0, 2), { key: "日光", title: "日光" }], sent, e({}));
+  eq("發過的紀錄合在一起，別部片分開", [g.length, sent.跑趴男孩, sent.特別場跑趴男孩], [2, { open: true, rel: true, hi: 5, fmt: ["IMAX"] }, { open: true, rel: true, hi: 5, fmt: ["IMAX"] }]);
+  const st = (l) => ({ favorites: [], favMovies: l.map((x) => ({ ...x, at: 1 })), watch: [] });
+  eq("App 只傳一筆、片名統一", c.notifyFavs(st([R3[1], R3[0], R3[2]])), [{ key: "跑趴男孩", title: "跑趴男孩", ...id }]);
+  eq("只有其中一筆有編號：帶著編號傳", c.notifyFavs(st([{ key: "特別場跑趴男孩", title: "特別場-跑趴男孩" }, R3[0]])).map((f) => [f.key, f.fid]), [["跑趴男孩", id.fid]]);
+  eq("編號不同的兩部照舊各傳一筆、鍵不撞", c.notifyFavs(st([{ key: "特別場燕尾蝶", title: "特別場-燕尾蝶", fid: "tt0000001" }, { key: "燕尾蝶", title: "燕尾蝶", fid: "tt0000002" }])).map((f) => f.key), ["特別場燕尾蝶", "燕尾蝶"]);
+}
 // 同步、復原「分開」（管理員的 film-move）
 {
   const h = mk(), tok = "a".repeat(64), hex = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tok))).toString("hex");

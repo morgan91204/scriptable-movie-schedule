@@ -184,7 +184,14 @@ export const notifyQuiet = (p: NotifyPrefs): { on: boolean; from: number; to: nu
 export const notifyFavs = (s: Settings): { key: string; title: string; fid?: string; y?: number; fest?: { id: string; name: string } }[] => {
   // 待看清單的片接在收藏後面一起傳（同一部只傳一次，所以兩邊都有的片只會通知一次）；通知設定關了「待看的片」就只傳收藏
   const list = [...(s.favMovies || []), ...(notifyPrefs(s).watch !== false ? s.watch || [] : [])];
-  return favJoin(list).slice(0, 400).map((f) => ({ key: f.key, title: f.title, ...(/^tt\d+$/.test(f.fid || "") && !f.fest ? { fid: f.fid, ...(favYear(f, f.fid!) ? { y: favYear(f, f.fid!) } : {}) } : {}), ...(f.fest ? { fest: { id: f.fest.id, name: f.fest.name } } : {}) }));
+  // 同一部片用好幾種片名收過的（「特別場-跑趴男孩」「跑趴男孩 (特別場)」）只傳一筆，片名和鍵都用不帶場次種類的
+  const all = favJoin(list), tt = (f: FavMovie) => !f.fest && /^tt\d+$/.test(f.fid || "");
+  return favUniq(all).slice(0, 400).map((f) => {
+    if (f.fest) return { key: f.key, title: f.title, fest: { id: f.fest.id, name: f.fest.name } };
+    const same = favSame(f), g = tt(f) ? f : all.find((o) => tt(o) && same(o)), y = g ? favYear(g, g.fid!) : 0;
+    const p = favPart(f.title), free = p.event && f.key === favBase(f) && !all.some((o) => o.key === p.plain && !same(o)); // 去掉後會跟別部片撞在一起的不換鍵
+    return { key: free ? p.plain : f.key, title: stripEventWords(f.title), ...(g ? { fid: g.fid, ...(y ? { y } : {}) } : {}) };
+  });
 };
 /** 收藏的一部電影：key = 去掉裝飾字的片名（跟片刻評分同一把鍵，所以片名帶「重映」「特別場」也算同一部）。
  *  記下片名、英文片名、海報，下檔後清單上還是看得到；fest = 從哪個影展收藏的（影展結束後也連得回去） */

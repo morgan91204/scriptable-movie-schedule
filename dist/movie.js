@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.30-1008
+// @movie-schedule-app 電影行程 v2026.12.30-1107
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3873,7 +3873,8 @@ var CHANGELOG = [
       { kind: "better", text: "「我的收藏 → 電影」下面的「現正上映」不再重複列已經收藏的片，往下滑會全部列出來（以前只列前 40 部）" },
       { kind: "better", text: "修正：在「我的收藏」點 ♡ 收藏或點 ♥ 取消，清單會跳一列、容易點到別部片。現在停在原位，點錯可以馬上點回來" },
       { kind: "better", text: "首頁收藏的影人，名字不再斷在奇怪的地方；文字放大時，片名和影人名字也看得完整" },
-      { kind: "better", text: "修正：收藏的影人，首頁和「我的收藏」的照片跟影人頁不一樣。現在會跟著更新成同一張" }
+      { kind: "better", text: "修正：收藏的影人，首頁和「我的收藏」的照片跟影人頁不一樣。現在會跟著更新成同一張" },
+      { kind: "better", text: "修正：同一部片用不同片名收藏過（例如《跑趴男孩》和《特別場-跑趴男孩》），同樣的通知會收到好幾則。現在只通知一次，片名也統一" }
     ]
   },
   {
