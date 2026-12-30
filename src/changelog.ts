@@ -4,11 +4,13 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-30g",
+    id: "2026-12-30h",
     date: "2026/12/30",
     items: [
       { kind: "new", text: "新通知「有特別場時」：收藏和待看的電影排了海報場、特典場、應援場、跨年場這類特別場，會告訴你哪一種、哪一天、哪一間，點了直接看到那幾場。預設看你收藏的影城，也可以改成全台或幾個縣市" },
       { kind: "better", text: "通知設定選影城的地方重新設計：縣市照北、中、南、東部排成格子，不用再一直滑" },
+      { kind: "better", text: "修正：同一個帳號在兩台裝置上用，收藏或待看有時會不見。現在兩台各自加的都會留著，取消的不會跑回來；沒網路時改的，連上網路後會自動補存到帳號" },
+      { kind: "better", text: "修正：沒網路時按送出（揪人看、評分、記一筆…）有時顯示英文，現在會寫「連不上網路」" },
       { kind: "better", text: "現正上映的「幫我挑一部」，在哪裡看可以複選，例如台北市和新北市一起找" },
       { kind: "new", text: "1 月的每月主題換成「阿嬤講的話」（2027/1/1 開始）：為片單上的 2 部台語、客語、原住民族語言或台灣手語片寫貼文，就拿到 1 月限定徽章，什麼時候看的都算" },
       { kind: "better", text: "修正：打開電影頁後畫面閃一下或連閃好幾下、往下滑時被拉回最上面。網路慢、有資料讀不到的時候也不會再閃" },

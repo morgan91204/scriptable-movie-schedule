@@ -61,9 +61,10 @@ jobs:
       - name: 中山73 的每月節目圖（有新的一則才請 Claude 讀圖；讀出來不合理就沿用上一份，見 tools/zs73.mjs）
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MAC_KEY: ${{ secrets.MAC_KEY }} # 連續讀圖失敗時請網頁伺服器通知管理員
         run: |
           tools/prev-data.sh "zs73.json" "$RUNNER_TEMP/prev-zs73.json"
-          if [ -n "$ANTHROPIC_API_KEY" ]; then npm i --no-save --no-audit --no-fund @anthropic-ai/sdk@1.19.0 >/dev/null; fi
+          # 讀圖的套件（@anthropic-ai/sdk）寫在 package.json：以前在這裡用 --no-save 裝，會被後面裝瀏覽器套件那一步清掉（2026-12-28～30 員林影城讀圖全部失敗）
           if [ "${{ inputs.zs73_test }}" = "true" ]; then ZS73_TEST=1 node tools/zs73.mjs "$RUNNER_TEMP/prev-zs73.json" /dev/null || echo "中山73讀圖測試失敗"; fi
           node tools/zs73.mjs "$RUNNER_TEMP/prev-zs73.json" "$RUNNER_TEMP/zs73.json" || echo "中山73這次略過"
       - name: 抓場次通與官網來源的場次（「現在有什麼可以看」用）

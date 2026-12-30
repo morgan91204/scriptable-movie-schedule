@@ -15,7 +15,7 @@ import { scriptablePlatform } from "./platform-scriptable";
 import {
   Cinema, Settings, Movie, Version, EXTRA, CITY_ORDER, AD_STEPS,
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, fmtShow, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
-  runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
+  syncRead, syncJoin, syncSent, syncGuess, syncInto, syncSig, SYNC_ONE, type SyncTimes, runtimeOver, runtimeLabel, identOverOf, isOffline, OFFLINE, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, showOver, lastNight, nightShort, nightLong, showWhen, shareText,
   feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, statusText, PersonNow, faceOf, faceAsk, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, type FavLike, favApart, favDrop, favFill, favJoin, favNamed, favRelease, favSure, favTwin, filmIndexReady, favSame, isMono, origTitle, monoTwin, audioTwin, isAudio, twInfo, deviceId, nowTag, nextShow, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, FACE_ERR, faceWhole, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyScope, notifyEndPick, notifyEvPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, ThemeFilm, ThemeList, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
@@ -1562,7 +1562,7 @@ class App {
           <>
             <Section title={`已收藏（${ids.length}）`} hint={ids.length ? "點名稱進那間影城；點 ♥ 取消收藏。" : "還沒有收藏。用上面的搜尋找影城，或展開下面的縣市點 ♡。"}>
               {favs.map(row)}
-              {gone.map((id) => <Item icon="⚠️" title={id} subtitle="這間影城已經不在清單上（可能歇業或改名）" chevron={false} action={{ label: "移除", hint: "從收藏拿掉", onTap: () => { this.settings.favorites = ids.filter((z) => z !== id); saveSettings(this.settings); this.pushSync(); } }} />)}
+              {gone.map((id) => <Item icon="⚠️" title={id} subtitle="這間影城已經不在清單上（可能歇業或改名）" chevron={false} action={{ label: "移除", hint: "從收藏拿掉", onTap: () => { this.settings.favorites = this.settings.favorites.filter((z) => z !== id); saveSettings(this.settings); this.pushSync(); } }} />)}
             </Section>
             <Section title="全台影城" hint="點縣市展開，再點 ♡ 收藏。">
               {cities.map((city) => {
@@ -1604,7 +1604,7 @@ class App {
     const board = await loadMovieBoard({ scope: "year", sort: "total", years: allYears });
     const favs = this.settings.favIssuers || [];
     const isFav = (id: string) => favs.indexOf(id) >= 0;
-    const toggle = (id: string) => { this.settings.favIssuers = isFav(id) ? favs.filter((z) => z !== id) : [...favs, id]; saveSettings(this.settings); };
+    const toggle = (id: string) => { const now = this.settings.favIssuers || []; this.settings.favIssuers = isFav(id) ? now.filter((z) => z !== id) : [...now.filter((z) => z !== id), id]; saveSettings(this.settings); };
     const count: Record<string, number> = {};
     for (const c of board.issuers) count[c.id] = c.count;
     const k = this.issuerQuery.trim().toLowerCase();
@@ -2128,9 +2128,9 @@ class App {
       if (this.syncMute || !sy.on()) return;
       const G = globalThis as any;
       G.clearTimeout(this.syncTimer);
-      this.syncTimer = G.setTimeout(() => { sy.push(syncPick(this.settings)).catch(() => false); this.favPubSync().catch(() => undefined); }, 1200);
+      this.syncStamp();
+      this.syncTimer = G.setTimeout(() => { this.syncTimer = null; this.syncRun().catch(() => ""); this.favPubSync().catch(() => undefined); }, 1200);
     });
-    const applyLocal = (next: Settings) => { this.syncMute = true; this.settings = next; saveSettings(next); this.syncMute = false; };
     const fin: string = await sy.finish();
     if (fin === "link") { // 連結另一種登入回來：回到「同步與登出」看結果
       const b = sy.linkBack; sy.linkBack = null; this.linkBackTo = true;
@@ -2139,9 +2139,9 @@ class App {
     if (fin === "fail") { this.syncNote = "登入沒有完成，請再試一次。"; return; }
     if (fin === "ok") {
       this.pushSync(); // 有開通知的話，讓伺服器知道這台現在登入的是誰（有人回覆、追蹤時才推得到這台）
-      const r = await sy.pull();
-      if (r && r.data) applyLocal(syncMerge(this.settings, r.data as Partial<SyncData>));
-      await sy.push(syncPick(this.settings));
+      this.syncOpen();
+      const st = await this.syncRun(true), had = this.syncHad;
+      this.syncLate = true;
       const adopted = await adoptRatings().catch(() => 0); // 這台原本匿名評的分、寫的貼文併進帳號
       // 登入前按了某個人的「登入後追蹤」：現在追蹤，等一下直接開他的個人頁
     try {
@@ -2151,12 +2151,113 @@ class App {
         if (who) { await social("follow", { name: who, on: true }).catch(() => undefined); this.followedAfterLogin = who; }
         else if (inviteHeld()) this.inviteBack = true;
       } catch (_) {}
-      this.syncNote = (r && r.data ? "已登入，這台和帳號裡的收藏已經合在一起。" : "已登入，這台的設定已經存到帳號裡。") + (adopted ? `這台原本評過的 ${adopted} 部片也併進你看過的片了。` : "");
+      this.syncNote = (st !== "ok" ? "已登入，這台的收藏和設定等連得上時再存到帳號裡。" : had ? "已登入，這台和帳號裡的收藏已經合在一起。" : "已登入，這台的設定已經存到帳號裡。") + (adopted ? `這台原本評過的 ${adopted} 部片也併進你看過的片了。` : "");
       return;
     }
     if (!sy.on()) return;
-    const r = await Promise.race([sy.pull(), sleep(2500).then(() => null)]);
-    if (r && r.data && r.at > sy.at()) { applyLocal(syncApply(this.settings, r.data as Partial<SyncData>)); sy.setAt(r.at); }
+    this.syncOpen();
+    // 只等到「帳號裡的合進來」（最多 2.5 秒），這台沒傳成功的在後面補傳
+    await Promise.race([new Promise<void>((ok) => { this.syncRun(true, ok).catch(() => "").then(() => ok()); }), sleep(2500)]);
+    this.syncLate = true;
+  }
+  // 上次同步到哪裡：at = 伺服器的版本、base = 那時候的內容（跟現在不一樣＝有沒上傳的變更）、mt = 單一設定各自最後改的時間、sent = 傳出去還不知道有沒有成功的那一份。
+  // 跟設定一起存在這台；每個分頁用自己記著的那一份，不然另一個分頁剛加的會被當成這個分頁拿掉的
+  syncSt: { at: number; base?: SyncData; mt: SyncTimes; sent?: SyncData } = { at: 0, mt: {} };
+  syncTok = ""; // 這份狀態是哪一次登入的：在別的分頁換了帳號，這個分頁就不再同步
+  syncOne: Record<string, string> = {}; // 單一設定上次存檔時的樣子
+  syncLate = false; // 已經開好畫面：之後合進來的要重畫
+  syncEar = false; // 恢復連線、回到畫面的補傳已經掛好
+  syncHad = false; // 帳號裡本來有沒有資料
+  syncJob: Promise<string> | null = null;
+  syncOpen(): void {
+    const sy = this.sync(), G = globalThis as any;
+    this.syncTok = sy.token();
+    const d = sy.state();
+    this.syncSt = d && d.base ? { at: d.at, base: d.base, mt: d.mt || {}, ...(d.sent ? { sent: d.sent } : {}) } : { at: sy.at(), mt: (d && d.mt) || {} };
+    this.syncOne = this.syncOnes();
+    const left = () => { if (this.syncOk() && !this.syncTimer && this.syncDirty()) this.syncRun().catch(() => ""); };
+    if (this.syncEar) return;
+    this.syncEar = true;
+    try {
+      G.addEventListener("online", left);
+      G.document.addEventListener("visibilitychange", () => {
+        if (G.document.visibilityState !== "visible" && this.syncTimer) { G.clearTimeout(this.syncTimer); this.syncTimer = null; this.favPubSync().catch(() => undefined); } // 還在等 1.2 秒就要離開：馬上傳
+        left();
+      });
+    } catch (_) {}
+  }
+  syncOk(): boolean { const sy = this.sync(); return !!sy && sy.on() && !!this.syncTok && sy.token() === this.syncTok; }
+  syncNowData(): SyncData { return syncRead(this.settings, {}, this.syncSt.mt); }
+  syncDirty(): boolean { const st = this.syncSt; return !st.base || !!st.sent || syncSig(this.syncNowData()) !== syncSig(st.base); }
+  syncOnes(): Record<string, string> { const d = syncRead(this.settings); return Object.fromEntries(SYNC_ONE.map((k) => [k, syncSig(d[k])])); }
+  syncKeep(): void { if (this.syncOk() && this.syncSt.base) this.sync().keep(this.syncSt); }
+  /** 存設定時：哪一個單一設定變了，記下現在的時間（斷線時改的也照當時的時間算） */
+  syncStamp(): void {
+    if (!this.syncOk()) return;
+    const now = this.syncOnes();
+    for (const k of SYNC_ONE) if (now[k] !== this.syncOne[k]) this.syncSt.mt = { ...this.syncSt.mt, [k]: Date.now() };
+    this.syncOne = now;
+    this.syncKeep();
+  }
+  /** 把帳號裡的那一份合進這台 */
+  syncTake(r: { data: unknown; at: number }): void {
+    const st = this.syncSt, mine = this.syncNowData();
+    this.syncHad = !!r.data;
+    if (!r.data) { this.syncSt = { at: r.at, mt: st.mt }; return; }
+    const got = r.data as Partial<SyncData>, theirs = syncRead(this.settings, got);
+    let next: SyncData;
+    if (!st.base && !st.at) next = syncRead(syncMerge(this.settings, got), {}, theirs.mt); // 第一次在這台登入
+    else {
+      const base = st.base ? (st.sent ? syncSent(st.base, st.sent, theirs) : st.base) : r.at === st.at ? theirs : syncGuess(mine, st.at);
+      next = syncJoin(base, mine, theirs, r.at);
+    }
+    this.syncSt = { at: r.at, base: theirs, mt: next.mt || {} };
+    const pick = (d: SyncData) => syncSig({ ...d, mt: 0 });
+    if (pick(next) !== pick(mine)) {
+      syncInto(this.settings, next);
+      this.syncMute = true; try { saveSettings(this.settings); } finally { this.syncMute = false; }
+      if (this.syncLate) this.syncDraw();
+    }
+    this.syncOne = this.syncOnes();
+    this.syncKeep();
+  }
+  /** 開著的時候合進別台的收藏：通知名單、公開的收藏跟著更新，畫面重畫（有還沒存的內容就不動） */
+  syncDraw(): void {
+    this.pushSync(); this.favPubSync().catch(() => undefined);
+    const G = globalThis as any;
+    try { if (G.__hold || G.document.querySelector(".dlg-wrap,.card-busy,[data-hold],.under")) return; } catch (_) {}
+    this.ui.refresh().catch(() => false);
+  }
+  /** 同步一輪，同時只跑一輪：pull = 先看帳號裡有沒有更新的。回傳 "ok"／"fail"（沒傳成功的留著，下次再補） */
+  async syncRun(pull = false, pulled?: () => void): Promise<string> {
+    while (this.syncJob) await this.syncJob.catch(() => "");
+    const job = this.syncLoop(pull, pulled);
+    this.syncJob = job;
+    try { return await job; } finally { this.syncJob = null; }
+  }
+  async syncLoop(pull: boolean, pulled?: () => void): Promise<string> {
+    const sy = this.sync();
+    for (let i = 0; i < 6; i++) {
+      if (!this.syncOk()) return "fail";
+      if (pull || this.syncSt.sent) { // 上次傳出去不知道結果的，先看伺服器上是哪一份
+        const r = await sy.pull();
+        if (!r || !this.syncOk()) return "fail";
+        if (r.at !== this.syncSt.at || !this.syncSt.base) this.syncTake(r); else delete this.syncSt.sent;
+        this.syncHad = !!r.data; pull = false;
+      }
+      if (pulled) pulled();
+      const st = this.syncSt, data = this.syncNowData();
+      if (st.base && syncSig(data) === syncSig(st.base)) { this.syncKeep(); return "ok"; }
+      if (st.base) st.sent = data;
+      this.syncKeep();
+      const r = await sy.push(data, st.at);
+      if (!r || !this.syncOk()) return "fail";
+      if (r.ok) { this.syncSt = { at: r.at, base: data, mt: this.syncSt.mt }; this.syncKeep(); continue; } // 傳的時候又改了：再比一次
+      delete this.syncSt.sent;
+      if (!r.stale) { this.syncKeep(); return "fail"; }
+      this.syncTake(r);
+    }
+    return "fail";
   }
   /** 設定頁的一列：點進去才是登入、同步、登出這些選項 */
   /** 管理員專區（設定頁「同步與登出」下面那一列點進來）：只有管理員名單裡的 Google 帳號登入後才看得到那一列；
@@ -5250,7 +5351,7 @@ class App {
       } catch (e) {
         const msg = String((e as Error)?.message || e);
         if (!g && d.sent) { const hit = await landed(d.sent).catch(() => []); done = hit.length > 0 && hit.length >= (d.sent.imgs.length || 1); }
-        if (!done) { d.fail = /failed to fetch|load failed|networkerror|network connection/i.test(msg) ? "連不上網路" : msg; this.toTop = true; }
+        if (!done) { d.fail = isOffline(msg) ? OFFLINE : msg; this.toTop = true; }
       } finally { this.postBusy = false; this.busyMark(false); }
       if (!done) return;
       this.giftMem = null; this.meMem = null; this.giftDraft = null;
@@ -5410,7 +5511,7 @@ class App {
     const setPriv = async (on: boolean, undo: boolean) => {
       let why = "";
       const r = (await this.saveWatch(title, { priv: on }, "", (msg) => { why = msg; })) || (await this.entrySure(k).catch(() => null)); // 沒收到回應：重讀，照伺服器現在的設定顯示
-      if (!r) { await this.ui.toast(`沒有改成${/failed to fetch|load failed|networkerror|network connection/i.test(why) || !why ? "（連不上網路）" : `（${why.replace(/。$/, "")}）`}，請再按一次`); return; }
+      if (!r) { await this.ui.toast(`沒有改成${isOffline(why) || !why ? "（連不上網路）" : `（${why.replace(/。$/, "")}）`}，請再按一次`); return; }
       this.postsDirty();
       if (!!r.priv !== on) { await this.ui.toast("沒有改成，請再按一次"); return; }
       const say = on ? "已設成只有自己看得到" : shy ? "已改回只有追蹤你的片友看得到" : "已改回公開";
@@ -7541,7 +7642,7 @@ class App {
     } catch (err) {
       const why = String((err as Error)?.message || err);
       d.tried = true;
-      d.fail = { at, msg: /failed to fetch|load failed|networkerror|network connection/i.test(why) ? "連不上網路" : why };
+      d.fail = { at, msg: isOffline(why) ? OFFLINE : why };
       this.feedMem = this.postsMem = null;
       const r = await this.recCheck(d).catch(() => null); // 沒收到回應的，看是不是其實存進去了
       const rm = this.recMine;
@@ -9145,7 +9246,11 @@ class App {
   /** 連結好另一種登入：把那一種原本同步的設定併進來 */
   async linkDone(r: { ways: LoginWays; data?: unknown }): Promise<void> {
     const sy = this.sync();
-    if (r.data) { this.syncMute = true; this.settings = syncMerge(this.settings, r.data as Partial<SyncData>); saveSettings(this.settings); this.syncMute = false; await sy.push(syncPick(this.settings)); }
+    if (r.data) {
+      if (this.syncTok !== sy.token()) this.syncOpen();
+      this.syncMute = true; syncInto(this.settings, syncRead(syncMerge(this.settings, r.data as Partial<SyncData>))); saveSettings(this.settings); this.syncMute = false;
+      this.syncStamp(); await this.syncRun();
+    }
     if (this.syncWho) this.syncWho = { ...this.syncWho, ways: r.ways };
   }
   /** 登入頁：Apple、Google 兩顆一樣大的按鈕 */
@@ -9371,9 +9476,11 @@ class App {
       );
     const email = String((sy.email && sy.email()) || "");
     const syncNow = async () => {
-      const r = await sy.pull();
-      if (r && r.data && r.at > sy.at()) { this.syncMute = true; this.settings = syncApply(this.settings, r.data as Partial<SyncData>); saveSettings(this.settings); this.syncMute = false; sy.setAt(r.at); this.pushSync(); await this.ui.toast("已帶入帳號裡比較新的設定"); }
-      else await this.ui.toast((await sy.push(syncPick(this.settings))) ? "已同步" : "同步失敗，請稍後再試");
+      const was = syncSig(this.syncNowData()), st = await this.syncRun(true);
+      if (st !== "ok") return void (await this.ui.toast("同步失敗，請稍後再試"));
+      const got = syncSig(this.syncNowData()) !== was;
+      if (got) { this.pushSync(); this.favPubSync().catch(() => undefined); }
+      await this.ui.toast(got ? "已帶入帳號裡比較新的設定" : "已同步");
     };
     const logout = async () => { this.meKeep(null); await sy.logout(); forgetMyVotes(); this.syncWho = null; this.diaryMem = null; this.meMem = null; this.hasProfile = null; this.syncNote = ""; this.setUnread(0); this.pushSync(); await this.ui.toast("已登出"); };
     // 兩種刪除都先跳確認視窗（一分鐘沒按就當沒問過）
@@ -9547,7 +9654,7 @@ class App {
           }}>開啟通知</button>
         </Section>
       );
-    const set = (patch: Partial<NotifyPrefs>) => { this.settings.notify = { ...prefs, ...patch }; saveSettings(this.settings); this.pushSync(); };
+    const set = (patch: Partial<NotifyPrefs>) => { this.settings.notify = { ...notifyPrefs(this.settings), ...patch }; saveSettings(this.settings); this.pushSync(); };
     const toggle = (id: NotifyKind) => {
       // 特殊廳第一次打開：先預設 IMAX，使用者再自己調
       if (id === "fmt" && !prefs.fmt && !(prefs.fmts || []).length) return set({ fmt: true, fmts: ["IMAX"] });
@@ -11036,7 +11143,7 @@ class App {
       if (!now) now = viewingsOf(await this.myEntry(dataKey(title)));
       const i = at(now);
       if (i >= 0) d.tried = this.seenFix(now, { seen: b.seen, loc: b.loc, w: b.w, tm: b.tm }, body.vdel ? undefined : { seen: d.seen, loc: d.loc, w: d.w.slice(), tm: tmOf(d) }, "");
-      const r = i < 0 ? undefined : await this.saveWatch(title, { ...body, vi: i }, done, (msg) => { d.err = /failed to fetch|load failed|networkerror|network connection/i.test(msg) ? "連不上網路" : msg; });
+      const r = i < 0 ? undefined : await this.saveWatch(title, { ...body, vi: i }, done, (msg) => { d.err = isOffline(msg) ? OFFLINE : msg; });
       if (i < 0) d.err = "這一次剛剛改過或刪掉了，請回上一頁再打開";
       this.postBusy = false; this.busyMark(false);
       return r;
@@ -11174,7 +11281,7 @@ class App {
       const r = await this.saveWatch(title, { seen: day, vi: bare || !vs.length ? 0 : "new" }, "", (msg) => { bad = msg; });
       if (!r) { // 沒收到回應：可能其實存進去了，重讀一次再決定要不要再按
         const now = viewingsOf((await this.entrySure(k).catch(() => null)) || null);
-        if (!now.some((v) => v.seen === day)) { await this.ui.toast(`沒存成功${bad ? `（${/failed to fetch|load failed|networkerror|network connection/i.test(bad) ? "連不上網路" : bad.replace(/。$/, "")}）` : ""}，請再按一次。`); return; }
+        if (!now.some((v) => v.seen === day)) { await this.ui.toast(`沒存成功${bad ? `（${isOffline(bad) ? OFFLINE : bad.replace(/。$/, "")}）` : ""}，請再按一次。`); return; }
       }
       this.postsDirty();
       await this.ui.toastAct(`已記下 ${this.dayShort(day)} 這次`, "復原", () => {
@@ -11290,7 +11397,7 @@ class App {
           await communityVote(title, want);
           sent = want;
         } catch (e) {
-          if (this.voteSt[k].s === want) { this.voteSt[k] = { s: want, st: "err" }; const why = String((e as Error)?.message || e); if (!/failed to fetch|load failed|networkerror|network connection/i.test(why)) await this.ui.toast(why).catch(() => undefined); break; } // 連不上網路：畫面上已經有「沒存成功・再試一次」
+          if (this.voteSt[k].s === want) { this.voteSt[k] = { s: want, st: "err" }; const why = String((e as Error)?.message || e); if (!isOffline(why)) await this.ui.toast(why).catch(() => undefined); break; } // 連不上網路：畫面上已經有「沒存成功・再試一次」
           continue;
         }
         if (this.voteSt[k].s !== want) continue;
@@ -11483,7 +11590,7 @@ class App {
       const on = toggleFavMovie(this.settings, m);
       saveSettings(this.settings);
       this.pushSync(); // 有開通知的話，把最新的收藏清單同步過去
-      if (!on && this.favVague(m, old, this.settings.favMovies || [])) return this.ui.toastAct("已取消收藏", "復原", () => { this.settings.favMovies = old; saveSettings(this.settings); this.pushSync(); });
+      if (!on && this.favVague(m, old, this.settings.favMovies || [])) return this.ui.toastAct("已取消收藏", "復原", () => { this.settings.favMovies = this.putBack(this.settings.favMovies || [], old); saveSettings(this.settings); this.pushSync(); });
       const p = this.push();
       this.ui.toast(!on ? "已取消收藏" : p && p.state() === "on" ? "已收藏，有動態會通知你" : p && (p.state() === "off" || p.state() === "needs-install") ? "已收藏。到「設定」可以開啟通知" : "已收藏，在首頁可以快速打開");
     }) };
@@ -11532,10 +11639,10 @@ class App {
   }
   /** 剛拿掉的放回原本的位置（old = 拿掉之前的整份）；同一部片收了好幾種片名的一起放回來，之後才加的留著 */
   watchBack(old: FavMovie[]): void {
-    const now = this.settings.watch || [];
-    this.settings.watch = favJoin(now.filter((x) => !old.some((f) => f.key === x.key || (!!x.fid && f.fid === x.fid && !f.fest && !x.fest && f.title === x.title))), old);
+    this.settings.watch = this.putBack(this.settings.watch || [], old);
     saveSettings(this.settings); this.pushSync();
   }
+  putBack(now: FavMovie[], old: FavMovie[]): FavMovie[] { return favJoin(now.filter((x) => !old.some((f) => f.key === x.key || (!!x.fid && f.fid === x.fid && !f.fest && !x.fest && f.title === x.title))), old); }
   /** 收藏的片目前哪裡都沒有場次：票房排行（2016 年至今）找得到就開那一頁；找不到就只顯示海報、評分、預告 */
   async favMovieView(fav: FavMovie): Promise<string> {
     await catalogKnow([fav.title]).catch(() => undefined); // 片庫建過檔的片：海報、評分、類別照建檔的那一部（先看這個，才不會被同名的別部片接走）
@@ -13520,7 +13627,7 @@ class App {
     // 已經選的排最前面，其餘照部數多到少
     const favI = this.settings.favIssuers || [];
     const isFav = (id: string) => kind === "issuer" && favI.indexOf(id) >= 0;
-    const toggleFavI = (id: string) => { this.settings.favIssuers = isFav(id) ? favI.filter((z) => z !== id) : [...favI, id]; saveSettings(this.settings); };
+    const toggleFavI = (id: string) => { const now = this.settings.favIssuers || []; this.settings.favIssuers = isFav(id) ? now.filter((z) => z !== id) : [...now.filter((z) => z !== id), id]; saveSettings(this.settings); };
     const list = all.filter((c) => !k || c.id.toLowerCase().includes(k)).sort((a, b) => Number(sel.indexOf(b.id) >= 0) - Number(sel.indexOf(a.id) >= 0) || Number(isFav(b.id)) - Number(isFav(a.id)) || b.count - a.count);
     const favHere = all.filter((c) => isFav(c.id)).map((c) => c.id);
     const name = isC ? "出品國別" : isG ? "類別" : "發行商";

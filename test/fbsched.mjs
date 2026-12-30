@@ -1,4 +1,4 @@
-// Facebook 場次圖：跟開眼比（時間＋片名）、連續天數、留圖、對不上的通知。圖、讀圖服務、伺服器都是本機假的，不上網。執行：npm i --no-save @anthropic-ai/sdk@1.19.0（流程用的同一版），再 node test/fbsched.mjs
+// Facebook 場次圖：跟開眼比（時間＋片名）、連續天數、留圖、對不上的通知。圖、讀圖服務、伺服器都是本機假的，不上網。執行：node test/fbsched.mjs（要先 npm ci）
 import fs from "node:fs";
 import os from "node:os";
 import http from "node:http";

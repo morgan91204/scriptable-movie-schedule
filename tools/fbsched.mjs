@@ -1,5 +1,5 @@
 // 只在 Facebook 粉絲專頁貼場次圖的戲院（2026-12 先試員林影城）：Mac Mini 不登入開專頁、記下貼文大圖（tools/mac/vs.applescript 的 fbPage），
-// 這裡把沒看過的圖交給 Claude 讀（ANTHROPIC_API_KEY；一張圖只讀一次），讀出來檢查過才收，跟開眼同一天比對，結果印在紀錄裡。
+// 這裡把沒看過的圖交給 Claude 讀（ANTHROPIC_API_KEY；一張圖只讀一次，呼叫失敗的不算讀過、下一輪再試，見 tools/readfail.mjs），讀出來檢查過才收，跟開眼同一天比對，結果印在紀錄裡。
 // 另一條路：站長在手機上看到新貼文時，用 iPhone 捷徑把場次圖分享上傳（<代號>-s1…s4，Mac 的同一個入口；tools/mac.mjs 下載成 .jpg），一樣交給 Claude 讀。
 // 試用期間只發佈成 data/fbsched.json、不放進 App；連續 14 天時間和片名都跟開眼一樣才考慮接進場次（使用者定的，2026-12-25）。
 // 影城會把舊的場次圖刪掉、只留新的，事後查不到：認出是場次表的圖存到 FB_KEEP（流程當成附件留 30 天）；對不上就請網頁伺服器通知管理員（MAC_KEY）。
@@ -8,6 +8,7 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import sharp from "sharp";
 import { DAILY_V, PASS_DAYS, compareDay, mayReplace, streakOf } from "./fbcmp.mjs";
+import { READ_MAX, closeRound, failOf, noteFail } from "./readfail.mjs";
 
 const PAGES = { yl: { name: "員林影城", at: "t04703" } };
 const [macDir, prevPath, atPath, outPath] = process.argv.slice(2);
@@ -98,21 +99,23 @@ for (const [code, pg] of Object.entries(PAGES)) {
   const list = [
     ...shots.map((n) => { const buf = fs.readFileSync(`${macDir}/${n}`); return { key: "s-" + crypto.createHash("sha1").update(buf).digest("hex").slice(0, 20), alt: "", get: async () => buf, from: "捷徑" }; }),
     ...feed.map((im) => ({ key: (() => { try { return new URL(im.src).pathname.split("/").pop(); } catch (_) { return ""; } })(), alt: im.alt, from: "feed",
-      get: async () => { const r = await fetch(im.src, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`圖下載不到（${r.status}）`); return Buffer.from(await r.arrayBuffer()); } })),
+      get: async () => { const r = await fetch(im.src, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw Object.assign(new Error(`圖下載不到（${r.status}）`), { http: r.status }); return Buffer.from(await r.arrayBuffer()); } })),
   ];
   d.imgs = list.length;
   if (list.length) d.got = Date.now();
-  let tried = 0;
+  const fails = (d.fails ||= {});
+  let tried = 0, bad = null; // bad：這一輪最後一次失敗的原因
   for (const im of list) {
     const key = im.key;
     if (!key || d.seen[key]) continue;
-    if (!process.env.ANTHROPIC_API_KEY) { console.log(`${pg.name}：有新的圖，沒有 ANTHROPIC_API_KEY，先不讀`); break; }
+    if (!process.env.ANTHROPIC_API_KEY) { console.log(`${pg.name}：有新的圖，沒有 ANTHROPIC_API_KEY，先不讀`); bad = { env: true, why: "沒有設定金鑰" }; break; }
     if (tried++ >= 4) break; // 一輪最多讀 4 張
-    d.seen[key] = Date.now();
+    let calling = false;
     try {
-      let buf;
-      try { buf = await im.get(); } catch (e) { console.log(`${pg.name}：${e.message}`); note(e.message); continue; }
+      const buf = await im.get();
+      calling = true;
       const r = await readImage(buf, pg.name, im.alt);
+      d.seen[key] = Date.now(); delete fails[key]; // 真的讀過了才算；不是場次表、內容不合理的不重讀
       if (r && r.is_schedule) keepImage(code, key, buf, r);
       const got = check(r);
       if (!got) { console.log(`${pg.name}：${key} 不是場次表或讀出來不合理，不用`); note("不是場次表，或讀出來不合理，不用"); continue; }
@@ -122,10 +125,19 @@ for (const [code, pg] of Object.entries(PAGES)) {
       }
       console.log(`${pg.name}：${key} 讀到 ${Object.keys(got).join("、")}`);
       note(`${im.from === "捷徑" ? "（捷徑）" : ""}讀到 ${Object.keys(got).sort().map((x) => x.slice(5).replace("-", "/")).join("、")}，${Object.values(got).reduce((a, l) => a + l.length, 0)} 場`);
-    } catch (e) { console.log(`${pg.name}：讀圖失敗（${e.message}）`); note("讀圖失敗"); }
+    } catch (e) {
+      bad = failOf(e);
+      const over = noteFail(fails, key, bad);
+      if (over) { d.seen[key] = Date.now(); delete fails[key]; }
+      console.log(`${pg.name}：${key} 讀圖失敗（${e.message}）${over ? `，已經 ${READ_MAX} 次，不再讀` : "，下一輪再試"}`);
+      note(`讀圖失敗：${bad.why}${over ? `，試了 ${READ_MAX} 次，不再讀` : ""}`);
+      if (bad.env && calling) break; // 讀圖服務這時候用不了：其他張也一樣，這一輪先停
+    }
   }
+  await closeRound((d.fail ||= {}), { code, name: pg.name, tries: tried, bad });
   for (const day of Object.keys(d.days)) if (day < today) { delete d.days[day]; if (d.src) delete d.src[day]; }
   for (const k of Object.keys(d.seen)) if (Date.now() - d.seen[k] > 60 * 864e5) delete d.seen[k];
+  for (const k of Object.keys(fails)) if (Date.now() - fails[k].at > 60 * 864e5) delete fails[k];
   // 跟開眼同一天比對：時間和片名都要一樣（試用期看準不準）
   const atDays = at[pg.at] || {}, atOf = (day) => (atDays[day]?.movies || []).flatMap((m) => m.versions.flatMap((v) => v.times.map((t) => [t, m.title])));
   d.cmp = [];

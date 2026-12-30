@@ -1664,7 +1664,7 @@ window.addEventListener("pageshow", (e) => { if (!(e as PageTransitionEvent).per
 // 登入：整頁跳到 Google，回來時身分憑證在網址的 # 後面（不經過伺服器的網址紀錄）；拿它跟我們的伺服器換一張登入憑證存在這台。
 const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
 const PUSH_SENT = "ms:push-sent"; // 上次送給通知伺服器的內容（雜湊）和時間
-const SY = { token: "ms:sync-token", at: "ms:sync-at", nonce: "ms:sync-nonce", email: "ms:sync-email", name: "ms:sync-name", back: "ms:sync-back" };
+const SY = { token: "ms:sync-token", at: "ms:sync-at", base: "ms:sync-base", nonce: "ms:sync-nonce", email: "ms:sync-email", name: "ms:sync-name", back: "ms:sync-back" };
 /** 從 Google 的身分憑證裡讀出 email（只留在這台裝置上，給設定頁顯示「現在登入的是哪個帳號」；伺服器不存） */
 const claimsOf = (idToken: string): any => {
   try {
@@ -1677,6 +1677,8 @@ const emailOf = (idToken: string): string => { const c = claimsOf(idToken); retu
 const nameOf = (idToken: string): string => String(claimsOf(idToken).name || "").slice(0, 60);
 const lsGet = (k: string) => { try { return localStorage.getItem(k) || ""; } catch (_) { return ""; } };
 const lsSet = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (_) {} };
+/** 上次同步到哪裡（版本、內容、還沒確認的上傳）：換帳號、登出、刪除帳號都要忘掉 */
+const syncForget = () => { lsSet(SY.at, ""); lsSet(SY.base, ""); };
 const syncPost = async (path: string, body: Record<string, unknown>): Promise<any> => {
   const r = await fetch("/api/sync/" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   if (r.status === 401 && path !== "login" && path !== "admin-key") lsSet(SY.token, ""); // 登入憑證失效（在別台按了「刪除並登出」）
@@ -1714,7 +1716,9 @@ g.__sync = {
   email: () => (lsGet(SY.token) ? lsGet(SY.email) || "" : ""),
   gname: () => (lsGet(SY.token) ? lsGet(SY.name) || "" : ""),
   at: () => Number(lsGet(SY.at)) || 0,
-  setAt: (at: number) => lsSet(SY.at, String(at || "")),
+  /** 上次同步的狀態（src/main.tsx 的 SyncState）。版本另外存一份：兩邊對不上（空間滿了沒存成）就當沒有 */
+  state: (): any => { try { const d = JSON.parse(lsGet(SY.base) || "null"); return d && d.at === (Number(lsGet(SY.at)) || 0) ? d : null; } catch (_) { return null; } },
+  keep: (d: { at: number }) => { lsSet(SY.at, String(d.at || "")); lsSet(SY.base, JSON.stringify(d)); },
   login() {
     (window as any).__loginPick?.(); // 先選用 Google 還是 Apple（src/main.tsx 的 loginView）
   },
@@ -1730,7 +1734,7 @@ g.__sync = {
     lsSet(SY.token, r.token);
     lsSet(SY.email, emailOf(id.idToken));
     lsSet(SY.name, id.name || nameOf(id.idToken));
-    lsSet(SY.at, "");
+    syncForget();
     try { sessionStorage.setItem(SY.back, "1"); } catch (_) {}
     location.reload();
     return "ok";
@@ -1757,7 +1761,7 @@ g.__sync = {
     lsSet(SY.token, r.token);
     lsSet(SY.email, "");
     lsSet(SY.name, "管理員");
-    lsSet(SY.at, "");
+    syncForget();
     return true;
   },
   linkBack: null as null | { p: "apple" | "google"; ways?: any; data?: unknown; err?: string },
@@ -1786,7 +1790,7 @@ g.__sync = {
       lsSet(SY.token, r.token);
       lsSet(SY.email, emailOf(idToken));
       lsSet(SY.name, (h.get("name") || "").slice(0, 60) || nameOf(idToken));
-      lsSet(SY.at, "");
+      syncForget();
       return "ok";
     } catch (_) { return "fail"; }
   },
@@ -1795,11 +1799,10 @@ g.__sync = {
     const r = await syncPost("get", { token: lsGet(SY.token) }).catch(() => null);
     return r && r.ok ? { data: r.data, at: r.at || 0 } : null;
   },
-  async push(data: unknown): Promise<boolean> {
-    if (!lsGet(SY.token)) return false;
-    const r = await syncPost("put", { token: lsGet(SY.token), data }).catch(() => null);
-    if (r && r.ok) lsSet(SY.at, String(r.at));
-    return !!(r && r.ok);
+  /** 上傳，附上這台依據的版本。回傳 { ok, at }；伺服器有更新的回 { stale, data, at }；連不上回 null（不知道有沒有存進去） */
+  async push(data: unknown, at: number): Promise<any> {
+    if (!lsGet(SY.token)) return { ok: false };
+    return syncPost("put", { token: lsGet(SY.token), data, at }).catch(() => null);
   },
   /** 這張登入憑證是不是管理員的 */
   async who(): Promise<{ admin: boolean; qr?: boolean; ways: { main: string; google: boolean; apple: boolean } | null } | null> {
@@ -1811,7 +1814,7 @@ g.__sync = {
   async qrNew(): Promise<any> { return syncPost("qr-new", {}).catch(() => null); },
   async qrPoll(code: string, secret: string): Promise<any> { return syncPost("qr-poll", { code, secret }).catch(() => null); },
   qrIn(token: string): void {
-    lsSet(SY.token, token); lsSet(SY.email, ""); lsSet(SY.name, ""); lsSet(SY.at, "");
+    lsSet(SY.token, token); lsSet(SY.email, ""); lsSet(SY.name, ""); syncForget();
     try { sessionStorage.setItem(SY.back, "1"); } catch (_) {}
     location.reload();
   },
@@ -1838,8 +1841,8 @@ g.__sync = {
     if (r.result && r.result.error) throw new Error("動作沒有完成（" + r.result.error + "）");
     return r.result;
   },
-  async logout(): Promise<void> { const t = lsGet(SY.token); lsSet(SY.token, ""); lsSet(SY.email, ""); lsSet(SY.name, ""); lsSet(SY.at, ""); if (t) await syncPost("logout", { token: t }).catch(() => null); },
-  async wipe(): Promise<void> { const t = lsGet(SY.token); lsSet(SY.token, ""); lsSet(SY.email, ""); lsSet(SY.name, ""); lsSet(SY.at, ""); if (t) await syncPost("wipe", { token: t }).catch(() => null); },
+  async logout(): Promise<void> { const t = lsGet(SY.token); lsSet(SY.token, ""); lsSet(SY.email, ""); lsSet(SY.name, ""); syncForget(); if (t) await syncPost("logout", { token: t }).catch(() => null); },
+  async wipe(): Promise<void> { const t = lsGet(SY.token); lsSet(SY.token, ""); lsSet(SY.email, ""); lsSet(SY.name, ""); syncForget(); if (t) await syncPost("wipe", { token: t }).catch(() => null); },
 };
 
 // ── 收藏電影通知（Web Push）──
@@ -2143,7 +2146,7 @@ if (nativePushPlugin()) {
 // ── Android App 換成獨立的 App（2026-12）：把舊版留在瀏覽器裡的東西搬過來 ──
 // 舊版 Android App 借用瀏覽器顯示網站，收藏、設定、登入都存在瀏覽器裡，新的 App 讀不到。
 // App 第一次打開時問一次 → 開瀏覽器分頁到 /?toapp=一次性代號 → 使用者按「帶到片刻 App」→ 網址指名只給片刻這個 App（package=）→ 這裡寫進 App 重新載入。
-const MOVE_KEYS = /^(movie-schedule:(settings|cache:(device-id\.txt|feedback-.*|profile-.*|my-votes.*|post-drafts?\.json|now-scope\.json))|ms:(theme|fs|sync-(token|email|name|at)))$/;
+const MOVE_KEYS = /^(movie-schedule:(settings|cache:(device-id\.txt|feedback-.*|profile-.*|my-votes.*|post-drafts?\.json|now-scope\.json))|ms:(theme|fs|sync-(token|email|name|at|base)))$/;
 const MOVE_MAX = 200000; // 整包（壓縮後）最多幾個字：交給 App 的網址太長會送不出去，超過就從大的開始略過
 const zip = async (t: string, way: "zip" | "unzip"): Promise<string> => {
   const G = window as any, st = way === "zip" ? new G.CompressionStream("gzip") : new G.DecompressionStream("gzip");

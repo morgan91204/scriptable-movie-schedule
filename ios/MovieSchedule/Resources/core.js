@@ -63,6 +63,7 @@
     NOTIFY_PRE_STEPS: () => NOTIFY_PRE_STEPS,
     OFFICIAL_FIRST: () => OFFICIAL_FIRST,
     OFFICIAL_URL: () => OFFICIAL_URL,
+    OFFLINE: () => OFFLINE,
     OS_CHOICES: () => OS_CHOICES,
     POSTERS_URL: () => POSTERS_URL,
     POSTER_TINTS: () => POSTER_TINTS,
@@ -88,6 +89,7 @@
     STREAMS: () => STREAMS,
     STREAM_ICON: () => STREAM_ICON,
     STREAM_MARK: () => STREAM_MARK,
+    SYNC_ONE: () => SYNC_ONE,
     TERMS_URL: () => TERMS_URL,
     TMDB_LINKS: () => TMDB_LINKS,
     TW: () => TW,
@@ -330,6 +332,7 @@
     isLate: () => isLate,
     isLocalSrc: () => isLocalSrc,
     isMono: () => isMono,
+    isOffline: () => isOffline,
     isReissue: () => isReissue,
     isWatch: () => isWatch,
     isoWeek: () => isoWeek,
@@ -548,8 +551,14 @@
     stripEventWords: () => stripEventWords,
     stripFormatWords: () => stripFormatWords,
     syncApply: () => syncApply,
+    syncGuess: () => syncGuess,
+    syncInto: () => syncInto,
+    syncJoin: () => syncJoin,
     syncMerge: () => syncMerge,
     syncPick: () => syncPick,
+    syncRead: () => syncRead,
+    syncSent: () => syncSent,
+    syncSig: () => syncSig,
     themeHas: () => themeHas,
     ticketsText: () => ticketsText,
     tidyLabel: () => tidyLabel,
@@ -1619,7 +1628,7 @@ function parseTwMovieDay(doc) {
   }
   var DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
   function syncPick(s) {
-    return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favPub: s.favPub || {}, favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...s.maps ? { maps: s.maps } : {}, ...s.notify ? { notify: s.notify } : {}, ...s.plans && s.plans.length ? { plans: s.plans } : {}, afterOff: !!s.afterOff, calPlain: !!s.calPlain };
+    return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favPub: { m: !!(s.favPub || {}).m, c: !!(s.favPub || {}).c, i: !!(s.favPub || {}).i, p: !!(s.favPub || {}).p }, favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...s.maps ? { maps: s.maps } : {}, ...s.notify ? { notify: s.notify } : {}, plans: s.plans || [], afterOff: !!s.afterOff, calPlain: !!s.calPlain };
   }
   var PLAN_AFTER = 30 * 6e4;
   var PLAN_WITHIN = 7 * 864e5;
@@ -1693,6 +1702,106 @@ function parseTwMovieDay(doc) {
       favIssuers: issuersNow([...remote.favIssuers || [], ...local.favIssuers || []]),
       favPeople: uniq([...remote.favPeople || [], ...local.favPeople || []], (x) => String(x.id))
     };
+  }
+  var SYNC_ONE = ["ads", "maps", "notify", "favPub", "afterOff", "calPlain"];
+  var syncSig = (x) => JSON.stringify(x, (_, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v) || "";
+  function syncRead(s, r = {}, mt = r.mt) {
+    return JSON.parse(JSON.stringify({ ...syncPick(syncApply(s, { ...syncPick(s), ...r })), ...mt ? { mt } : {} }));
+  }
+  var rowAt = (x) => Number(x.at) || 0;
+  var syncFilm = (a, b) => {
+    if (!a.fest !== !b.fest) return false;
+    if (rowAt(a) && a.at === b.at && a.title === b.title) return true;
+    const id = favFid(a), bare = (f) => f.key.replace(SLOT, "");
+    return a.key === b.key ? !favApart(a, b) : !a.fest && bare(a) === bare(b) && !!id && id === favFid(b);
+  };
+  function syncList(base, mine, theirs, same, front, both) {
+    if (syncSig(theirs) === syncSig(base)) return mine;
+    if (syncSig(mine) === syncSig(base)) return theirs;
+    const find = (l, x) => l.find((y) => same(y, x)), later = (x, b) => rowAt(x) > rowAt(b);
+    const kept = [];
+    for (const t of theirs) {
+      const b = find(base, t), m = find(mine, t);
+      if (!m) {
+        if (!b || later(t, b)) kept.push(t);
+        continue;
+      }
+      kept.push(!b ? t : both ? both(b, m, t) : syncSig(t) === syncSig(b) ? m : t);
+    }
+    const add = mine.filter((m) => {
+      if (find(theirs, m)) return false;
+      const b = find(base, m);
+      return !b || later(m, b);
+    });
+    return front ? [...add, ...kept] : [...kept, ...add];
+  }
+  var planBoth = (b, m, t) => {
+    const out = { ...t };
+    for (const k of ["e", "c", "sh", "off", "m"]) if (syncSig(m[k]) !== syncSig(b[k])) {
+      if (m[k] === void 0) delete out[k];
+      else out[k] = m[k];
+    }
+    return out;
+  };
+  function syncJoin(base, mine, theirs, theirsAt) {
+    const id = (a, b) => a === b, films = (k, max) => favJoin(syncList(base[k] || [], mine[k] || [], theirs[k] || [], syncFilm, true)).slice(0, max);
+    const out = {
+      ...theirs,
+      favorites: syncList(base.favorites, mine.favorites, theirs.favorites, id, false),
+      favMovies: films("favMovies", 200),
+      watch: films("watch", WATCH_MAX),
+      favIssuers: issuersNow(syncList(base.favIssuers || [], mine.favIssuers || [], theirs.favIssuers || [], id, false)),
+      favPeople: syncList(base.favPeople || [], mine.favPeople || [], theirs.favPeople || [], (a, b) => a.id === b.id, false).slice(0, 200),
+      plans: syncList(base.plans || [], mine.plans || [], theirs.plans || [], (a, b) => a.t === b.t && a.s === b.s, true, planBoth).slice(0, 30)
+    };
+    const mt = {}, tm = (d, k) => Number((d.mt || {})[k]) || 0;
+    for (const k of SYNC_ONE) {
+      const diff = (d) => syncSig(d[k]) !== syncSig(base[k]) || tm(d, k) > tm(base, k);
+      const own = diff(mine) && (!diff(theirs) || tm(mine, k) >= (theirs.mt ? tm(theirs, k) : theirsAt)), win = own ? mine : theirs;
+      if (win[k] === void 0) delete out[k];
+      else out[k] = win[k];
+      const t = Math.max(tm(win, k), own || theirs.mt ? 0 : diff(theirs) ? theirsAt : tm(base, k));
+      if (t) mt[k] = t;
+    }
+    if (Object.keys(mt).length) out.mt = mt;
+    else delete out.mt;
+    return out;
+  }
+  function syncSent(base, sent, theirs) {
+    const rows = (b, s, t, same) => {
+      const B = b || [], S = s || [], T = t || [], find = (l, x) => l.find((y) => same(y, x) && rowAt(y) === rowAt(x));
+      return [...T.map((x) => find(S, x) || find(B, x)).filter((x) => x !== void 0), ...B.filter((x) => find(S, x) !== void 0 && find(T, x) === void 0)];
+    };
+    const id = (a, b) => a === b;
+    const out = {
+      ...base,
+      mt: { ...base.mt || {} },
+      favorites: rows(base.favorites, sent.favorites, theirs.favorites, id),
+      favIssuers: rows(base.favIssuers, sent.favIssuers, theirs.favIssuers, id),
+      favMovies: rows(base.favMovies, sent.favMovies, theirs.favMovies, syncFilm),
+      watch: rows(base.watch, sent.watch, theirs.watch, syncFilm),
+      favPeople: rows(base.favPeople, sent.favPeople, theirs.favPeople, (a, b) => a.id === b.id),
+      plans: rows(base.plans, sent.plans, theirs.plans, (a, b) => a.t === b.t && a.s === b.s)
+    };
+    for (const k of SYNC_ONE) if (syncSig(sent[k]) === syncSig(theirs[k])) {
+      out[k] = sent[k];
+      if (sent.mt && sent.mt[k]) out.mt[k] = sent.mt[k];
+    }
+    return out;
+  }
+  function syncGuess(mine, at) {
+    const old = (l) => (l || []).filter((x) => !(rowAt(x) > at));
+    return { ...mine, favMovies: old(mine.favMovies), watch: old(mine.watch), favPeople: old(mine.favPeople) };
+  }
+  function syncInto(s, d) {
+    const had = s.plans || [], next = syncApply(s, d);
+    if (next.plans) next.plans = next.plans.map((p) => {
+      const o = had.find((x) => x.t === p.t && x.s === p.s);
+      if (!o) return p;
+      for (const k of Object.keys(o)) if (!(k in p)) delete o[k];
+      return Object.assign(o, p);
+    });
+    Object.assign(s, next);
   }
   var cacheGet = (name) => platform().cacheGet(name);
   var cacheSet = (name, v) => platform().cacheSet(name, v);
@@ -4319,7 +4428,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return one;
   }
   async function reportShows(s, e, x) {
-    const r = await platform().fetchText(`${COMMUNITY_API}/v2/show-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), s, e, x }) });
+    const r = await sendText(`${COMMUNITY_API}/v2/show-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), s, e, x }) });
     if (r.status === 429) throw new Error("今天回報得有點多，請稍後再試");
     if (r.status === 422) throw new Error("補充說明不能放網址或聯絡方式");
     if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
@@ -7297,13 +7406,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     accountToken = fn;
   }
   var signedIn = () => !!(accountToken && accountToken());
+  var OFFLINE = "連不上網路";
+  var isOffline = (e) => new RegExp(OFFLINE + "|failed to fetch|load failed|networkerror|network connection", "i").test(String(e?.message || e));
+  async function sendText(url, headers, opts) {
+    try {
+      return await platform().fetchText(url, headers, opts);
+    } catch (_) {
+      throw new Error(OFFLINE);
+    }
+  }
   async function socialCall(op, body = {}) {
     const token = accountToken ? accountToken() : "";
     if (FID_OPS[op] && typeof body.m === "string" && !body.fid) {
       const fid = await fidForKey(body.m).catch(() => "");
       if (fid) body = { ...body, fid };
     }
-    const r = await platform().fetchText(`${siteApi()}/api/social/${op}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token, ...body } : { d: deviceId(), ...body }) });
+    const r = await sendText(`${siteApi()}/api/social/${op}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token, ...body } : { d: deviceId(), ...body }) });
     let data = null;
     try {
       data = JSON.parse(r.body);
@@ -7523,7 +7641,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
   }
   async function loadDataStatus() {
-    const r = await platform().fetchText(`${siteApi()}/api/data-status`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: "{}" });
+    const r = await sendText(`${siteApi()}/api/data-status`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: "{}" });
     if (r.status !== 200) throw new Error("讀不到更新狀況（" + r.status + "）");
     const d = JSON.parse(r.body);
     const flows = {};
@@ -8767,7 +8885,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   async function reportGenres(title, codes, src = "", pick, more) {
     const k = communityKey(title);
-    const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src, title: baseTitle(title).slice(0, 80), tid: pick ? pick.id : 0, tp: pick ? pick.p : "", ...more || {} }) });
+    const r = await sendText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src, title: baseTitle(title).slice(0, 80), tid: pick ? pick.id : 0, tp: pick ? pick.p : "", ...more || {} }) });
     if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
     if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
     return JSON.parse(r.body).mine || [];
@@ -8776,7 +8894,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     await dataReady();
     const k = dataKey(title);
     const anonFid = signedIn() ? "" : await fidForKey(k).catch(() => "");
-    const r = signedIn() ? await socialCall("vote", { m: k, title: baseTitle(title), s: score }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await platform().fetchText(
+    const r = signedIn() ? await socialCall("vote", { m: k, title: baseTitle(title), s: score }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await sendText(
       `${COMMUNITY_API}/v2/vote`,
       { accept: "application/json", "content-type": "application/json" },
       { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), s: score, .../^(tt|tm)\d+$/.test(anonFid) ? { fid: anonFid } : {} }) }
@@ -8799,7 +8917,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function communityTags(title, tags) {
     await dataReady();
     const k = dataKey(title);
-    const r = signedIn() ? await socialCall("tags", { m: k, t: tags.slice(0, REVIEW_TAGS_MAX) }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await platform().fetchText(
+    const r = signedIn() ? await socialCall("tags", { m: k, t: tags.slice(0, REVIEW_TAGS_MAX) }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await sendText(
       `${COMMUNITY_API}/v2/tags`,
       { accept: "application/json", "content-type": "application/json" },
       { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), t: tags.slice(0, REVIEW_TAGS_MAX) }) }
@@ -8873,7 +8991,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const k = dataKey(title);
     const hit = notesMem[k];
     if (hit && Date.now() - hit.at < 6e4) return hit.data;
-    const r = notesViaSite || signedIn() ? await socialCall("notes", { m: k }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await platform().fetchText(`${COMMUNITY_API}/v2/notes?m=${encodeURIComponent(k)}&d=${encodeURIComponent(deviceId())}`, { accept: "application/json" });
+    const r = notesViaSite || signedIn() ? await socialCall("notes", { m: k }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await sendText(`${COMMUNITY_API}/v2/notes?m=${encodeURIComponent(k)}&d=${encodeURIComponent(deviceId())}`, { accept: "application/json" });
     if (r.status !== 200) throw new Error("貼文暫時讀不到");
     return keepNotes(k, JSON.parse(r.body));
   }
@@ -8881,7 +8999,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     await dataReady();
     const k = dataKey(title);
     const viaSite = signedIn() || notesViaSite && (path === "report" || path === "note-vote" || path === "note-reply");
-    const r = viaSite ? await socialCall(path, { m: k, title: baseTitle(title), ...body }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await platform().fetchText(`${COMMUNITY_API}/v2/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), ...body }) });
+    const r = viaSite ? await socialCall(path, { m: k, title: baseTitle(title), ...body }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await sendText(`${COMMUNITY_API}/v2/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), ...body }) });
     if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
     if (r.status === 409) throw new Error("要先評分才能發文");
     if (r.status === 422) throw new Error(/too long/.test(r.body) ? `貼文最多 ${noteMax()} 個字` : /too many notes/.test(r.body) ? "同一部片最多發 5 則貼文，先刪掉一則再發" : /too many replies/.test(r.body) ? "這部片你回覆得太多了，先刪掉幾則再回" : /parent gone/.test(r.body) ? "你要回覆的那一則已經不在了" : /"gone"/.test(r.body) ? "這則貼文已經不在了" : /duplicate/.test(r.body) ? "這句你已經發過了" : "請移除連結或聯絡方式");
@@ -8919,7 +9037,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var feedbackCat = (id) => FEEDBACK_CATS.find((c) => c.id === id)?.label || "其他";
   var feedbackMem = null;
   async function feedbackPost(path, body) {
-    const r = await platform().fetchText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...signedIn() ? { token: accountToken() } : {}, ...body }) });
+    const r = await sendText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...signedIn() ? { token: accountToken() } : {}, ...body }) });
     if (r.status === 429) throw new Error("今天送出的回饋已經到上限，明天再試");
     if (r.status !== 200 && path === "reply") {
       let m = "";
@@ -9312,7 +9430,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.30-1148",
+    version: "2026.12.30-1319",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
