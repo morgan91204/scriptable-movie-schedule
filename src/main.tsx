@@ -470,7 +470,7 @@ const ABROAD_TOUR = [
 const LESS_TOUR = [
   { sel: ".po[data-seen] .po-dots", tap: 1, title: "可以少看某位片友", text: "在這裡選「少看」，「為你推薦」就會少出現他的貼文。對方不會知道。" },
 ];
-/** 特典選配圖的示範（沒有橫的圖的片跳過第二步） */
+/** 特典選海報圖的示範（沒有橫的圖的片跳過第二步） */
 const GIFT_TOUR = [
   { sel: ".gw-langs", title: "看海報上的字選語言", text: "海報上是繁體中文，就選「中文（臺灣）」；英文、日文各有一區，沒有字的在「無文字」。" },
   { sel: ".gw-l[data-g=bg]", tap: 1, x: 1, title: "橫的在這一區", text: "橫式海報、橫幅都在「背景圖（橫的）」。" },
@@ -5244,8 +5244,8 @@ class App {
       </Page>
     );
   }
-  /** 記特典／編輯特典（使用者定的，2026-12）：類型（必選）→ 海報尺寸 → 領取日期 → 領取影城 → 配圖（選配圖原地展開海報牆、上傳照片）→ 更多（名稱、影廳版本）。
-   *  新增時可以一次選好幾張圖（同一場拿到好幾款），每張各記一件；編輯只能選一張。海報牆按了「選配圖」才去讀 */
+  /** 記特典／編輯特典（使用者定的，2026-12）：類型（必選）→ 海報尺寸 → 領取日期 → 領取影城 → 配圖（選海報圖原地展開海報牆、上傳照片）→ 更多（名稱、影廳版本）。
+   *  新增時可以一次選好幾張圖（同一場拿到好幾款），每張各記一件；編輯只能選一張。海報牆按了「選海報圖」才去讀 */
   async giftFormView(title: string, opts: GiftOpts = {}): Promise<string> {
     if (!signedIn()) return (
       <Page title="記特典" subtitle={`《${title}》`} onBack={() => this.back()}>
@@ -5264,7 +5264,7 @@ class App {
       this.giftDraft = d;
     }
     const d = this.giftDraft, kp = d.keep;
-    /** 展開海報牆（第一次按「選配圖」、或讀失敗按「再試一次」）：認出是哪一部、讀 TMDB 的海報和大家分享的照片。填到一半的照樣留著 */
+    /** 展開海報牆（第一次按「選海報圖」、或讀失敗按「再試一次」）：認出是哪一部、讀 TMDB 的海報和大家分享的照片。填到一半的照樣留著 */
     const loadWall = async (fresh = false) => {
       d.load = "ing"; d.err = "";
       const sh = social<{ list: { url: string; name: string }[]; own: Record<string, boolean> }>("gift-shared", { m: k }).catch(() => null);
@@ -5412,7 +5412,7 @@ class App {
           <h2 class="sec-title">配圖（選填）</h2>
           <div class={"group gw-pics" + (d.open ? " open" : "")} id="gw-wrap" data-k={v0.kind}>
             <div class="gw-two">
-              <button type="button" class="gw-bt" aria-expanded={d.open ? "true" : "false"} onTap={toggleWall}>{lucide("image", 17)}選配圖<i class={"cv ar " + (d.open ? "u" : "d")} aria-hidden="true" /></button>
+              <button type="button" class="gw-bt" aria-expanded={d.open ? "true" : "false"} onTap={toggleWall}>{lucide("image", 17)}選海報圖<i class={"cv ar " + (d.open ? "u" : "d")} aria-hidden="true" /></button>
               <label class="gw-bt gw-up" data-pick={pick} data-m={k} data-one={g ? "1" : undefined}>{lucide("camera", 17)}<span id="gw-upt">上傳照片</span>
                 <input type="file" accept="image/*" multiple={g ? undefined : true} onchange="__gwUp(this)" aria-label="上傳自己拍的照片" />
               </label>
