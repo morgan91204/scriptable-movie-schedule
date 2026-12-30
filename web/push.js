@@ -1092,13 +1092,17 @@ export class PushHub {
     if (path === "/sync/put") {
       const text = JSON.stringify(b.data || {});
       if (text.length > 100000) return json({ error: "too large" }, 413);
-      const at = Date.now(), data = JSON.parse(text);
+      const data = JSON.parse(text);
       // 管理員「電影編號盤點」補上的編號（fid-apply）只寫在伺服器這一份；裝置上那一份沒有，同步上來時不可以蓋掉：
       // 同一個片名鍵、裝置那筆沒有正式編號（沒有或暫時的 k:）的，沿用伺服器上已經有的正式編號
-      const old = await this.state.storage.get(ukey);
+      const old = await this.state.storage.get(ukey), cur = (old && Number(old.at)) || 0;
+      // 附了依據的版本、伺服器上已經有更新的：退回最新那一份，由裝置合併後再傳。沒附的是舊版 App，照舊收下
+      if (b.at !== undefined && (Number(b.at) || 0) !== cur) return json({ ok: false, stale: 1, data: old ? old.data : null, at: cur }, 409);
       const had = {};
       for (const f of (old && old.data && Array.isArray(old.data.favMovies) ? old.data.favMovies : [])) if (f && !f.fest && typeof f.key === "string" && /^(tt\d{6,10}|tm\d{1,9})$/.test(String(f.fid || ""))) had[f.key] = f;
       if (Array.isArray(data.favMovies)) for (const f of data.favMovies) if (f && !f.fest && typeof f.key === "string" && had[f.key] && (!f.fid || String(f.fid).startsWith("k:")) && (Number(f.at) || 0) === (Number(had[f.key].at) || 0) /* 加入時間不同＝拿掉之後另外收的，可能是同名的另一部，不蓋 */) { f.fid = had[f.key].fid; if (had[f.key].y) f.y = had[f.key].y; }
+      const at = Math.max(Date.now(), cur + 1); // 同一毫秒兩次也要分得出來
+      if (data.mt && typeof data.mt === "object") for (const k of Object.keys(data.mt)) data.mt[k] = Math.min(Number(data.mt[k]) || 0, at); // 時鐘快的裝置不可以一直算最後改的
       await this.state.storage.put(ukey, { data, at });
       return json({ ok: true, at });
     }

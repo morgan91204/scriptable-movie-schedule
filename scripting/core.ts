@@ -455,9 +455,9 @@ export function saveSettings(s: Settings): void {
 // ── 用 Google 登入同步設定（網頁版）──
 const DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
 /** 會同步的設定：三種收藏、廣告時間、地圖、通知的選項。行事曆名稱是每台裝置各自的，不同步 */
-export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; watch?: FavMovie[]; favPub?: Settings["favPub"]; favIssuers?: string[]; favPeople?: FavPerson[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean; calPlain?: boolean }
+export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; watch?: FavMovie[]; favPub?: Settings["favPub"]; favIssuers?: string[]; favPeople?: FavPerson[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean; calPlain?: boolean; mt?: SyncTimes /* 單一設定各自最後改的時間 */ }
 export function syncPick(s: Settings): SyncData {
-  return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favPub: s.favPub || {}, favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), ...(s.plans && s.plans.length ? { plans: s.plans } : {}), afterOff: !!s.afterOff, calPlain: !!s.calPlain }; // 開關一律帶 true／false：關掉再打開時，另一台才會跟著改回來
+  return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favPub: { m: !!(s.favPub || {}).m, c: !!(s.favPub || {}).c, i: !!(s.favPub || {}).i, p: !!(s.favPub || {}).p }, favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), plans: s.plans || [], afterOff: !!s.afterOff, calPlain: !!s.calPlain }; // 開關一律帶 true／false：關掉再打開時，另一台才會跟著改回來
 }
 // ── 看完後提醒：加入行事曆的場次散場後，提醒記下這一場（只在 App 裡提醒，不推播）──
 /** 一筆加入行事曆的場次：t 片名、s 開演、e 預計散場（毫秒）、c 影城；sh 第一次提醒的時間、off 不用再提醒（按了「沒去看」、記好了） */
@@ -539,6 +539,93 @@ export function syncMerge(local: Settings, r: Partial<SyncData>): Settings {
     favIssuers: issuersNow([...(remote.favIssuers || []), ...(local.favIssuers || [])]),
     favPeople: uniq([...(remote.favPeople || []), ...(local.favPeople || [])], (x) => String(x.id)),
   };
+}
+
+// ── 兩台裝置都改過：跟上次同步的內容比，分得出是新增還是取消（使用者定的，2026-12-30；規則在 docs/rules/push-usage.md）──
+/** 單一設定：兩邊都改過就留晚改的 */
+export const SYNC_ONE = ["ads", "maps", "notify", "favPub", "afterOff", "calPlain"] as const;
+export type SyncTimes = Partial<Record<(typeof SYNC_ONE)[number], number>>;
+/** 比內容用的字串：欄位順序不同也算一樣 */
+export const syncSig = (x: unknown): string => JSON.stringify(x, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v)) || "";
+/** 整理成同一種寫法的一份（兩台、伺服器的才能直接比）；r 沒有的項目照 s 的 */
+export function syncRead(s: Settings, r: Partial<SyncData> = {}, mt: SyncTimes | undefined = r.mt): SyncData {
+  return JSON.parse(JSON.stringify({ ...syncPick(syncApply(s, { ...syncPick(s), ...r })), ...(mt ? { mt } : {}) }));
+}
+type SyncRow = { at?: number };
+const rowAt = (x: SyncRow) => Number(x.at) || 0;
+/** 這兩筆是同一次加的那一部（代號、編號、出品年後來補上或換掉也算）；同名的別部片不算 */
+const syncFilm = (a: FavMovie, b: FavMovie): boolean => {
+  if (!a.fest !== !b.fest) return false;
+  if (rowAt(a) && a.at === b.at && a.title === b.title) return true;
+  const id = favFid(a), bare = (f: FavMovie) => f.key.replace(SLOT, "");
+  return a.key === b.key ? !favApart(a, b) : !a.fest && bare(a) === bare(b) && !!id && id === favFid(b);
+};
+/** 一份清單三方合併：以對方那份為底，套上這台新增的、拿掉的。front = 新加的排前面 */
+function syncList<T>(base: T[], mine: T[], theirs: T[], same: (a: T, b: T) => boolean, front: boolean, both?: (b: T, m: T, t: T) => T): T[] {
+  if (syncSig(theirs) === syncSig(base)) return mine;
+  if (syncSig(mine) === syncSig(base)) return theirs;
+  const find = (l: T[], x: T) => l.find((y) => same(y, x)), later = (x: T, b: T) => rowAt(x as SyncRow) > rowAt(b as SyncRow); // 拿掉之後又加回來：加入時間比較晚
+  const kept: T[] = [];
+  for (const t of theirs) {
+    const b = find(base, t), m = find(mine, t);
+    if (!m) { if (!b || later(t, b)) kept.push(t); continue; } // 這台拿掉的不可以跑回來；對方新加的留著
+    kept.push(!b ? t : both ? both(b, m, t) : syncSig(t) === syncSig(b) ? m : t);
+  }
+  const add = mine.filter((m) => { if (find(theirs, m)) return false; const b = find(base, m); return !b || later(m, b); }); // 對方拿掉的也不可以跑回來
+  return front ? [...add, ...kept] : [...kept, ...add];
+}
+/** 看完後提醒：兩台各改了哪一格就各留哪一格 */
+const planBoth = (b: WatchPlan, m: WatchPlan, t: WatchPlan): WatchPlan => {
+  const out: any = { ...t };
+  for (const k of ["e", "c", "sh", "off", "m"] as const) if (syncSig(m[k]) !== syncSig(b[k])) { if (m[k] === undefined) delete out[k]; else out[k] = m[k]; }
+  return out;
+};
+/** base = 上次同步的內容、mine = 這台現在的、theirs = 伺服器上的（theirsAt = 它存進去的時間，舊版 App 沒記各項時間時用）。三份都要先經過 syncRead */
+export function syncJoin(base: SyncData, mine: SyncData, theirs: SyncData, theirsAt: number): SyncData {
+  const id = (a: string, b: string) => a === b, films = (k: "favMovies" | "watch", max: number) => favJoin(syncList(base[k] || [], mine[k] || [], theirs[k] || [], syncFilm, true)).slice(0, max);
+  const out: SyncData = {
+    ...theirs,
+    favorites: syncList(base.favorites, mine.favorites, theirs.favorites, id, false),
+    favMovies: films("favMovies", 200), watch: films("watch", WATCH_MAX),
+    favIssuers: issuersNow(syncList(base.favIssuers || [], mine.favIssuers || [], theirs.favIssuers || [], id, false)),
+    favPeople: syncList(base.favPeople || [], mine.favPeople || [], theirs.favPeople || [], (a, b) => a.id === b.id, false).slice(0, 200),
+    plans: syncList(base.plans || [], mine.plans || [], theirs.plans || [], (a, b) => a.t === b.t && a.s === b.s, true, planBoth).slice(0, 30),
+  };
+  const mt: SyncTimes = {}, tm = (d: SyncData, k: keyof SyncTimes) => Number((d.mt || {})[k]) || 0;
+  for (const k of SYNC_ONE) {
+    const diff = (d: SyncData) => syncSig(d[k]) !== syncSig(base[k]) || tm(d, k) > tm(base, k);
+    const own = diff(mine) && (!diff(theirs) || tm(mine, k) >= (theirs.mt ? tm(theirs, k) : theirsAt)), win = own ? mine : theirs;
+    if (win[k] === undefined) delete out[k]; else (out as any)[k] = win[k];
+    const t = Math.max(tm(win, k), own || theirs.mt ? 0 : diff(theirs) ? theirsAt : tm(base, k)); if (t) mt[k] = t;
+  }
+  if (Object.keys(mt).length) out.mt = mt; else delete out.mt;
+  return out;
+}
+/** 上次的上傳不知道有沒有成功（斷線、關掉了）：伺服器上看得到那次改的，就當成功了，不然同一筆會被當成別台加的 */
+export function syncSent(base: SyncData, sent: SyncData, theirs: SyncData): SyncData {
+  const rows = <T,>(b: T[] | undefined, s: T[] | undefined, t: T[] | undefined, same: (a: T, b: T) => boolean): T[] => {
+    const B = b || [], S = s || [], T = t || [], find = (l: T[], x: T) => l.find((y) => same(y, x) && rowAt(y as SyncRow) === rowAt(x as SyncRow)); // 加入時間不同＝另外加的
+    return [...(T.map((x) => find(S, x) || find(B, x)).filter((x) => x !== undefined) as T[]), ...B.filter((x) => find(S, x) !== undefined && find(T, x) === undefined)];
+  };
+  const id = (a: string, b: string) => a === b;
+  const out: any = {
+    ...base, mt: { ...(base.mt || {}) }, favorites: rows(base.favorites, sent.favorites, theirs.favorites, id), favIssuers: rows(base.favIssuers, sent.favIssuers, theirs.favIssuers, id),
+    favMovies: rows(base.favMovies, sent.favMovies, theirs.favMovies, syncFilm), watch: rows(base.watch, sent.watch, theirs.watch, syncFilm),
+    favPeople: rows(base.favPeople, sent.favPeople, theirs.favPeople, (a, b) => a.id === b.id), plans: rows(base.plans, sent.plans, theirs.plans, (a, b) => a.t === b.t && a.s === b.s),
+  };
+  for (const k of SYNC_ONE) if (syncSig(sent[k]) === syncSig(theirs[k])) { out[k] = sent[k]; if (sent.mt && sent.mt[k]) out.mt[k] = sent.mt[k]; }
+  return out;
+}
+/** 換成這一版之前就登入的裝置沒有「上次同步的內容」：上次同步之後才加的當成新增，其餘照伺服器的（跟以前一樣） */
+export function syncGuess(mine: SyncData, at: number): SyncData {
+  const old = <T extends SyncRow>(l: T[] | undefined): T[] => (l || []).filter((x) => !(rowAt(x) > at));
+  return { ...mine, favMovies: old(mine.favMovies), watch: old(mine.watch), favPeople: old(mine.favPeople) };
+}
+/** 合好的套用到這台：直接改 s（開著的頁面還拿著它），提醒的那幾筆沿用原本的物件 */
+export function syncInto(s: Settings, d: SyncData): void {
+  const had = s.plans || [], next = syncApply(s, d);
+  if (next.plans) next.plans = next.plans.map((p) => { const o = had.find((x) => x.t === p.t && x.s === p.s); if (!o) return p; for (const k of Object.keys(o)) if (!(k in p)) delete (o as any)[k]; return Object.assign(o, p); });
+  Object.assign(s, next);
 }
 
 const cacheGet = (name: string) => platform().cacheGet(name);
@@ -3385,7 +3472,7 @@ export function showMark(c: string, d: string, title: string, versions: Version[
 }
 /** 使用者回報這幾場是（不是）特別場：等管理員審核 */
 export async function reportShows(s: ShowId[], e: string, x: string): Promise<void> {
-  const r = await platform().fetchText(`${COMMUNITY_API}/v2/show-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), s, e, x }) });
+  const r = await sendText(`${COMMUNITY_API}/v2/show-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), s, e, x }) });
   if (r.status === 429) throw new Error("今天回報得有點多，請稍後再試");
   if (r.status === 422) throw new Error("補充說明不能放網址或聯絡方式");
   if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
@@ -6616,12 +6703,20 @@ let accountToken: (() => string) | null = null;
 /** 網頁版開機時設定：怎麼拿登入憑證（沒登入回傳空字串） */
 export function setAccount(fn: (() => string) | null): void { accountToken = fn; }
 export const signedIn = (): boolean => !!(accountToken && accountToken());
+/** 連不上網路時一律丟這一句；瀏覽器自己的錯誤是英文的（Failed to fetch、Load failed），不可以直接給使用者看 */
+export const OFFLINE = "連不上網路";
+/** 這個錯誤是不是連不上網路（共用函式丟的 OFFLINE，和沒經過共用函式、瀏覽器原本的英文） */
+export const isOffline = (e: unknown): boolean => new RegExp(OFFLINE + "|failed to fetch|load failed|networkerror|network connection", "i").test(String((e as Error)?.message || e));
+/** 送資料到自己的伺服器：沒有收到回應就丟 OFFLINE。新增這類呼叫時用它，不要直接用 fetchText */
+async function sendText(url: string, headers: Record<string, string>, opts?: { method?: string; body?: string }): Promise<{ status: number; body: string }> {
+  try { return await platform().fetchText(url, headers, opts); } catch (_) { throw new Error(OFFLINE); }
+}
 /** 打網頁版伺服器的帳號功能（/api/social/*）。帶登入憑證；沒登入的人帶裝置代號（看貼文、檢舉用） */
 export async function socialCall(op: string, body: Record<string, unknown> = {}): Promise<{ status: number; data: any }> {
   const token = accountToken ? accountToken() : "";
   // 會留下紀錄的動作（評分、貼文、片單、特典）：帶上這部片的電影編號，伺服器跟著片名鍵一起記
   if (FID_OPS[op] && typeof body.m === "string" && !body.fid) { const fid = await fidForKey(body.m).catch(() => ""); if (fid) body = { ...body, fid }; }
-  const r = await platform().fetchText(`${siteApi()}/api/social/${op}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token, ...body } : { d: deviceId(), ...body }) });
+  const r = await sendText(`${siteApi()}/api/social/${op}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token, ...body } : { d: deviceId(), ...body }) });
   let data: any = null;
   try { data = JSON.parse(r.body); } catch (_) {}
   return { status: r.status, data };
@@ -6836,7 +6931,7 @@ export function useFavPing(s: Settings): void {
   } catch (_) {}
 }
 export async function loadDataStatus(): Promise<{ at: number; flows: Record<string, DataFlowState> }> {
-  const r = await platform().fetchText(`${siteApi()}/api/data-status`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: "{}" }); // 用 POST：網頁版的 GET 會被當成外部網址轉發
+  const r = await sendText(`${siteApi()}/api/data-status`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: "{}" }); // 用 POST：網頁版的 GET 會被當成外部網址轉發
   if (r.status !== 200) throw new Error("讀不到更新狀況（" + r.status + "）");
   const d = JSON.parse(r.body);
   const flows: Record<string, DataFlowState> = {};
@@ -8052,7 +8147,7 @@ export function noteGenreOver(title: string, codes: number[] | null, poster?: st
 export interface ReportMore { tt?: string /* 從 IMDb 找的那一部 */; via?: "t" | "i" /* 那一部 TMDB 也有時：照 TMDB／只用 IMDb */; rd?: string; rd0?: string; rt?: number; rt2?: number; rn?: string }
 export async function reportGenres(title: string, codes: number[], src = "", pick?: { id: number; p: string }, more?: ReportMore): Promise<number[]> {
   const k = communityKey(title);
-  const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src, title: baseTitle(title).slice(0, 80), tid: pick ? pick.id : 0, tp: pick ? pick.p : "", ...(more || {}) }) });
+  const r = await sendText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src, title: baseTitle(title).slice(0, 80), tid: pick ? pick.id : 0, tp: pick ? pick.p : "", ...(more || {}) }) });
   if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
   if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
   return (JSON.parse(r.body).mine || []) as number[];
@@ -8064,7 +8159,7 @@ export async function communityVote(title: string, score: number): Promise<Commu
   const anonFid = signedIn() ? "" : await fidForKey(k).catch(() => "");
   const r = signedIn()
     ? await socialCall("vote", { m: k, title: baseTitle(title), s: score }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) }))
-    : await platform().fetchText(
+    : await sendText(
         `${COMMUNITY_API}/v2/vote`,
         { accept: "application/json", "content-type": "application/json" },
         { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), s: score, ...(/^(tt|tm)\d+$/.test(anonFid) ? { fid: anonFid } : {}) }) } // 沒登入的評分也帶電影編號（認得出來才帶）
@@ -8085,7 +8180,7 @@ export async function communityTags(title: string, tags: string[]): Promise<Comm
   const k = dataKey(title);
   const r = signedIn()
     ? await socialCall("tags", { m: k, t: tags.slice(0, REVIEW_TAGS_MAX) }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) }))
-    : await platform().fetchText(
+    : await sendText(
         `${COMMUNITY_API}/v2/tags`,
         { accept: "application/json", "content-type": "application/json" },
         { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), t: tags.slice(0, REVIEW_TAGS_MAX) }) }
@@ -8168,7 +8263,7 @@ export async function loadNotes(title: string): Promise<ReviewNotes> {
   if (hit && Date.now() - hit.at < 60e3) return hit.data;
   const r = notesViaSite || signedIn()
     ? await socialCall("notes", { m: k }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) }))
-    : await platform().fetchText(`${COMMUNITY_API}/v2/notes?m=${encodeURIComponent(k)}&d=${encodeURIComponent(deviceId())}`, { accept: "application/json" });
+    : await sendText(`${COMMUNITY_API}/v2/notes?m=${encodeURIComponent(k)}&d=${encodeURIComponent(deviceId())}`, { accept: "application/json" });
   if (r.status !== 200) throw new Error("貼文暫時讀不到");
   return keepNotes(k, JSON.parse(r.body) as ReviewNotes);
 }
@@ -8179,7 +8274,7 @@ async function notePost(path: string, title: string, body: Record<string, unknow
   const viaSite = signedIn() || (notesViaSite && (path === "report" || path === "note-vote" || path === "note-reply"));
   const r = viaSite
     ? await socialCall(path, { m: k, title: baseTitle(title), ...body }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) }))
-    : await platform().fetchText(`${COMMUNITY_API}/v2/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), ...body }) });
+    : await sendText(`${COMMUNITY_API}/v2/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), ...body }) });
   if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
   if (r.status === 409) throw new Error("要先評分才能發文");
   if (r.status === 422) throw new Error(/too long/.test(r.body) ? `貼文最多 ${noteMax()} 個字` : /too many notes/.test(r.body) ? "同一部片最多發 5 則貼文，先刪掉一則再發" : /too many replies/.test(r.body) ? "這部片你回覆得太多了，先刪掉幾則再回" : /parent gone/.test(r.body) ? "你要回覆的那一則已經不在了" : /"gone"/.test(r.body) ? "這則貼文已經不在了" : /duplicate/.test(r.body) ? "這句你已經發過了" : "請移除連結或聯絡方式");
@@ -8233,7 +8328,7 @@ export const FEEDBACK_MAX = 500;
 export const feedbackCat = (id: string): string => FEEDBACK_CATS.find((c) => c.id === id)?.label || "其他";
 let feedbackMem: { at: number; list: Feedback[] } | null = null;
 async function feedbackPost(path: string, body: Record<string, unknown>): Promise<Feedback[]> {
-  const r = await platform().fetchText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...(signedIn() ? { token: accountToken!() } : {}), ...body }) });
+  const r = await sendText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...(signedIn() ? { token: accountToken!() } : {}), ...body }) });
   if (r.status === 429) throw new Error("今天送出的回饋已經到上限，明天再試");
   if (r.status !== 200 && path === "reply") { let m = ""; try { m = r.status === 404 || r.status === 409 ? JSON.parse(r.body).error : ""; } catch (_) {} throw new Error(m || "補充沒有送出，請稍後再試"); }
   if (r.status !== 200) throw new Error(path === "send" ? "回饋沒有送出，請稍後再試" : "回饋暫時讀不到");
