@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-0148
+// @movie-schedule-app 電影行程 v2026.12.31-0201
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -49,6 +49,7 @@ var PLAN_AFTER = 30 * 6e4;
 var PLAN_WITHIN = 7 * 864e5;
 var PLAN_KEEP = 14 * 864e5;
 var DATA_LAG_MS = 10 * 6e4;
+var DOWN_KEEP = 7 * 864e5;
 var DATA_HOURLY_MS = 75 * 6e4;
 var CINEMAS_TTL = 6 * 36e5;
 var LANG_ONE = { 華: "華語", 國: "華語", 中: "華語", 英: "英語", 日: "日語", 韓: "韓語", 台: "台語", 粵: "粵語", 法: "法語", 德: "德語", 泰: "泰語", 俄: "俄語", 義: "義大利語", 西: "西班牙語" };

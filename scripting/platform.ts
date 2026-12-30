@@ -19,6 +19,8 @@ export interface Platform {
   /** 這段內容的版本編號，跟 data 分支 versions.json 同一種算法（git 的內容編號前 16 碼：sha1("blob <位元組數>\0" + 內容)）。
    *  只有網頁版提供；沒有這個函式的平台不啟用版本清單（core.ts 的 dataSame／dataGet），行為和請求跟以前完全一樣 */
   dataVersion?(text: string): Promise<string>;
+  /** 現在連不上網路（斷網，或訊號卡住、送出去的都沒有回應）。只有網頁版（和手機 App）提供；沒有的平台一律當成連得上，行為跟以前一樣 */
+  netDown?(): boolean;
 }
 
 let current: Platform | null = null;

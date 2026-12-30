@@ -15,7 +15,7 @@ import { scriptablePlatform } from "./platform-scriptable";
 import {
   Cinema, Settings, Movie, Version, EXTRA, CITY_ORDER, AD_STEPS,
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, fmtShow, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
-  syncRead, syncJoin, syncSent, syncGuess, syncInto, syncSig, SYNC_ONE, type SyncTimes, runtimeOver, runtimeLabel, identOverOf, isOffline, OFFLINE, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
+  syncRead, syncJoin, syncSent, syncGuess, syncInto, syncSig, SYNC_ONE, type SyncTimes, runtimeOver, runtimeLabel, identOverOf, isOffline, OFFLINE, netNote, netRetry, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, showOver, lastNight, nightShort, nightLong, showWhen, shareText,
   feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, statusText, PersonNow, faceOf, faceAsk, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, type FavLike, favApart, favDrop, favFill, favJoin, favNamed, favRelease, favSure, favTwin, filmIndexReady, favSame, isMono, origTitle, monoTwin, audioTwin, isAudio, twInfo, deviceId, nowTag, nextShow, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, FACE_ERR, faceWhole, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyScope, notifyEndPick, notifyEvPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, ThemeFilm, ThemeList, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
@@ -737,7 +737,7 @@ class App {
     if (!settingsStored && this.settings.testFrom === undefined) this.settings.testFrom = todayTPE();
     this.testClean = IS_WEB && !/[?&]\w+=/.test(String((globalThis as any).location?.search || "")) && !(globalThis as any).__restoreJob;
     if (IS_WEB) this.testMarkIn();
-    if (IS_WEB) setPageTop(() => this.storeBar());
+    if (IS_WEB) setPageTop((live) => (live ? this.netBar() : "") + this.storeBar());
     setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => (t.id === "me" ? { ...t, html: this.tabAvatar() } : t)).map((t) => (((t.id === "settings" || t.id === "me") && !!this.setTodo()) || (t.id === "home" && this.unread + this.devUnread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
     setBackGuard(() => this.stack.length > 1);
     onEntryWrite((k, title) => this.watchDone(k, title));
@@ -952,11 +952,13 @@ class App {
 
   errorView(e: unknown): string {
     // 網址對使用者沒有意義：拿掉，只留說明
-    const msg = String((e as Error)?.message || e).replace(/[:：]?\s*https?:\/\/\S+/g, "").trim() || "暫時讀不到";
+    const msg = String((e as Error)?.message || e).replace(/[:：]?\s*https?:\/\/\S+/g, "").trim().replace(/，請稍後再試。?$/, "") || "暫時讀不到";
+    const off = isOffline(e) || !!netNote(false);
+    if (off) this.netWatch();
     const root = this.stack.length <= 1; // 已經在這個頁籤的第一頁：「回上一頁」沒有地方可回，不顯示
     return (
       <Page title="出了點問題" onBack={root ? undefined : () => this.back()}>
-        <Empty icon="⚠️" text={msg + "，請稍後再試。"} />
+        <Empty icon="⚠️" text={(off ? OFFLINE : msg) + "，請稍後再試。"} />
         <Button label="重試" onTap={() => {}} />
         {root ? null : <Button label="回上一頁" kind="secondary" onTap={() => this.back()} />}
         {IS_WEB ? <Button label="整個重新整理" kind="secondary" onTap={() => this.hardReload()} /> : null}
@@ -12207,6 +12209,32 @@ class App {
   }
   landView: View | null = null; // 從分享連結進來先看到的那一頁
   /** 「下載 App」那一條：首頁和從連結進來的第一頁最上面，按掉後 30 天內不再出現 */
+  /** 連不上網路時，呈現資料的頁最上面那一行：連不上，現在看到的是什麼時候的資料 */
+  netBar(): string {
+    const s = netNote(/^(home|movies|cinemas)$/.test(this.tab));
+    if (!s) return "";
+    this.netWatch();
+    return <p class="note warn" role="status">{esc(s)}</p>;
+  }
+  netPage: View | null = null; // 標了「連不上網路」的是哪一頁
+  netTimer: any = null;
+  /** 連不上的時候每 10 秒試一次（畫面開著才試）；連上了就把這一頁原地補成最新的 */
+  netWatch(): void {
+    if (!IS_WEB) return;
+    this.netPage = this.stack[this.stack.length - 1] || null;
+    if (this.netTimer) return;
+    const G = globalThis as any;
+    let busy = false;
+    this.netTimer = G.setInterval(async () => {
+      if (busy || G.document?.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        if (!(await netRetry())) return;
+        G.clearInterval(this.netTimer); this.netTimer = null;
+        if (this.netPage && this.netPage === this.stack[this.stack.length - 1]) await this.patchSoon(); // 已經換到別頁：回來時本來就會重讀
+      } finally { busy = false; }
+    }, 10e3);
+  }
   storeBar(): string {
     const top = this.stack[this.stack.length - 1];
     if (!(top === this.landView || (this.tab === "home" && this.stack.length === 1)) || Date.now() - (this.settings.storeOff || 0) < 30 * 864e5) return "";
