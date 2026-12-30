@@ -1,7 +1,7 @@
 // 片刻・觀影紀念票：哪一間影城用哪一款（紀錄在 docs/stub-styles.md）。
-// 每一款都是片刻自己畫的版型：不放影城的標誌、條碼、QR Code、票號、票價，票面上一定印 STUB_NOTE。
+// 每一款都是片刻自己畫的版型：不放影城的標誌、條碼、QR Code、票號、票價，票面上一定印 STUB_NOTE（只有海報票不印，使用者定的，2026-12-30）。
 
-/** 每張紀念票都要印的那一行（使用者定的） */
+/** 紀念票要印的那一行（使用者定的）；海報票例外 */
 export const STUB_NOTE = "模擬票根｜僅供紀念，不能用於入場、兌換或作為購票證明";
 export const STUB_NOTE_2 = ["模擬票根｜僅供紀念", "不能用於入場、兌換或作為購票證明"];
 
@@ -12,9 +12,9 @@ export interface StubSpec extends StubStyle {
   title: string; en: string; ver: string; rating: string;
   /** 2026/12/12 */ date: string; /** 六 */ wd: string; /** 22:50 */ time: string;
   place: string; /** 7廳（沒填是空的） */ hall: string; row: string; no: string;
-  /** 海報票（kind: poster，徽章「第五場」）：海報、分數（滿分 10，0 = 不畫）、貼文的第一句、「〇〇寫過的第 N 部片」 */
+  /** 海報票（kind: poster，徽章「第五場」）：海報、分數（滿分 10，0 = 不畫）、貼文的第一句 */
   /** 只要票本身：不留底色和陰影（會員導覽用） */ bare?: boolean;
-  poster?: string; s?: number; say?: string; nth?: string;
+  poster?: string; s?: number; say?: string;
   /** 雙片票（kind: duo，每月限定）：主題名稱、幾年幾月、底色、圖案（src/badge.ts 的 THEMES）；兩部片的海報、日期放 five；who = 暱稱 */
   mon?: { name: string; y: string; m: number; c: string; p: string };
   five?: { title: string; poster: string; day: string }[]; who?: string;

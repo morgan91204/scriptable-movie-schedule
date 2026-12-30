@@ -4,9 +4,10 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-30m",
+    id: "2026-12-30n",
     date: "2026/12/30",
     items: [
+      { kind: "better", text: "觀影紀念票的「海報票」改成限時動態的比例，整張海報完整露出，存下來可以直接分享到 IG 限時動態" },
       { kind: "better", text: "同一個帳號在幾台裝置上用：一台看過的通知，其他台不會再算成新的" },
       { kind: "better", text: "「我的收藏 → 發行商」每一家的片數縮成一行，比較好比；首頁和收藏頁的說明文字改短，小螢幕不再多折一行" },
       { kind: "better", text: "修正：凌晨的特別場，通知會把同一場寫成兩天，現在跟場次表一樣列在前一晚" },

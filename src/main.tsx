@@ -12964,17 +12964,16 @@ class App {
       </Chips></div>
     );
   }
-  /** 海報票要多印的：海報、自己的分數和貼文第一句（有雷的不印）、寫過的第幾部 */
-  async posterTicket(title: string, bd: BadgeData): Promise<Partial<StubSpec>> {
+  /** 海報票要多印的：海報、自己的分數和貼文第一句（有雷的不印） */
+  async posterTicket(title: string): Promise<Partial<StubSpec>> {
     await dataReady();
     const k = dataKey(title), e = (await this.myEntry(k).catch(() => null)) || null;
-    const [poster, notes, me] = await Promise.all([
+    const [poster, notes] = await Promise.all([
       Promise.race([this.topPoster(e || ({ k, title } as DiaryEntry)).catch(() => ""), sleep(15000).then(() => "")]),
-      loadNotes(title).catch(() => null), this.myName(),
+      loadNotes(title).catch(() => null),
     ]);
     const n = notes ? notes.notes.filter((x) => x.mine && !x.r && !x.del && !x.sp && x.x).sort((a, b) => b.at - a.at)[0] : null;
-    const nth = bd.nth[k];
-    return { kind: "poster", poster, s: e ? e.s : 0, say: n ? firstLine(n.x, notePlain) : "", nth: nth ? `${me ? `${me}寫過的` : "我寫過的"}第 ${nth} 部片` : "" };
+    return { kind: "poster", poster, s: e ? e.s : 0, say: n ? firstLine(n.x, notePlain) : "" };
   }
   async myName(): Promise<string> {
     const me = this.meNow();
@@ -13202,7 +13201,7 @@ class App {
     const at = Math.min(this.stubAt, specs.length - 1);
     // 每一張都先畫好：按下去才畫的話，瀏覽器會覺得已經不是點擊當下，不讓跳分享選單
     this.makeBegin("產生紀念票");
-    if (this.stubPick === "poster") { const p = await this.posterTicket(x.title, bd!); specs = specs.map((sp) => ({ ...sp, ...p })); }
+    if (this.stubPick === "poster") { const p = await this.posterTicket(x.title); specs = specs.map((sp) => ({ ...sp, ...p })); }
     const urls: string[] = sheet.stubImage ? await this.makeAll(specs.map((sp) => sheet.stubImage(sp).catch(() => "") as Promise<string>), "畫紀念票", 1) : [];
     this.makeEnd();
     const url = urls[at] || "", many = specs.length > 1;
