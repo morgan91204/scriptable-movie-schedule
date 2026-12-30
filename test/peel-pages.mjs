@@ -62,6 +62,7 @@ const job2 = (async () => { // 管理員
   const t = await start();
   const s = await t.st(); ok("進到管理員專區", s.title === "管理員專區", s);
   await walk(t, "管理員專區", /^$/);
+  await t.p.locator("#root .item.tap", { hasText: "全部回報與審核" }).click(); await t.settle(); await walk(t, "全部回報與審核", /^$/); await t.p.locator("#root .bar .back").click(); await t.settle();
   // 連續滑回：設定 → 管理員專區 → 用量 → 說明，再一路滑到設定
   await t.p.locator("#root .bar .back").click(); await t.settle(); await t.p.locator("#root .item.tap", { hasText: "管理員專區" }).click(); await t.settle();
   await t.p.locator("#root .item.tap", { hasText: "用量" }).last().click(); await t.settle(); await t.p.locator("#root .bar-save", { hasText: "說明" }).click(); await t.settle();

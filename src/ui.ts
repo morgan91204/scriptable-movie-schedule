@@ -478,9 +478,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* 首頁「我的收藏」：切換列下面直接是內容；影人是一排圓形照片 */
 .fav-seg .seg{margin:var(--gap-s) 0 0}.fav-home .fav-seg .seg{margin:0 0 var(--gap-s)}
 .fav-home .hwk-row{margin-top:0;padding-top:0}
-.fv-p{flex:none;width:80px;display:flex;flex-direction:column;align-items:center;color:var(--fg)}
-.fv-p .pp-av{width:72px;height:72px;font-size:24px}
-.fv-p b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35;text-align:center}
+.hwk-row.ppl{--pw:calc(var(--t-foot)*6 + 4px);--pa:calc(72px*var(--fs));--po:calc((var(--pw) - var(--pa))/2);gap:var(--gap-xs);padding-left:calc(var(--gut) + var(--inset) - var(--po))} /* 一格放得下 6 個字（克里斯多福・），照片跟著文字放大；--po = 照片到格子邊的距離，扣掉它第一張照片才對齊標題 */
+.fv-p{flex:none;width:var(--pw);display:flex;flex-direction:column;align-items:center;color:var(--fg)}
+.fv-p .pp-av{width:var(--pa);height:var(--pa);font-size:calc(24px*var(--fs))}
+.fv-p b{word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;max-width:100%;margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35;text-align:center}
 .fv-p small{font-size:var(--t-cap2);line-height:1.35;color:var(--fg2);white-space:nowrap}.fv-p small.on{color:var(--accent);font-weight:600}
 .hwk-h{display:flex;align-items:center;justify-content:space-between;margin:0 var(--inset) var(--gap-s)}
 .hwk-t{margin:0;font-size:var(--t-body);font-weight:700;line-height:1.3}
@@ -492,7 +493,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hwk-p.gen .gt{font-size:var(--t-sub2);padding:0 9%}.hwk-p.gen .gt.m{font-size:var(--t-cap)}.hwk-p.gen .gt.l{font-size:var(--t-mini)}
 .hwk-d{position:absolute;top:6px;left:6px;display:flex;align-items:center;justify-content:center;height:calc(20px*var(--fb));padding:0 8px;border-radius:var(--r-xs);background:rgba(0,0,0,.62);color:#fff;font-size:var(--t-cap2);font-weight:700;line-height:1;white-space:nowrap}
 .hwk-d.on{background:var(--accent-bg)}
-.hwk-n{margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hwk-n{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35}.hwk-c.hold .hwk-n{min-height:2.7em}.fs2 .hwk-n{-webkit-line-clamp:3}.fs2 .hwk-s{white-space:normal} /* 片名最多兩行（文字放大 1.3 倍以上三行）；讀取中先留兩行高 */
 .hwk-s{font-size:var(--t-cap2);line-height:1.35;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 小手機（示範首頁三種樣子）：照比例畫出搜尋框、那一排海報、四格入口、下面的清單。尺寸跟著 --mw 等比縮放 */
 .mph{--mw:96px;display:flex;flex-direction:column;flex:none;width:var(--mw);height:calc(var(--mw) * 1.8);padding:calc(var(--mw) * .08) calc(var(--mw) * .06);border:3px solid var(--fg);border-radius:calc(var(--mw) * .17);background:var(--bg);overflow:hidden;text-align:left}
@@ -1773,7 +1774,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 /* 徽章。.bdg-s 是暱稱旁邊那種小的（深淺色各一套顏色，深色底上要亮一點才看得到）；大的是照片（.bdg-ph：3D 模型先拍好的 15 枚排成一張，src/badge.ts 的 badgePic） */
 .bdg-s{display:block;flex:none}
 .bdg-ph{display:block;flex:none;aspect-ratio:1;background:url(/badges.webp?v=1) 0 0/500% 300% no-repeat}
-.bdg-ph.bdg-ama{background:url(/badge-ama.webp?v=1) center/contain no-repeat}
+.bdg-ph.bdg-ama{background:url(/badge-ama.webp?v=2) center/contain no-repeat}
 .bdg-dk .o{fill:#1d2750;stroke:#4b5788;stroke-width:.8}.bdg-dk .i{fill:#131b3d;stroke:#38447a;stroke-width:.8}.bdg-dk .d{fill:#070c22;stroke:#5c69a0;stroke-width:.7}.bdg-dk .l{fill:#fff;stroke:#8fb4ff;stroke-width:1.2}
 .bdg-dk.mon .d{stroke:#7f8cc4;stroke-width:.9}.bdg-dk.mon .l{fill:#ffc62e;stroke:#ffe08a;stroke-width:.9}
 .bdg-first .bg{fill:#1f4fd8}.bdg-moon .bg{fill:#5b43d6}.bdg-night .bg{fill:#14295f}
@@ -1986,8 +1987,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .us-al span{font-size:var(--t-foot);color:var(--fg2)}
 .us-top span b{margin-right:8px;font-size:var(--t-sub);font-weight:600;color:var(--fg)}
 .us-from{padding:8px var(--inset)}
-.us-from>div{display:flex;align-items:center;gap:10px;height:34px;font-size:var(--t-sub)}
-.us-from span{flex:none;width:86px;white-space:nowrap}
+.us-from span{flex:none;width:calc(86px*var(--fs,1));white-space:nowrap}
 .us-from em{flex:1;min-width:0}.us-from i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--accent)}
 .us-from b{flex:none;min-width:28px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .us-tr{padding:12px var(--inset) 8px}
@@ -2005,6 +2005,24 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .us-new b{display:flex;align-items:center;gap:var(--gap-s);font-size:var(--t-sub);font-weight:400}
 .us-new b i{width:10px;height:10px;border-radius:3px;background:var(--accent)}.us-new b i.g{background:var(--green)}
 .us-new strong{font-size:var(--t-h3);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.us-day{display:block;width:100%;color:var(--fg);text-align:left}
+.us-from>button{display:flex;align-items:center;gap:10px;width:100%;min-height:calc(36px*var(--fs,1));color:var(--fg);font-size:var(--t-sub);text-align:left}
+.us-day:active,.us-from>button:active,.us-al.go:active,.ad-sum button:active{opacity:.6}
+.us-tr+.us-from,.us-from+.item{border-top:1px solid var(--line)}
+.us-al.go{position:relative;display:block;width:100%;padding-right:40px;color:var(--fg);text-align:left}.us-al.go .chev{position:absolute;right:16px;top:50%;margin-top:-5px;color:var(--fg2)}
+/* 管理員專區：帳號、排行（.item 的這幾條只套在這兩種頁，不動全 App 共用的列） */
+.item .right.warn{color:var(--orange-t)}
+.group>.note+.item{border-top:1px solid var(--line)}
+.ad-sum{padding:14px var(--inset) 8px}
+.ad-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ad-nums .pf-stat b{font-size:var(--t-h3)}
+.ad-line{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:12px;padding-top:6px;border-top:1px solid var(--line)}
+.ad-line button{min-height:32px;font-size:var(--t-cap);color:var(--fg2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ad-head .fbar{flex:none;margin:-6px -8px -6px 0}
+.ad-head .fp{height:var(--h-s);padding:0 8px;background:none;color:var(--accent);font-size:var(--t-sub2)}.ad-head .fp .cv.ar{color:var(--accent)}
+.ad-head .fp-m{left:auto!important;right:0;min-width:160px}
+.ad-rank{display:contents}
+.ad-rank .group .item:not(.kv) .body:has(>.title):has(~.right){flex:1 1 0;max-width:none}.ad-rank .group .item:not(.kv) .body:has(>.title)~.right{flex:none;font-variant-numeric:tabular-nums}
 .us-hax{display:flex;justify-content:space-between;margin:3px 0 4px;font-size:var(--t-mini);color:var(--fg2)}
 .lb-pick{display:block;position:relative;overflow:hidden;text-align:center;text-decoration:none;box-sizing:border-box}
 .lb-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
@@ -2670,7 +2688,7 @@ input.field.mag[placeholder]:not([inputmode]):not(:placeholder-shown){background
 .fs1 .page:has(.hero-title) .bar-title .t{-webkit-line-clamp:1}.fs1 .page:has(.hero-title) .bar-title .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fs2 .us-main{flex-wrap:wrap;gap:0 10px}.fs2 .us-main>.us-name{flex:1;min-width:0}.fs2 .us-main>.us-sub{flex:1 0 100%;padding-left:42px}
 .fs2 .iv-2 .pf-btn{padding:0 4px;white-space:normal;line-height:1.2}
-@media(min-width:760px){.hwk-row{margin-left:0;margin-right:0;padding-left:var(--inset);padding-right:var(--inset)}.nq-days{margin:0;padding:0}} /* 寬螢幕：可以滑的那一排停在卡片邊緣，不凸出去（手機是滑到螢幕邊） */
+@media(min-width:760px){.hwk-row{margin-left:0;margin-right:0;padding-left:var(--inset);padding-right:var(--inset)}.hwk-row.ppl{padding-left:calc(var(--inset) - var(--po))}.nq-days{margin:0;padding:0}} /* 寬螢幕：可以滑的那一排停在卡片邊緣，不凸出去（手機是滑到螢幕邊） */
 @media(max-width:319px){.chips.tabs .chip .l{font-size:4.4vw}}
 @media(prefers-reduced-motion:reduce){.clap-arm,.clap-shine,.skel::after,.content.fade-in,.fd-note.rv{animation:none}.clap-shine{display:none}.seg-thumb,.seg button{transition:none}}
 `;
@@ -3105,6 +3123,11 @@ document.addEventListener('scroll',function(){movedAt=Date.now();},{passive:true
   if(n==='touchstart'&&e.target.closest){var w=e.target.closest('.hwk-row');if(w)w.querySelectorAll('img[loading=lazy]').forEach(function(i){i.loading='eager';});}},{passive:true,capture:true});});
 function softWait(){return !!peel||(fingers>0||Date.now()-movedAt<160)&&Date.now()-softAt<1500;}
 function softGo(){softT=0;if(softHeld===null)return;if(!window.__pending){softHeld=null;return;}if(softWait()){softT=setTimeout(softGo,80);return;}var h=softHeld;softHeld=null;window.__render(h,-1,2);}
+// 標了 data-stay 的那一塊：點裡面的東西之後，上面多一列或少一列，畫面都停在手指按的地方（我的收藏的「現正上映」）。換到沒有這一塊的頁就作廢
+// 從這一塊點進別頁、在那裡收藏再返回，也停在離開時的地方（stayAt：離開時的位置，捲動位置對得上才用）
+var holdAt=null,stayAt=null;function holdEl(){return holdAt&&document.querySelector('[data-stay="'+holdAt.k+'"]')}
+document.addEventListener('click',function(e){var h=e.target.closest&&e.target.closest('[data-stay]');holdAt=h?{k:h.getAttribute('data-stay'),top:h.getBoundingClientRect().top}:null;if(holdAt)stayAt={k:holdAt.k,top:holdAt.top,y:window.scrollY}},true);
+function holdFix(root){var h=holdEl();if(!h){if(holdAt&&!root.querySelector('.loading'))holdAt=null;return false;}var d=h.getBoundingClientRect().top-holdAt.top;if(Math.abs(d)>1)scrollKeep(Math.max(0,window.scrollY+d));return true;}
 window.__render=function(html,to,soft){
   if(soft===1){if(softHeld===null)softAt=Date.now();if(softWait()){softHeld=html;if(!softT)softT=setTimeout(softGo,80);return;}}
   softHeld=null;if(peel)peelEnd(); // 滑到一半畫面被換掉：手勢作廢
@@ -3114,9 +3137,11 @@ window.__render=function(html,to,soft){
   if(typing&&composing){held=[html,to];return;} // 還在選字：選完再畫
   var kept=typing&&renderAround(root,cur,html),still=false;
   gwHold();
+  if(!holdAt&&stayAt&&to>0&&Math.abs(stayAt.y-to)<=2)holdAt={k:stayAt.k,top:stayAt.top};
+  var hold=to<0&&holdEl();if(hold)holdAt.top=hold.getBoundingClientRect().top;
   if(!kept){if((to<0||peeled>=0)&&!was&&root.firstChild&&html.indexOf('class="loading')<0){var box=document.createElement('div');box.innerHTML=html;morph(root,box);still=!!soft||peeled>=0&&Math.abs(peeled-to)<=2;}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
-  gwBack();stripSync();leadSync();autoMore();feedLook();fitText();growAreas();landSync();shSync();sheetFit();menuFit();nwFit();recX();if(!still)scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
+  gwBack();stripSync();leadSync();autoMore();feedLook();fitText();growAreas();landSync();shSync();sheetFit();menuFit();nwFit();recX();if(!holdFix(root)&&!still)scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
 // 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
 function menuFit(){var m=document.querySelector('.fp-m');if(!m)return;m.style.left='0px';var r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-16);if(over>0)m.style.left=(-Math.min(over,r.left-16))+'px';}

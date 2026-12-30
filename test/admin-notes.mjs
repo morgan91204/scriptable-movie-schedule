@@ -49,5 +49,13 @@ eq("同時問，不是輪流", peak, 10);
 r = await admin({ op: "flagged" });
 eq("待複查：被隱藏的貼文、留言都認得出是誰", who(Object.values(r.flagged).flat()), { 被隱藏的留言: "d", 被隱藏的: "c" });
 eq("待複查：總表有的不用問", asked, ["片28"]);
+// 用量「評分」「貼文」點進去的明細：跟合計同一份資料
+{
+  const ix = env.INDEX.get("index") && env.INDEX.live[Object.keys(env.INDEX.live)[0]];
+  ix.sql.exec("DELETE FROM summary"); for (const [k, d] of [["甲", "0,0,0,0,0,0,0,2,0,1"], ["乙", "1,0,0,0,0,0,0,0,0,0"], ["丙", "0,0,0,0,0,0,0,0,0,0"]]) ix.sql.exec("INSERT INTO summary (k, d) VALUES (?, ?)", k, d);
+  const { more, error } = await admin({ op: "stats-more" }), sum = more.notes.reduce((a, x) => a + x.n, 0);
+  eq("評分明細：1～10 分各幾次、最多人評分的片、平均", [error, more.dist, more.votes], [undefined, [1, 0, 0, 0, 0, 0, 0, 2, 0, 1], [{ k: "甲", n: 3, avg: 8.7 }, { k: "乙", n: 1, avg: 1 }]]);
+  eq("貼文明細：多的在前", [more.notes.length > 0 && more.notes.every((x, i) => !i || more.notes[i - 1].n >= x.n), sum >= more.notes.length], [true, true]);
+}
 console.log(bad ? `${bad} 項不對` : "全部通過");
 process.exit(bad ? 1 : 0);

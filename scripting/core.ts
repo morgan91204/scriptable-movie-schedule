@@ -3,6 +3,8 @@ import { PARSERS_JS } from "./parsers.gen";
 import { platform } from "./platform";
 import { GEO } from "./geo";
 import { DATA_FLOWS, flowLate, type DataFlow } from "./flows";
+import { EVENT_DAY, EVENT_EVE, EVENT_NAME, stripEventWords } from "./event-name";
+export { stripEventWords };
 import { AT_BUILTIN, AT_COVERED, AT_SKIP, AT_REGIONS } from "./at-list";
 import type { Movie, Version, TwCinema, TwDay, MultiDay, SpotMovie, LuxFilm, NwacEvent, Fz15Row, AtTheater, AtDay, TwMovie, TwMovieDay, TwMovieCinema } from "./parsers";
 export type { TwMovie, TwMovieDay, TwMovieCinema } from "./parsers";
@@ -2250,6 +2252,7 @@ export async function movieExtras(title: string, slug?: string, release?: string
     const serverSure = await yearPosterOf(title, yy);
     const sure = serverSure && /^\/[\w.-]+$/.test(serverSure) ? "https://image.tmdb.org/t/p/w342" + serverSure : (yy ? "" : yearPosterSeen[nk]);
     const fin = posterFinalGet(title, release); // 清單或電影頁已經決定用哪一張：預告這一路查到的海報也換成同一張
+    if (!fin && !sure && r.poster && (await yearBlank(title, release))) return { ...r, poster: "" };
     return fin ? { ...r, poster: fin } : sure ? { ...r, poster: sure, posterKind: "poster" as const } : r;
   });
 }
@@ -2728,6 +2731,12 @@ export const POSTERS_URL = "https://raw.githubusercontent.com/morgan91204/script
  *  手機上記 24 小時；讀不到就是空的（清單改用自己查的） */
 /** 這個片名、這一年管理員認定過是哪一部（有 IMDb 編號的認定） */
 const adminKnown = (title: string, release?: string): boolean => { const io = release ? identOverNow[overKeyOf(title, release)] : null; return !!(io && /^tt\d+$/.test(io.id)); };
+/** 伺服器查證過、TMDB 上沒有這一部的歷年電影（年度總表的 no）：海報先空著，不用片名上網猜——猜到的是同名的別部片 */
+const yearBlank = async (title: string, release?: string): Promise<boolean> => {
+  if (!release || !/\d{4}/.test(release)) return false;
+  const yr = yearRatingsLatest || (await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]));
+  return !!yr && !!(yr.ratings[yearRatingKey(title, release)] || {}).no;
+};
 let yearPostersMem: Promise<Record<string, string>> | null = null;
 /** 伺服器海報對照表裡這部片（片名|年）的那一張。管理員認定成 TMDB 沒有的片（從 IMDb 認定，nt）不查：
  *  對照表只有 TMDB 的圖，表裡那個片名、那一年的只會是用片名猜到的同名別部片（《逃》2026 配到 2020 的 Run） */
@@ -2853,7 +2862,7 @@ export function posterLight(title: string, release?: string): Promise<string> {
     const fsL = await festStill(title); // 影展片：用影展的劇照（跟影展片那一頁同一張），不用片名上網猜
     if (fsL) return fsL;
     // 管理員認定過是哪一部的片：伺服器還沒有它的海報就先空著，不用片名上網猜、也不用手機以前猜到的（猜到的多半是同名的別部片）
-    if (adminKnown(title, release)) return me && me.p ? normImageUrl(me.p) : "";
+    if (adminKnown(title, release) || (await yearBlank(title, release))) return me && me.p ? normImageUrl(me.p) : "";
     const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", (me && me.xa) || 0);
     if (cached.url) return cached.url;
     const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb; // 只有預告縮圖：清單自己也找不到時就用它（跟電影頁顯示同一張）
@@ -2926,7 +2935,7 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
     if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
     const fsP = await festStill(title); // 影展片：用影展的劇照（順序跟 posterLight 一樣）
     if (fsP) return fsP;
-    if (adminKnown(title, release)) return me && me.p ? normImageUrl(me.p) : ""; // 管理員認定過的片不用片名猜（跟 posterLight 一樣）
+    if (adminKnown(title, release) || (await yearBlank(title, release))) return me && me.p ? normImageUrl(me.p) : ""; // 管理員認定過的片不用片名猜（跟 posterLight 一樣）
     // 手機上記過的：跟清單（posterLight）同一個順序看，兩邊才會是同一張
     const cached = posterCached(nk, yy, (me && me.xa) || 0);
     if (cached.url) return cached.url;
@@ -3290,20 +3299,6 @@ const chainAlts: Record<string, string[]> = {};
 const plainTitles: Record<string, string> = {};
 /** 比對「是不是同一部片」用的鍵：去掉重映、修復、特別場之類的裝飾字，異體字當成同一個字 */
 // 結尾的 2D／3D／IMAX／4DX（場次通把同一部片的不同放映格式分成好幾頁：「復仇者聯盟:末日崛起2D」）也去掉；只用在清單併列，不改片名鍵
-/** 片名前後「特別場」這類場次種類的字（「特別場-燕尾蝶」「神隱少女25週年-第三週特別場」）：不是片名的一部分。只用在清單併列和找片，不改片名鍵 */
-const EVENT_WORD = "(?:台詞應援場|海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
-const EVENT_FEAST = "(?:聖誕|耶誕|跨年|元旦|新年)";
-const EVENT_NAME = "(?:" + EVENT_FEAST + "*" + EVENT_WORD + ")"; // 片名上的寫法比場次標籤多幾種：「聖誕搶先場」「跨年元旦特別場」
-const EVENT_EVE = "(?:" + EVENT_FEAST + "+(?:倒數|跑趴|派對)?場)"; // 片名上只寫節日的：「復仇者聯盟:末日崛起 元旦場」。跟片名之間要有空格、標點或括號隔開才算，免得切到真的片名
-const EVENT_DAY = EVENT_FEAST + "[\\u4e00-\\u9fff]{0,4}?場"; // 場次標籤上的節日場次：「跨年場」「聖誕跑趴場」「跨年倒數場」（只看標籤，片名不套，免得切到真的片名）
-const EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
-const EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
-const EVE_HEAD = new RegExp("^\\s*(?:[【\\[(（]" + EVENT_EVE + "[】\\])）]\\s*[-－–—:：_＿｜|]?|" + EVENT_EVE + "(?:\\s*[-－–—:：_＿｜|]|\\s))\\s*");
-const EVE_TAIL = new RegExp("(?:[\\s\\-－–—:：_＿｜|]*[【\\[(（]" + EVENT_EVE + "[】\\])）]|[\\s\\-－–—:：_＿｜|]+" + EVENT_EVE + ")\\s*$");
-export const stripEventWords = (title: string): string => {
-  const t = String(title || "").replace(EVENT_HEAD, "").replace(EVENT_TAIL, "").replace(EVE_HEAD, "").replace(EVE_TAIL, "").trim();
-  return Array.from(t).length >= 2 ? t : String(title || "");
-};
 /** 片名前後標的場次種類（「特別場-燕尾蝶」→「特別場」）；沒有是空字串。電影頁拿來標在那一頁的場次上 */
 export const eventWordOf = (title: string): string => {
   const t = String(title || "");
@@ -4728,7 +4723,7 @@ export async function loadSoonBoard(query?: string, opt: SoonOpt = {}): Promise<
 // ───────────────────────── 年度排行的三大評分（伺服器慢慢建立的總表） ─────────────────────────
 export const YEAR_RATINGS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/ratings-years.json";
 /** 一部片的紀錄：i = IMDb 分數、v = 評分人數、t = 番茄指數、c = 1 新鮮認證、p = 爆米花指數、id = IMDb 編號、u = 爛番茄網址的片名代稱 */
-export interface YearRating { a?: number /* 伺服器哪一天查的（1970 起算的天數） */; m?: number /* TMDB 評分（滿分 10） */; mn?: number /* TMDB 幾人評 */; tm?: number /* TMDB 的電影編號 */; ta?: number /* 影評平均（滿分 10） */; tn?: number /* 幾則影評 */; pa?: number /* 觀眾平均（滿分 5） */; pn?: string /* 幾人評（例：5,000+） */; id?: string; i?: number; v?: number; t?: number; c?: number; p?: number; h?: number /* 1 = 爆米花認證熱門 */; u?: string; y?: number /* 這部片原本是哪一年的（TMDB 的首映年） */; g?: number[] /* TMDB 類別代號 */ }
+export interface YearRating { no?: number /* 1 = 查證過 TMDB 上沒有這一部，不用片名猜 */; a?: number /* 伺服器哪一天查的（1970 起算的天數） */; m?: number /* TMDB 評分（滿分 10） */; mn?: number /* TMDB 幾人評 */; tm?: number /* TMDB 的電影編號 */; ta?: number /* 影評平均（滿分 10） */; tn?: number /* 幾則影評 */; pa?: number /* 觀眾平均（滿分 5） */; pn?: string /* 幾人評（例：5,000+） */; id?: string; i?: number; v?: number; t?: number; c?: number; p?: number; h?: number /* 1 = 爆米花認證熱門 */; u?: string; y?: number /* 這部片原本是哪一年的（TMDB 的首映年） */; g?: number[] /* TMDB 類別代號 */ }
 export interface YearRatings { total: number; missed: number; ratings: Record<string, YearRating>; miss?: Record<string, 1> /* 伺服器查過、TMDB 上對不到是哪一部的片（片名|年） */ }
 /** TMDB 的電影類別代號 → 中文（固定的 19 種，不會變）。查到的只存代號，顯示時才換成中文 */
 export const GENRE_NONE = "無類別"; // 類別篩選裡的特別選項：還查不到類別的片
@@ -6660,7 +6655,7 @@ export function viewingsOf(e?: DiaryEntry | null): Viewing[] {
   if (e.vs && e.vs.length) return e.vs;
   return e.seen || e.loc || (e.w || []).length || (e.how || []).length ? [{ seen: e.seen || "?", loc: e.loc, w: (e.w || []).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph })) }] : [];
 }
-export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; vn?: number /* 看過幾次（兩次以上才有） */; pn?: number /* 這部片發了幾則貼文 */; gn?: number /* 這部片記了幾件特典 */; vs?: Viewing[]; priv?: number; ed?: number /* 那則貼文改過內容 */; how?: string[]; g?: number; f1?: number /* 首位片友 */; by?: { name: string; color: string; emoji?: string; ph?: string; bg?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; ph?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */; ph?: string[] /* 貼文附的照片（最新一則有照片的） */; why?: string /* 為你推薦：沒追蹤的人的貼文，為什麼出現 */; old?: number /* 為你推薦：上次打開之前就有的 */ }
+export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; vn?: number /* 看過幾次（兩次以上才有） */; pn?: number /* 這部片發了幾則貼文 */; gn?: number /* 這部片記了幾件特典 */; vs?: Viewing[]; priv?: number; ed?: number /* 那則貼文改過內容 */; how?: string[]; g?: number; f1?: number /* 「本片第一則」 */; by?: { name: string; color: string; emoji?: string; ph?: string; bg?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; ph?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */; ph?: string[] /* 貼文附的照片（最新一則有照片的） */; why?: string /* 為你推薦：沒追蹤的人的貼文，為什麼出現 */; old?: number /* 為你推薦：上次打開之前就有的 */ }
 /** 一則貼文最多幾張照片 */
 export const POST_IMGS = 4;
 /** 發文時可以選的串流平台（也可以自己填） */
@@ -7011,13 +7006,14 @@ export function isoWeek(date: string): { y: number; w: number } {
 }
 let bonusMem: { at: number; list: BonusPost[] } | null = null;
 let bonusBusy: Promise<BonusPost[]> | null = null;
+let bonusMiss = 0; // 上次讀不到（或等超過 1.5 秒）的時間
 const bonusFetch = (): Promise<BonusPost[]> => bonusBusy || (bonusBusy = socialCall("bonus").then((r) => {
   if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("暫時讀不到");
   bonusMem = { at: Date.now(), list: r.data.list as BonusPost[] };
   cacheSet("bonus.json", JSON.stringify(bonusMem));
   return bonusMem.list;
 }).finally(() => { bonusBusy = null; }));
-/** 全部的海報特典連結。有存過就先用存的（超過 20 分鐘在背景更新，下次進來就是新的），不拖慢畫面；第一次才等，最多等 1.5 秒 */
+/** 全部的海報特典連結。有存過就先用存的（超過 20 分鐘在背景更新，下次進來就是新的），不拖慢畫面；第一次才等，最多等 1.5 秒；讀不到就記住、一分鐘後在背景再試，不可以每次重畫都再等一次（電影頁會閃） */
 export async function bonusPosts(force = false): Promise<BonusPost[]> {
   if (force) return bonusFetch();
   if (!bonusMem) { try { const c = JSON.parse(cacheGet("bonus.json") || "null"); if (c && Array.isArray(c.list)) bonusMem = c; } catch (_) {} }
@@ -7025,7 +7021,13 @@ export async function bonusPosts(force = false): Promise<BonusPost[]> {
     if (Date.now() - bonusMem.at > 20 * 60e3) bonusFetch().catch(() => {});
     return bonusMem.list;
   }
-  return Promise.race([bonusFetch().catch(() => [] as BonusPost[]), delay(1500).then(() => [] as BonusPost[])]);
+  if (bonusMiss) {
+    if (Date.now() - bonusMiss > 60e3) { bonusMiss = Date.now(); bonusFetch().catch(() => {}); }
+    return [];
+  }
+  const got = await Promise.race([bonusFetch().catch(() => null), delay(1500).then(() => null)]);
+  if (!got) bonusMiss = Date.now();
+  return got || [];
 }
 /** 這一天所在那一週的特典文章，新的版本在前 */
 export async function bonusFor(date: string): Promise<{ w: number; posts: BonusPost[] }> {
@@ -7726,11 +7728,33 @@ export function personPage(id: number, hint?: { name?: string; orig?: string; im
     const have: Record<string, number[]> = {};
     for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
     const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
-    return { id, name: (row && row[1]) || (srv && srv.name) || (hint && hint.name) || "", orig: (row && row[2]) || (hint && hint.orig) || "", img: personImg((srv && srv.p) || (row && row[3]) || (hint && hint.img) || ""), imgPath: (srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", tw: twOnce, more: rest, bio: (srv && srv.b) || "", bioLang: (srv && srv.bl) || "", born: (srv && srv.bd) || "", died: (srv && srv.dd) || "", place: (srv && srv.pl) || "", partial: !srv };
+    const imgPath = (srv && srv.p) || (hint && hint.img) || (row && row[3]) || ""; // TMDB 這次讀不到：用點進來那一張，外面、裡面才是同一張
+    return { id, name: (row && row[1]) || (srv && srv.name) || (hint && hint.name) || "", orig: (row && row[2]) || (hint && hint.orig) || "", img: personImg(imgPath), imgPath, tw: twOnce, more: rest, bio: (srv && srv.b) || "", bioLang: (srv && srv.bl) || "", born: (srv && srv.bd) || "", died: (srv && srv.dd) || "", place: (srv && srv.pl) || "", partial: !srv };
   })();
   personMem[id] = { at: Date.now(), job };
   job.then((v) => { if (!v || v.partial) delete personMem[id]; }, () => { delete personMem[id]; });
   return job;
+}
+/** 收藏影人的照片現在是哪一張（TMDB 會換照片；收藏時記下的會變舊，跟影人頁對不起來）。這台 7 天內問過的不再問，一次最多 12 位；
+ *  伺服器跟影人頁讀同一份（存 7 天），所以兩邊一定同一張。讀不到就停，下次再問 */
+export async function favFaces(ids: number[]): Promise<Record<number, string>> {
+  const F = "fav-face-at.json", out: Record<number, string> = {};
+  let at: Record<string, number> = {};
+  try { at = JSON.parse(cacheGet(F) || "{}") || {}; } catch (_) {}
+  const due = ids.filter((id) => !(Date.now() - (Number(at[id]) || 0) < 7 * 864e5)).slice(0, 12);
+  if (!due.length) return out;
+  for (let i = 0, ok = true; ok && i < due.length; i += 3) {
+    await Promise.all(due.slice(i, i + 3).map(async (id) => {
+      const r = await socialCall("person", { id }).catch(() => null);
+      if (!r || r.status !== 200 || !r.data) { ok = false; return; }
+      at[id] = Date.now();
+      const p = r.data.person && String(r.data.person.p || "");
+      if (p) out[id] = p;
+    }));
+  }
+  for (const k of Object.keys(at)) if (Date.now() - at[k] > 30 * 864e5) delete at[k];
+  cacheSet(F, JSON.stringify(at));
+  return out;
 }
 export interface PersonNow { now: string[]; next: string[] /* 只排幾天、今天沒有的：「夜王（2/7）」 */; soon: string[] }
 /** 收藏的影人現在有哪些片在上映、即將上映（只看片刻的人名索引：資料流程照同一個認定查到的演職員）。索引讀不到就是空的 */
@@ -8060,7 +8084,7 @@ export async function communityTags(title: string, tags: string[]): Promise<Comm
 
 // ── 貼文：評完分可以寫一句話（最多 60 字）。防雷：輸入框提醒不提劇情、作者可以自己標「可能有雷」（預設摺疊）、
 //    送出前偵測常見的劇透字眼提醒一次、其他人可以檢舉（2 人檢舉劇透自動摺疊，3 人檢舉自動隱藏）。
-export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; ed?: number /* 改過內容 */; mine?: number; hidden?: number; bk?: number /* 我封鎖的片友寫的：貼文不列，留言收成一行 */; f1?: number /* 首位片友：這部片的第一則貼文 */; oa?: number /* 留言：發文的人自己寫的 */; ou?: number /* 留言：發文的人推了 */; r1?: number /* 這則貼文的第一則留言 */; by?: { name: string; color: string; emoji?: string; ph?: string; f?: number; bg?: string /* 暱稱旁邊的徽章 */ }; im?: string[] /* 發文時附的照片 */; en?: { seen: string; how?: string[]; loc?: string; w?: { name: string; color: string; emoji?: string; ph?: string; me?: number; go?: number }[]; wn?: number } /* 這個人這部片的觀影紀錄（掛在他最新的一則上） */ }
+export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; ed?: number /* 改過內容 */; mine?: number; hidden?: number; bk?: number /* 我封鎖的片友寫的：貼文不列，留言收成一行 */; f1?: number /* 「本片第一則」：這部片的第一則貼文 */; oa?: number /* 留言：發文的人自己寫的 */; ou?: number /* 留言：發文的人推了 */; r1?: number /* 這則貼文的第一則留言 */; by?: { name: string; color: string; emoji?: string; ph?: string; f?: number; bg?: string /* 暱稱旁邊的徽章 */ }; im?: string[] /* 發文時附的照片 */; en?: { seen: string; how?: string[]; loc?: string; w?: { name: string; color: string; emoji?: string; ph?: string; me?: number; go?: number }[]; wn?: number } /* 這個人這部片的觀影紀錄（掛在他最新的一則上） */ }
 /** 貼文最多幾個字：有登入帳號的人可以寫長一點 */
 export const noteMax = (): number => (signedIn() ? 280 : NOTE_MAX);
 /** 貼文、留言最多幾行（伺服器同一個數字；再多的會併進最後一行） */

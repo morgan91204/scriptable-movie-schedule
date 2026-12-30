@@ -3,8 +3,9 @@ import { Pairs } from "./pair.js";
 import { DEPLOYED } from "./version.js";
 import { flowState } from "./flows.js";
 import { DATA_FLOWS, flowLate } from "../src/flows.ts";
+import { stripEventWords } from "../src/event-name.ts";
 import { monthPushLine } from "./month.js";
-import { social, noteOf, filmFresh, filmLate, tmdbSweep, holdFlush, growth, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
+import { social, noteOf, filmFresh, filmLate, tmdbSweep, holdFlush, growth, usageMore, adminCards, filmNames, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
 //   open  開放場次了：片單上出現這部片（之前沒有）
@@ -244,6 +245,32 @@ function cfUsage(c) {
     .filter((x) => typeof x[3] === "number").map(([k, label, unit, n]) => ({ k, label, unit, n, pct: (n / CF_LIMITS[k]) * 100 }));
 }
 /** 開通知的裝置是哪一種：從推送服務的網址看（iPhone App 直接走 Apple 的推播，網頁版走 web.push） */
+/** 收藏、待看的排行：同一個片名底下大家收的是不是同一部片。只認正式的電影編號（tt…／tm…），暫時的 k:片名｜年 不算 */
+const favFilm = (o, x) => { const f = String((x && x.fid) || ""), y = Number(x && x.y) || 0; if (/^(tt\d{6,10}|tm\d{1,9})$/.test(f)) (o.ids || (o.ids = {}))[f] = y || (o.ids && o.ids[f]) || 0; };
+/** 都是同一部才附編號（點得開）；混了不同的標 mix，畫面寫「同名的片合在一起算」 */
+const favOne = (o) => { const ids = Object.keys(o.ids || {}), ys = new Set(ids.map((i) => o.ids[i])); if (!ids.length) return {}; if (ids.length > 1 && (ys.size > 1 || ys.has(0))) return { mix: 1 }; const fid = ids.find((i) => i.startsWith("tt")) || ids[0]; return { fid, ...(o.ids[fid] ? { y: o.ids[fid] } : {}) }; };
+/** 排行上同一部片只列一筆，規則跟 App 的 favSame 一樣：電影編號相同，或片名只差「特別場」這類場次種類（兩邊編號不同的不併）。
+ *  影展片、黑白版、連映各算各的。by＝片名鍵 → { label, who（哪幾個帳號，同一個人兩種片名都收只算一人）, ids, alone } */
+export function favMerge(by) {
+  const out = new Map(), byId = new Map(), idsOf = (o) => Object.keys(o.ids || {});
+  // 片名鍵已經去掉標點，直接去掉場次種類的字；「元旦場」這種要有空格隔開才認得的，改從片名去
+  const plainOf = (k, o) => { if (o.alone) return k; const p = stripEventWords(k); if (p !== k) return p; const t = stripEventWords(o.label); return t === o.label ? k : t.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase() || k; };
+  const rows = [...by.entries()].map(([k, o]) => ({ k, o, plain: plainOf(k, o) })).sort((a, b) => Number(a.plain !== a.k) - Number(b.plain !== b.k) || b.o.who.size - a.o.who.size); // 不帶場次種類的、人多的當代表
+  for (const { k, o, plain } of rows) {
+    const ids = idsOf(o), one = !o.alone && ids.length === 1 ? ids[0] : "";
+    let to = one && byId.has(one) ? byId.get(one) : "";
+    if (!to && plain !== k && out.has(plain)) { const had = idsOf(out.get(plain)); if (!out.get(plain).alone && (!ids.length || !had.length || ids.some((i) => had.includes(i)))) to = plain; }
+    if (!to) {
+      to = plain !== k && !out.has(plain) ? plain : k;
+      out.set(to, { label: to === k ? o.label : stripEventWords(o.label), who: new Set(), alone: o.alone, ...(o.fest ? { fest: o.fest } : {}) });
+    }
+    const g = out.get(to);
+    for (const w of o.who) g.who.add(w);
+    for (const i of ids) (g.ids || (g.ids = {}))[i] = o.ids[i] || (g.ids && g.ids[i]) || 0;
+    if (one && !byId.has(one) && idsOf(g).length === 1) byId.set(one, to);
+  }
+  return out;
+}
 const pushPlat = (ep) => { if (isFcm(ep)) return "android"; try { const h = new URL(ep).hostname; return h === "api.push.apple.com" ? "ios" : /apple\.com$/.test(h) ? "apple" : /googleapis\.com$/.test(h) ? "google" : /mozilla\.com$/.test(h) ? "firefox" : /windows\.com$/.test(h) ? "windows" : "other"; } catch (_) { return "other"; } };
 /** Mac Mini 連續幾輪讀不到要通知哪幾件（只算、不發；測試 test/mac-alert.mjs）。idx＝每個來源最後讀到的時間，sent＝已經通知過、還沒恢復的 { 代號: 通知時間 }。
  *  約 65 分鐘一輪：整台沒回報、用 Safari 讀的全部停了＝超過 4 小時（漏了三輪）；單獨一間＝超過 12 小時（偶爾幾輪讀不到很常見，不吵）。
@@ -1065,7 +1092,13 @@ export class PushHub {
     if (path === "/sync/link" || path === "/sync/unlink") return sess.byKey || sess.qr ? json({ error: "forbidden" }, 403) : path === "/sync/link" ? this.link(sess.uid, b) : this.unlink(sess.uid);
     if (path === "/sync/admins" || path === "/sync/fb" || path === "/sync/users" || path === "/sync/usage") {
       if (!admin) return json({ error: "forbidden" }, 403);
-      if (path === "/sync/usage") return json(b.body && b.body.detail ? { ok: true, detail: await this.usageDetail() } : { ok: true, ...(await this.usageRead()) });
+      if (path === "/sync/usage") {
+        const q = b.body || {};
+        if (q.detail) return json({ ok: true, detail: await this.usageDetail() });
+        if (q.more) { const more = usageMore(this.state.storage.sql, String(q.more)); return more ? json({ ok: true, more }) : json({ error: "bad kind" }, 400); } // 某一個數字的明細（點了才算）
+        if (q.days) return json({ ok: true, ...this.usageDays() }); // 只要每日次數（「手機 App」頁）：不算總數，少讀很多列
+        return json({ ok: true, ...(await this.usageRead()) });
+      }
       if (path === "/sync/users" && b.body && b.body.op === "app-live") return this.appLive(String(b.body.go || ""));
       if (path === "/sync/users" && b.body && b.body.op === "broadcast") return this.broadcast(b.body, sess);
       if (path === "/sync/users" && b.body && b.body.op === "backup") {
@@ -1284,6 +1317,7 @@ export class PushHub {
           for (const n of result.recent || []) tag(n);
           for (const k of Object.keys(result.flagged || {})) for (const n of result.flagged[k]) tag(n);
         }
+        if (result && result.more) filmNames(this.state.storage.sql, [].concat(result.more.votes || [], result.more.notes || [])); // 用量的明細：片名鍵換成看得懂的片名
         // 管理員改了「這部片是哪一部」（IMDb 認定）或指定了連映內容：馬上請資料流程重跑一次，評分、海報幾分鐘內就換過來，不用等下一個整點
         const bd = b.body || {};
         if (result && !result.error && (((bd.op === "genre-apply" || bd.op === "ident-set") && bd.im) || (bd.op === "combo-set" && Array.isArray(bd.cb))) && this.env.GH_DISPATCH_TOKEN) {
@@ -1389,24 +1423,28 @@ export class PushHub {
     await scan("t:", (_k, v) => { sessions++; if (v && v.uid) ids.add(v.uid); });   // 目前登入中的（一個帳號可以登入好幾台）
     // 收藏的統計：只算有登入、同步過設定的帳號（沒登入的收藏只存在手機裡，伺服器沒有）。
     // 每一種：幾個帳號有收藏、總共幾筆、最多人收藏的前 30 個（只有名稱和人數，不帶是誰）
-    const fav = { synced: 0, watch: { users: 0, total: 0, by: new Map() }, cinemas: { users: 0, total: 0, by: new Map() }, movies: { users: 0, total: 0, by: new Map() }, people: { users: 0, total: 0, by: new Map() }, issuers: { users: 0, total: 0, by: new Map() } };
+    const fav = { synced: 0, watch: { users: 0, film: 1, by: new Map() }, cinemas: { users: 0, by: new Map() }, movies: { users: 0, film: 1, by: new Map() }, people: { users: 0, by: new Map() }, issuers: { users: 0, by: new Map() } };
+    let who = 0; // 第幾個帳號（只用來不重複算人，不輸出）
     const tally = (g, list, keyOf, labelOf) => {
       const seen = new Set();
-      for (const x of Array.isArray(list) ? list.slice(0, 500) : []) { const k = String(keyOf(x) || "").slice(0, 120); if (!k || seen.has(k)) continue; seen.add(k); const o = g.by.get(k) || { label: String(labelOf(x) || k).slice(0, 80), n: 0 }; o.n++; g.by.set(k, o); }
-      if (seen.size) { g.users++; g.total += seen.size; }
+      for (const x of Array.isArray(list) ? list.slice(0, 500) : []) { const k = String(keyOf(x) || "").slice(0, 120); if (!k || seen.has(k)) continue; seen.add(k); const o = g.by.get(k) || { label: String(labelOf(x) || k).slice(0, 80), who: new Set() }; o.who.add(who); if (g.film) { favFilm(o, x); if (x && x.fest && typeof x.fest === "object") o.fest = { id: String(x.fest.id || "").slice(0, 40), film: String(x.fest.film || "").slice(0, 60), name: String(x.fest.name || "").slice(0, 60) }; if (o.fest || /黑白版|連映|馬拉松場|《[^》]+》.*《[^》]+》/.test(o.label)) o.alone = true; } g.by.set(k, o); }
+      if (seen.size) g.users++;
     };
     await scan("u:", (k, v) => {
       ids.add(k.slice(2));                                                           // 有同步過設定的帳號
       const d = v && v.data; if (!d || typeof d !== "object") return;
-      fav.synced++;
+      fav.synced++; who++;
       tally(fav.cinemas, d.favorites, (x) => (typeof x === "string" ? x : ""), (x) => x);
       tally(fav.movies, d.favMovies, (x) => x && x.key, (x) => x && x.title);
       tally(fav.people, d.favPeople, (x) => x && x.id, (x) => x && x.name);
       tally(fav.watch, d.watch, (x) => x && x.key, (x) => x && x.title);
       tally(fav.issuers, d.favIssuers, (x) => (typeof x === "string" ? x : ""), (x) => x);
     });
-    const favOut = { synced: fav.synced, watch: { users: fav.watch.users, total: fav.watch.total } };
-    for (const g of ["cinemas", "movies", "people", "issuers"]) favOut[g] = { users: fav[g].users, total: fav[g].total, top: [...fav[g].by.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 30).map(([id, o]) => ({ id, label: o.label, n: o.n })) };
+    const favOut = { synced: fav.synced };
+    for (const g of ["watch", "cinemas", "movies", "people", "issuers"]) {
+      const all = [...(fav[g].film ? favMerge(fav[g].by) : fav[g].by).entries()];
+      favOut[g] = { users: fav[g].users, total: all.reduce((n, [, o]) => n + o.who.size, 0), top: all.sort((a, b) => b[1].who.size - a[1].who.size).slice(0, 30).map(([id, o]) => ({ id, label: o.label, n: o.who.size, ...(fav[g].film ? favOne(o) : {}), ...(o.fest ? { fest: o.fest } : {}) })) };
+    }
     for (const r of sql.exec("SELECT uid FROM users UNION SELECT DISTINCT uid FROM entries").toArray()) ids.add(r.uid);
     const subsBy = { ios: 0, android: 0, apple: 0, google: 0, other: 0 }; // 開通知的裝置各幾台
     await scan("s:", (_k, v) => { subs++; if (v && v.u) linked++; const p = pushPlat(v && v.endpoint); subsBy[p in subsBy ? p : "other"]++; });
@@ -1422,17 +1460,18 @@ export class PushHub {
     const sql = this.state.storage.sql, st = this.state.storage;
     const scan = async (prefix, pick) => { let after; for (;;) { const page = await st.list({ prefix, limit: 1000, ...(after ? { startAfter: after } : {}) }); if (!page.size) break; for (const [k, v] of page) { after = k; pick(k, v); } if (page.size < 1000) break; } };
     const acc = {};
-    const get = (uid) => acc[uid] || (acc[uid] = { id: String(uid).slice(0, 6), name: "", pub: false, hidden: false, devices: 0, last: 0, synced: false, entries: 0, notes: 0, subs: 0, way: "google" });
+    const get = (uid) => acc[uid] || (acc[uid] = { id: String(uid).slice(0, 6), name: "", pub: false, hidden: false, devices: 0, last: 0, synced: false, entries: 0, notes: 0, subs: 0, way: "google", at: 0 /* 最近一次同步 */, ds: [] /* 每台登入：時間、是不是 QR Code */, dv: [] /* 開了通知的每一台 */ });
     const sessions = [], subs = [];
-    await scan("t:", (_k, v) => { if (!v || !v.uid) return; const a = get(v.uid); a.devices++; a.last = Math.max(a.last, Number(v.at) || 0); sessions.push({ uid: v.uid, at: Number(v.at) || 0 }); });
-    await scan("u:", (k) => { get(k.slice(2)).synced = true; });
-    for (const r of sql.exec("SELECT uid, name, pub, hidden FROM users").toArray()) Object.assign(get(r.uid), { name: r.name, pub: !!r.pub, hidden: !!r.hidden });
+    await scan("t:", (_k, v) => { if (!v || !v.uid) return; const a = get(v.uid); a.devices++; a.last = Math.max(a.last, Number(v.at) || 0); sessions.push({ uid: v.uid, at: Number(v.at) || 0 }); a.ds.push({ at: Number(v.at) || 0, ...(v.qr ? { qr: 1 } : {}) }); });
+    await scan("u:", (k, v) => { const a = get(k.slice(2)); a.synced = true; a.at = Number(v && v.at) || 0; });
+    for (const r of adminCards(sql)) Object.assign(get(r.uid), r.card);
     for (const r of sql.exec("SELECT uid, COUNT(*) AS c, SUM(x != '') AS n FROM entries GROUP BY uid").toArray()) Object.assign(get(r.uid), { entries: r.c, notes: r.n || 0 });
     await scan("lm:", (k, v) => { const a = v && acc[k.slice(3)]; if (a) a.way = v.alt ? "both" : v.main === "apple" ? "apple" : "google"; }); // 用哪一種登入（沒有記的是 Google，跟 usageTotals 同一套）
     const plat = pushPlat;
     // 訂閱上記的是帳號識別碼的前 40 碼：對回完整的那一個
-    const full = (u) => Object.keys(acc).find((k) => k.slice(0, 40) === u) || u;
-    await scan("s:", (_k, v) => { if (!v) return; if (v.u) { v = { ...v, u: full(v.u) }; get(v.u).subs++; } subs.push({ uid: v.u || "", plat: plat(v.endpoint), favs: (v.favs || []).length, kinds: KINDS.filter((k) => v.prefs && v.prefs[k]), at: Number(v.at) || 0 }); });
+    const by40 = new Map(Object.keys(acc).map((k) => [k.slice(0, 40), k])), full = (u) => by40.get(u) || u;
+    await scan("s:", (_k, v) => { if (!v) return; const x = { plat: plat(v.endpoint), favs: (v.favs || []).length, kinds: KINDS.filter((k) => v.prefs && v.prefs[k]), at: Number(v.at) || 0 }; if (v.u) { v = { ...v, u: full(v.u) }; const a = get(v.u); a.subs++; a.dv.push(x); } subs.push({ uid: v.u || "", ...x }); });
+    for (const a of Object.values(acc)) { a.ds.sort((x, y) => y.at - x.at); a.dv.sort((x, y) => y.at - x.at); }
     const who = (uid) => (uid ? { id: acc[uid] ? acc[uid].id : String(uid).slice(0, 6), name: acc[uid] ? acc[uid].name : "" } : null);
     return {
       accounts: Object.values(acc).sort((a, b) => b.last - a.last || (a.name < b.name ? -1 : 1)),
@@ -1452,7 +1491,7 @@ export class PushHub {
     for (const r of this.state.storage.sql.exec("SELECT day, k, n FROM app_new").toArray()) { all[r.k] = (all[r.k] || 0) + r.n; if (r.day >= from) (days[r.day] || (days[r.day] = {}))[r.k] = r.n; }
     const t = await this.state.storage.get("testers"), today = twDay();
     const before = t ? Object.keys(t.days).filter((d) => d < today).sort().pop() : "";
-    return { today, days, all, group: t ? { at: t.at, n: t.n, by: t.by, ...(before ? { was: t.days[before], wasDay: before } : {}) } : null };
+    return { today, days, all, group: t ? { at: t.at, n: t.n, by: t.by, days: Object.fromEntries(Object.entries(t.days).filter(([d]) => d >= from)), ...(before ? { was: t.days[before], wasDay: before } : {}) } : null };
   }
   async testersPut(b) {
     const n = Number(b && b.n);
@@ -1464,7 +1503,8 @@ export class PushHub {
     await this.state.storage.put("testers", { at: Date.now(), n, by, days });
     return json({ ok: true });
   }
-  async usageRead() {
+  /** 最近 14 天每天的次數（只讀 usage 這張小表和今天的代號） */
+  usageDays() {
     const sql = this.state.storage.sql, today = new Date().toISOString().slice(0, 10);
     const days = {};
     for (const r of sql.exec("SELECT day, cat, n FROM usage WHERE day >= ? ORDER BY day DESC", new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10)).toArray()) {
@@ -1475,7 +1515,11 @@ export class PushHub {
     if (days[today] || live.c || live.a) { const d = days[today] || (days[today] = { day: today, devices: 0, accounts: 0, n: {} }); d.devices = live.c; d.accounts = live.a; }
     const evNow = this.useEventCounts("day = ?", today)[today];
     if (evNow && days[today]) Object.assign(days[today].n, evNow);
-    return { today, days: Object.values(days).sort((a, b) => (a.day < b.day ? 1 : -1)), totals: await this.usageTotals(), app: await this.appTest(), grow: growth(sql), all: this.useAll(), cf: await cfStats(this.env), cfLimit: CF_LIMITS, cfAlert: [CF_WARN, CF_URGENT] };
+    return { today, days: Object.values(days).sort((a, b) => (a.day < b.day ? 1 : -1)) };
+  }
+  async usageRead() {
+    const sql = this.state.storage.sql;
+    return { ...this.usageDays(), totals: await this.usageTotals(), app: await this.appTest(), grow: growth(sql), all: this.useAll(), cf: await cfStats(this.env), cfLimit: CF_LIMITS, cfAlert: [CF_WARN, CF_URGENT] };
   }
   /** 有人回覆、追蹤某個帳號：對那個帳號登入的每一台裝置推一則（那台有開這種通知才推）。
    *  在對方的勿擾時段就先記著（pq:…），等每小時的排程在勿擾時段過後一起送 */
@@ -1593,7 +1637,7 @@ export class PushHub {
       } catch (_) { return false; }
     }
     await this.state.storage.put("live:auto", { ...a, told: true });
-    if (bad) await this.adminPush({ title: "手機 App 今天沒有自動換新版", body: "清晨的自動放出沒有成功，App 還在用原本的版本。可以到管理員專區「手機 App 換新版」再放一次", tag: "admin:live", url: "/?tab=admin" });
+    if (bad) await this.adminPush({ title: "手機 App 今天沒有自動換新版", body: "清晨的自動放出沒有成功，App 還在用原本的版本。可以到管理員專區「手機 App」再放一次", tag: "admin:live", url: "/?tab=admin" });
     return bad;
   }
   /** 管理員認定了歷年電影：RATINGS_WAIT 後啟動「歷年評分」一次，這段時間內再認定的一起查（不往後延，也不會多跑） */

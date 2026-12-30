@@ -17,6 +17,7 @@
   - 人名索引（`people.json`＋`people-more.json`）由 `tools/people.mjs` 每次整份重組（在 `ratings.yml` 最後一步），不另外向 TMDB 抓一整批；只在搜尋時下載、只放記憶體。
   - 某個人的完整作品和 TMDB 人物搜尋由網頁伺服器用到才查、查了才存（`web/social.js` 的 `person`、`person-find`，有每日上限）。影人頁的片先用 TMDB 電影編號接回台灣資料（`personPage`），接得上的沿用片刻的片名、海報，同一部片的首映、重映版只列一筆。作品只有一份清單，接得上的標「上映中／即將上映／已下檔」，接不上的不標。影人簡介（生日、出生地、生平）跟作品同一次查詢拿到：繁中優先，沒有就顯示 TMDB 上有的語言，並給「翻譯成繁體中文」（只帶簡介文字，一律用 `toZh`；使用者定的，2026-12-25：iPhone App 跳 Apple 的翻譯面板、Android App 跳 Google 翻譯的小視窗，開不了的和網頁版開 Google 翻譯的網頁，`web/shim.ts` 的 `__translate`）。
   - 影人的圓形頭貼一律用 `personImg`（TMDB 照臉裁好的正方形 `_face`），載不出來由 `FACE_ERR` 退回整張照片；不要自己固定裁同一個位置（臉的高低每張不同）。檢查用 `tools/design-check.mjs` 的 `person`、`person2`、`favPeople`。影人頁的頭貼跟頁面一起出現（`warmFace`：點下去就先載、最多多等 0.3 秒，慢的先放灰底再淡入，載不到才顯示名字的第一個字；測試 `test/person-face.mjs`）。
+  - 收藏的影人外面（首頁、我的收藏）和影人頁要是同一張照片（使用者回報的，2026-12-30）：TMDB 會換照片，收藏時記下的會變舊。打開影人頁、和看得到收藏影人的地方在背景問（`favFaces`，每位 7 天一次）都會更新記下的那一張；測試 `test/fav-face.mjs`。
 
 ## TMDB 資料半年內重查
 

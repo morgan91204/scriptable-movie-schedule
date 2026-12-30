@@ -126,11 +126,11 @@ export function posterFilm(k, posters, ratings, identOf) {
   return io && !io.nt ? { tm: 0, id: io.id } : null;
 }
 /** 問 TMDB 用的 get：404 → null，其他錯誤丟例外；太快（429）等一下再試 */
-export const tmdbGet = (token) => async (path) => {
+export const tmdbGet = (token, onLimit = () => {}) => async (path) => {
   for (let i = 0; ; i++) {
     const r = await fetch("https://api.themoviedb.org/3" + path, { headers: { accept: "application/json", Authorization: "Bearer " + token }, signal: AbortSignal.timeout(25000) });
     if (r.status === 404) return null;
-    if (r.status === 429 && i < 3) { await new Promise((f) => setTimeout(f, 2000 * (i + 1))); continue; }
+    if (r.status === 429 && i < 3) { onLimit(); await new Promise((f) => setTimeout(f, 2000 * (i + 1))); continue; }
     if (!r.ok) throw new Error("TMDB " + r.status);
     return r.json();
   }

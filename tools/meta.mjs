@@ -7,7 +7,7 @@ import fs from "node:fs";
 import { execFile } from "node:child_process";
 import { buildSync } from "esbuild";
 import { loadKnown, atCodeOf, atCodeCandidates } from "./film-id.mjs";
-import { aliasFind, hintFilm, hintOf } from "./find-film.mjs";
+import { findFilm, hintFilm, hintOf } from "./find-film.mjs";
 import { cleanIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
 import { DOMParser } from "linkedom";
 
@@ -89,20 +89,16 @@ const tmdbGet = async (path) => {
   return r.json();
 };
 /** 用 TMDB 確認「這是哪一部片」：中文片名要完全相同才算（不拿搜尋結果第一筆），寧可沒有也不要配錯。
- *  同名的有好幾部時（《冠軍之路》：2023 美國片和 2025 台灣紀錄片），挑年份最接近已知上映年的那一部。
+ *  挑法在 tools/find-film.mjs 的 findFilm（歷年評分、歷年海報共用）：同名的有好幾部時看台灣上映日、國別、片長、年份，分不出來就留空。
  *  回傳 IMDb 編號、英文片名、年份（查評分用）、片長、海報；找不到回傳 null */
-async function tmdbIdentify(title, en, releaseYear, runtime = 0, slack = 3) {
+async function tmdbIdentify(title, en, releaseYear, runtime = 0, slack = 3, release = "") {
   title = core.origTitle(title); // 黑白版照原版找
-  const same = (s) => core.normTitle(String(s || "")).replace(/臺/g, "台").replace(/祕/g, "秘").replace(/爲/g, "為");
   const call = async (path) => {
     const r = await fetch("https://api.themoviedb.org/3" + path, { headers: { accept: "application/json", Authorization: "Bearer " + TMDB_TOKEN }, signal: AbortSignal.timeout(25000) });
     if (!r.ok) throw new Error("TMDB " + r.status);
     return r.json();
   };
-  const tries = core.searchTitles(title); // 片名的幾種寫法（去引號、連映只留第一部…）
-  const want = Array.from(new Set([same(title), ...tries.map(same)].filter(Boolean)));
   const yearOf = (x) => Number(String(x.release_date || "").slice(0, 4)) || 0;
-  const pool = []; // 每種寫法搜尋結果的前 5 筆（片名沒有一字不差時，拿來做寬鬆比對）
   const detail = async (hit) => {
   const d = await call(`/movie/${hit.id}?language=en-US&append_to_response=external_ids`);
   const rt = Number(d.runtime) || 0;
@@ -117,35 +113,9 @@ async function tmdbIdentify(title, en, releaseYear, runtime = 0, slack = 3) {
     g: (Array.isArray(d.genres) ? d.genres.map((x) => Number(x && x.id)) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6), // 類別代號
   };
   };
-  for (const q of Array.from(new Set([...tries, title].filter(Boolean)))) {
-    const found = await call(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`);
-    found.results = (found.results || []).filter((x) => !releaseYear || !yearOf(x) || yearOf(x) <= releaseYear + 1); // 比上映年晚一年以上才推出的片不可能是這一部
-    pool.push(...found.results.slice(0, 5));
-    const hits = found.results.filter((x) => want.indexOf(same(x.title)) >= 0 || want.indexOf(same(x.original_title)) >= 0);
-    if (!hits.length) continue;
-    // 同名多部時怎麼挑：
-    // 1) 有一部的年份跟已知上映年只差一年以內 → 是今年的新片，挑它（《冠軍之路》2025 台灣紀錄片，不是 2024 的印度片）
-    // 2) 但那一部在 TMDB 上完全沒人評分、而另一部同名的很有名（100 票以上）→ 多半是舊片重映被人另外建了一筆，挑有名的那部（《超人再起》2006）
-    // 3) 沒有年份接近的 → 是舊片重映，挑最多人評分的（《讓子彈飛》2010，不是 2019 的同名印度片）
-    const votes = (x) => Number(x.vote_count) || 0;
-    const byVotes = (list) => list.slice().sort((x, y) => votes(y) - votes(x))[0];
-    const near = releaseYear ? hits.filter((x) => yearOf(x) && Math.abs(yearOf(x) - releaseYear) <= 1) : [];
-    const famousOther = hits.some((x) => near.indexOf(x) < 0 && votes(x) >= 100);
-    const hit = near.length && (votes(byVotes(near)) >= 1 || !famousOther) ? byVotes(near) : byVotes(hits);
-    return detail(hit);
-  }
-  // 片名沒有一字不差的：改用寬鬆比對（全形半形、標點、TMDB 多標的集數、字序不同，見 core.looseSameFilm）。
-  // 一定要知道上映年、而且差一年以內；最有把握的那一筆才採用，兩筆一樣有把握就放棄（寧可對不到，不要對錯）
-  if (releaseYear) {
-    const seen = new Set();
-    const cands = pool.filter((x) => x && x.id && !seen.has(x.id) && seen.add(x.id) && yearOf(x) && Math.abs(yearOf(x) - releaseYear) <= 1)
-      .map((x) => ({ x, sc: Math.max(core.looseSameFilm(title, x.title), core.looseSameFilm(title, x.original_title)) }))
-      .filter((c) => c.sc > 0).sort((a, b) => b.sc - a.sc);
-    if (cands.length && !(cands[1] && cands[1].sc === cands[0].sc)) return detail(cands[0].x);
-  }
-  // 顯示的片名都對不上：比對別名、各國譯名（tools/find-film.mjs）
-  const al = await aliasFind(core, call, title, pool, { year: releaseYear, runtime, slack });
-  return al ? detail(al) : null;
+  const box = releaseYear ? (boxByKey[core.yearRatingKey(title, String(releaseYear))] || [])[0] : null; // 票房資料有這一筆的：國別、登記日一起拿來比
+  const hit = await findFilm(core, call, title, { release: release || (box && box.release) || "", year: releaseYear, country: (box && box.country) || "", runtime, slack });
+  return hit ? detail(hit) : null;
 }
 
 // 這部片是不是已經認定過是哪一部（管理員認定、其他階段的資料流程認定）：見 tools/film-id.mjs。
@@ -205,7 +175,7 @@ async function atRel(e, title, key = "", slot = "atRel") {
 // TMDB 沒有台灣日期不代表沒上映過，所以查不到就不寫「重映」，只寫是哪一年的片。7 天再問一次，一輪最多 20 部
 const dayAgo = (n) => new Date(now + 8 * 3600e3 - n * DAY).toISOString().slice(0, 10);
 const boxByKey = {}; // 「片名鍵|年」→ 票房的各筆
-try { for (const l of Object.values(JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8")).years)) for (const x of l) if (x.release) (boxByKey[core.yearRatingKey(x.name, x.release)] ||= []).push(x); } catch (_) { console.log("票房資料讀不到，重映只看 TMDB"); }
+try { const b = JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8")); for (const l of Object.values(b.years)) for (const x of l) if (x.release) (boxByKey[core.yearRatingKey(x.name, x.release)] ||= []).push({ ...x, country: (b.countries || [])[x.c] || "" }); } catch (_) { console.log("票房資料讀不到，重映只看 TMDB"); }
 /** TMDB 的台灣日期 → { r 以前上映過, d 這一次的上映日 } */
 export function twRuns(dates, boxDays, today) {
   const ago = (n) => new Date(Date.parse(today) - n * DAY).toISOString().slice(0, 10), far = ago(300);
@@ -278,7 +248,7 @@ async function refreshCombo(m, e) {
       if (names.length >= 2 && names.length <= 12 && new Set(names).size === names.length) {
         const got = [];
         for (const name of names) {
-          const who = await tmdbIdentify(name, "", 0); // 不知道年份：只接受片名一字不差的（同名多部挑最多人評分的）
+          const who = await tmdbIdentify(name, "", 0); // 不知道年份：只接受片名一字不差的，同名的有好幾部就不拆、等管理員指定
           if (!who || !who.id || got.some((x) => x.id === who.id)) { got.length = 0; break; }
           got.push({ id: who.id, name: who.name, year: who.year, t: name, ...(/image\.tmdb\.org\/t\/p\/w500(\/[\w.-]+)$/.test(who.poster) ? { p: RegExp.$1 } : {}), ...(who.tm ? { tm: who.tm } : {}), ...(who.runtime ? { rt: who.runtime } : {}) });
         }
@@ -292,6 +262,38 @@ async function refreshCombo(m, e) {
   } catch (_) { stat.fail++; return; }
   e.cbq = sig; e.cba = now;
   if (parts) { e.cb = parts; stat.combos = (stat.combos || 0) + 1; } else { delete e.cb; comboTodo.push(m.title); }
+}
+/** 人工查證過的（tools/film-hint.json）。名單上帶台灣上映年（ry）的是歷年電影，也包括還在演的：上映年用這部片的上映日；
+ *  場次通沒寫上映日的，用票房資料裡這個片名最近一次（400 天內）的登記日 */
+function hintFor(title, runtime, year) {
+  if (!year) for (const l of Object.values(boxByKey)) for (const x of l) if (x.release >= dayAgo(400) && core.normTitle(x.name) === core.normTitle(title)) year = Math.max(year, Number(x.release.slice(0, 4)));
+  return hintOf(core, title, runtime, year);
+}
+/** 歷年名單上沒有 IMDb 編號的（或 no）：評分留空，不用片名猜。沒帶上映年的照舊 */
+const loneHint = (h) => !!h && !h.id && !!(h.no || (h.tm && h.ry));
+/** 照人工查證的那一部。跟原本認定的不同就整組換掉：編號、類別、海報、評分、片長、演職員都不留上一部的。
+ *  沒有 IMDb 編號的（TMDB 沒連到 IMDb，或 no：TMDB 上沒有這一部）不記編號，下面也不再用片名去猜（imk = "hint"） */
+async function useHint(e, hint) {
+  const hk = hint.no ? "no" : hint.tm ? "m" + hint.tm : "tv" + hint.tv;
+  const other = hint.id ? !(e.im && e.im.id === hint.id) : loneHint(hint) && !!((e.im && e.im.id) || (e.r && e.r.imdb));
+  if (other) {
+    if (/image\.tmdb\.org|m\.media-amazon\.com/.test(e.p || "")) { delete e.p; delete e.xa; }
+    if (e.rf === "TMDB") { delete e.rt; delete e.rf; delete e.rta; }
+    for (const f of ["im", "g", "gq", "gk", "imp", "ha", "ra", "tma", "pe", "peq", "ab", "rr"]) delete e[f];
+    e.r = {};
+    if (hint.id) e.im = { id: hint.id, name: hint.t, year: hint.y };
+    e.ima = now;
+  }
+  if (hint.id || loneHint(hint)) e.imk = "hint";
+  if (hint.no) { delete e.imp; e.gq = 1; return; }
+  if (e.ha && now - e.ha <= 7 * DAY && e.hk === hk) return;
+  try {
+    const d = await hintFilm(tmdbGet, hint);
+    if (/^\/[\w.-]+$/.test(d.poster_path || "")) e.imp = "https://image.tmdb.org/t/p/w500" + d.poster_path; else delete e.imp;
+    const g = hint.tm ? (d.genres || []).map((x) => Number(x && x.id)).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6) : [];
+    if (g.length) { e.g = g; delete e.gq; }
+    e.ha = now; e.hk = hk; stat.byHint = (stat.byHint || 0) + 1;
+  } catch (_) { stat.fail++; }
 }
 async function refresh(m) {
   const k = core.normTitle(m.title);
@@ -367,19 +369,8 @@ async function refresh(m) {
     if (kn && kn.id && !(e.im && e.im.id === kn.id)) { delete e.g; delete e.gq; delete e.gk; delete e.imp; e.im = { id: kn.id, name: kn.name, year: kn.year }; e.imk = "mono"; e.ima = now; stat.byMono = (stat.byMono || 0) + 1; }
   }
   // 規則認不出來、人工查證過的（tools/film-hint.json）：海報一週問一次
-  const hint = io || !TMDB_TOKEN ? null : hintOf(core, m.title, m.runtime);
-  if (hint) {
-    if (hint.id && !(e.im && e.im.id === hint.id)) { delete e.g; delete e.gq; delete e.gk; delete e.imp; delete e.ha; e.im = { id: hint.id, name: hint.t, year: hint.y }; e.imk = "hint"; e.ima = now; delete e.ra; }
-    if (!e.ha || now - e.ha > 7 * DAY) {
-      try {
-        const d = await hintFilm(tmdbGet, hint);
-        if (/^\/[\w.-]+$/.test(d.poster_path || "")) e.imp = "https://image.tmdb.org/t/p/w500" + d.poster_path; else delete e.imp;
-        const g = hint.tm ? (d.genres || []).map((x) => Number(x && x.id)).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6) : [];
-        if (g.length) { e.g = g; delete e.gq; }
-        e.ha = now; stat.byHint = (stat.byHint || 0) + 1;
-      } catch (_) { stat.fail++; }
-    }
-  }
+  const hint = io || !TMDB_TOKEN ? null : hintFor(m.title, m.runtime, relY);
+  if (hint) await useHint(e, hint);
   // 還沒認定、但別的階段已經知道是哪一部（即將上映時用開眼代號驗證過、或歷年電影那邊認定過）：直接沿用，不用片名搜尋
   if (TMDB_TOKEN && !(e.im && e.im.id) && !e.imk) {
     const kn = known.identOf(m.title, relY, ["upcoming", "official", "years"]);
@@ -388,7 +379,7 @@ async function refresh(m) {
   // 還是沒認定、海報來自開眼：開眼的電影代號可能就是 IMDb 編號。拿可能的編號問 TMDB，片名幾乎一樣或年份對得上才採用（一部片只試一次）
   // 片名對不上、但這個編號已經是別的片名確認過的那一部、年份也對得上（官網把《復仇者聯盟：末日崛起》寫成「復仇者聯盟5」，開眼海報的代號一樣）：
   // 兩個來源各自指向同一部才採用。atq 2 = 加了這條規則之後試過
-  if (TMDB_TOKEN && !(e.im && e.im.id) && e.atq !== 2) {
+  if (TMDB_TOKEN && !hint && !(e.im && e.im.id) && e.atq !== 2) {
     const code = atCodeOf(e.p);
     if (code) {
       e.atq = 2;
@@ -411,7 +402,7 @@ async function refresh(m) {
   if (TMDB_TOKEN && !hint && !(io && e.imo) && !(e.imk && e.im && e.im.id) && (recheck || !(e.im && e.im.id)) && (!e.ima || recheck || now - e.ima > (!e.p || /ytimg\.com/.test(e.p) ? 3 : (e.imn || 0) >= 3 ? 60 : 14) * DAY || (!(e.im && e.im.id) && e.imv !== 4))) { // 沒有海報的 3 天問一次（TMDB 常在上映前後才有人補）；imv 4：加了別名比對之後問過的
     e.imv = 4;
     try {
-      const who = await tmdbIdentify(m.title, m.en, Number(core.releaseOf(m.title).slice(0, 4)) || 0, m.runtime || 0, m.slot ? 15 : 3);
+      const who = await tmdbIdentify(m.title, m.en, Number(core.releaseOf(m.title).slice(0, 4)) || 0, m.runtime || 0, m.slot ? 15 : 3, core.releaseOf(m.title));
       e.ima = now;
       e.imn = (e.imn || 0) + 1;
       stat.tmdbAsked = (stat.tmdbAsked || 0) + 1;
@@ -465,6 +456,7 @@ async function refresh(m) {
   // 評分：有分數的 1 天查一次，沒有的 12 小時再試；連線出錯就保留舊資料
   // （TMDB 自己的評分在這一段後面另外查，跟著同一個 IMDb 編號）
   if (core.isMono(m.title)) { e.r = {}; e.ra = now; } // 黑白版：各網站評的是原版，不放
+  else if (loneHint(hint)) { e.r = {}; e.ra = now; } // 查證過、沒有 IMDb 編號的：不用片名猜評分
   else if (!e.ra || recheck || now - e.ra > (has(e.r) ? DAY : 12 * HOUR)) {
     try {
       const sure = !!(e.im && e.im.id); // TMDB 確認過是哪一部：直接用那一部的編號查，不用猜
@@ -601,6 +593,10 @@ try {
 // 上映前只排了幾天特別場的片，場次結束後才輪到查，不補就永遠沒有上映日、進不了即將上映
 for (const [k, e] of Object.entries(movies)) { // 片單上已經沒有的片：挑到別部片的預告也拿掉，照編號重拿
   if (!e.seen || e.seen === now || e.cb) continue;
+  { // 認定跟人工查證的不同（《超人再起》記成 2006 的美國片）：這一筆整個拿掉，App 改用歷年總表和海報表（那兩份照名單更正）
+    const y = Number(String(e.rd || "").slice(0, 4)) || 0, h = adminOf(k, y) ? null : hintFor(k, 0, y);
+    if (h && h.ry && e.im && e.im.id && e.im.id !== h.id) { console.log(`認定跟人工查證的不同，拿掉：${k}（${e.im.id}）`); delete movies[k]; continue; }
+  }
   if (e.tn && !(e.tv && e.tv.k && String(e.t).includes(e.tv.k)) && core.trailerOther(e.tn, k)) { delete e.t; delete e.tn; delete e.xa; }
   await idTrailer(e, k);
 }

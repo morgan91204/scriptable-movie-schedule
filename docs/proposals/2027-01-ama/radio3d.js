@@ -1,5 +1,5 @@
 // 1 月徽章「阿嬤的收音機」：3D 模型、解鎖動畫、背面刻字。舞台（燈光、鏡頭）沿用 draft 的 web/badge3d/model.js
-import {maker,T} from '../../draft/web/badge3d/model.js';
+import {maker,T} from '../../../web/badge3d/model.js';
 import {PINS} from './pin-data.js';
 /** 反光環境：跟共用的同一套，只把下面那盞紫色的燈換成很淡的青白（紫色反光跟藍綠機身不搭） */
 function studio(r){const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(20,48,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=p.y*.5+.5;vec3 c=mix(vec3(.035,.045,.1),vec3(.6,.64,.78),smoothstep(.2,1.,h));gl_FragColor=vec4(c,1.);}'})));
@@ -32,13 +32,18 @@ export function radio(t){
   add(dome(top,.62),metal);
   const enamel=(c,o={})=>{const m=new T.MeshPhysicalMaterial({color:c,roughness:.28,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:.5,...o});mats.push(m);return m;},by={};
   const knobs=[];
-  // 旋鈕：外圈一圈金屬滾花、面上一道金屬刻痕（兩顆指的方向不一樣）；都是同一種淡金，不算色塊
-  const km=new T.MeshPhysicalMaterial({color:b.metal,metalness:1,roughness:.3,envMapIntensity:1.1});mats.push(km);const nk=km.clone();
-  const knobDetail=(x,i)=>{const c=at(73,i?79.5:62.5),r=6.15*K;
-    const rib=new T.InstancedMesh(new T.CapsuleGeometry(.42*K,.03,4,8).rotateX(Math.PI/2),km,28),M=new T.Matrix4();for(let j=0;j<28;j++){const a=j/28*Math.PI*2;rib.setMatrixAt(j,M.makeTranslation(c.x+r*Math.cos(a),c.y+r*Math.sin(a),.05));}real.add(rib);
-    const e=new T.ExtrudeGeometry(rr(1.25*K,4.6*K,.6*K),{depth:.014,bevelEnabled:true,bevelThickness:.008,bevelSize:.005,bevelSegments:3});e.translate(0,2.2*K,.044);const n=new T.Mesh(e,nk);n.rotation.z=TILT+(i?-.85:.6);n.position.set(c.x,c.y,0);x.add(n);};
+  // 旋鈕：立起來的圓柱，金屬側邊、收圓角，頂面嵌黃色琺瑯和一道金屬刻痕（兩顆指的方向不一樣）；底下一圈影子才看得出高度。側邊要光滑，加滾花或小珠縮小看會像刺（使用者定的，2026-12-29）
+  const KH=.15,KR=5.9*K,km=new T.MeshPhysicalMaterial({color:b.metal,metalness:1,roughness:.3,envMapIntensity:1.1}); // 不跟著指針上色：光點變成旋鈕時整顆一起出現
+  const lathe=(p,m)=>new T.Mesh(new T.LatheGeometry(p.map(([x,y])=>new T.Vector2(x,y)),72).rotateX(Math.PI/2),m),arc=(r,h,q)=>Array.from({length:9},(_,i)=>{const a=i/8*Math.PI/2;return[r-q+q*Math.cos(a),h-q+q*Math.sin(a)];});
+  const shade=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'rgba(0,18,18,.75)');q.addColorStop(.6,'rgba(0,18,18,.7)');q.addColorStop(1,'rgba(0,18,18,0)');g.fillStyle=q;g.fillRect(0,0,128,128);const m=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false});mats.push(m);return m;})();
+  const knob=i=>{const c=at(73,i?79.5:62.5),x=new T.Group();x.position.set(c.x,c.y,0);
+    const sh=new T.Mesh(new T.PlaneGeometry(20.5*K,20.5*K),shade);sh.position.set(c.x+1.5*K,c.y-1.7*K,.0475);real.add(sh);
+    x.add(lathe([[KR,.03],...arc(KR,KH,.022),[KR-1.3*K,KH],[KR-1.3*K,KH-.03]],km));
+    x.add(lathe([[KR-1.15*K,KH-.02],...arc(KR-1.15*K,KH+.006,.01),[(KR-1.1*K)*.5,KH+.011],[0,KH+.013]],new T.MeshPhysicalMaterial({color:'#ffc62e',roughness:.28,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:.5,emissive:'#ffc62e',emissiveIntensity:.15})));
+    const e=new T.ExtrudeGeometry(rr(1.25*K,3.4*K,.6*K),{depth:.014,bevelEnabled:true,bevelThickness:.008,bevelSize:.005,bevelSegments:3});e.translate(0,2.1*K,KH+.008);const n=new T.Mesh(e,km);n.rotation.z=TILT+(i?-.85:.6);x.add(n);
+    body.add(x);knobs.push({x});};
   for(const c of b.cells)for(const s of shapes(c.p)){const e=new T.ExtrudeGeometry(s,{depth:.034,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelOffset:0,bevelSegments:4});if(c.flat)e.translate(0,0,.0025);dome(e,.35);
-    if(c.on){const m=new T.MeshPhysicalMaterial({color:c.c,roughness:.28,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:.5,emissive:c.c,emissiveIntensity:.3}),x=new T.Mesh(e,m);body.add(x);knobs.push({x,m});knobDetail(x,knobs.length-1);}
+    if(c.on){e.dispose();knob(knobs.length);}
     else add(e,by[c.c+(c.flat||'')]||=enamel(c.c));}
   // 指針：一條細的紅色，不加金屬邊（加了像拉桿），是唯一會動的零件
   const needle=new T.Group(),N=(w,h,z,d,m)=>{const e=new T.ExtrudeGeometry(rr(w*K,h*K,.6*K),{depth:d,bevelEnabled:true,bevelThickness:.008,bevelSize:.006,bevelSegments:3});e.translate(0,0,z);needle.add(new T.Mesh(e,m));};
@@ -55,7 +60,7 @@ export function radio(t){
   const dots=[0,1].map(i=>{const a=-Math.PI/2+(i-.5)*.17,x=new T.Mesh(sp,i?off:on);x.userData.p=new T.Vector3(42.1*K*Math.cos(a),42.1*K*Math.sin(a),.07);return x;});
   const c0=(()=>{const q=new T.Box2();for(const r of b.edge)q.union(box(V(r)));return q.getCenter(new T.Vector2());})();body.position.set(-c0.x,-c0.y,0);
   const holder=new T.Group();holder.add(body);g.add(holder,slot,...dots);
-  const kp=[at(73,62.5),at(73,79.5)].map(p=>new T.Vector3(p.x-c0.x,p.y-c0.y,.045));
+  const kp=[at(73,62.5),at(73,79.5)].map(p=>new T.Vector3(p.x-c0.x,p.y-c0.y,KH));
   const u=new T.Vector3(Math.cos(TILT),Math.sin(TILT),0),A=new T.Plane(),B=new T.Plane();
   const put=x=>{const p=at(x,43.5);needle.position.set(p.x,p.y,0);};
   const REST=66;

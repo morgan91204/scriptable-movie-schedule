@@ -1,6 +1,6 @@
 // 網站共用的預覽圖（web/public/og.jpg，1200×630；舊的 og.png 留給已經分享出去的連結，不動）：重拍右邊手機裡的畫面（正式網站的電影清單），其他部分沿用底圖 docs/promo/blue/og.png。
 //   npm ci && node tools/site-og.mjs [網站網址]
-// 跑完把 /og.jpg?v= 的數字加一：web/public/index.html（兩處）、web/og.js、tools/pages.mjs。
+// 跑完把 /og.jpg?v= 的數字加一：web/public/index.html（兩處）、web/og.js、web/pages/test.html.txt、tools/pages.mjs。左邊的字要改：改 tools/promo.mjs 的 SLOGAN，先跑 node tools/promo.mjs home,movies,og 重畫底圖。
 // 字一律用思源黑體，沒載到就停（雲端的電腦沒有蘋方，會退回很醜的替代字）。
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -17,12 +17,13 @@ const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePat
 try {
   const ctx = await browser.newContext({ viewport: { width: W, height: 860 }, deviceScaleFactor: 3, colorScheme: "dark", locale: "zh-TW", timezoneId: "Asia/Taipei" });
   // 當成從 App 打開、功能示範看過了（不要蓋住畫面）
-  await ctx.addInitScript(() => {
+  const seen = { logSeen: "9999", ...Object.fromEntries([...fs.readFileSync(ROOT + "src/main.tsx", "utf8").matchAll(/\b\w+TourSeen\b/g)].map((m) => [m[0], 1])) }; // 示範有新增也不會漏
+  await ctx.addInitScript((seen) => {
     try {
       sessionStorage.setItem("ms:twa", "1");
-      if (!localStorage.getItem("movie-schedule:settings")) localStorage.setItem("movie-schedule:settings", JSON.stringify({ peopleTourSeen: 1, logSeen: "9999" }));
+      if (!localStorage.getItem("movie-schedule:settings")) localStorage.setItem("movie-schedule:settings", JSON.stringify(seen));
     } catch (_) {}
-  });
+  }, seen);
   const page = await ctx.newPage();
   await page.goto(site + "/");
   await page.addStyleTag({ url: "/fonts/nst.css" });
@@ -40,6 +41,7 @@ try {
   });
   if (bad.length) throw new Error("思源黑體沒載到：" + bad.join(""));
   await page.waitForTimeout(500);
+  if (await page.locator(".tour, .tour-card, [class^=tour]").count()) throw new Error("示範視窗蓋住畫面了");
   const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: W, height: H } })).toString("base64");
   const base = fs.readFileSync(ROOT + "docs/promo/blue/og.png").toString("base64");
   const card = await browser.newPage({ viewport: { width: 1200, height: 630 } });

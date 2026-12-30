@@ -1096,6 +1096,47 @@ export function growth(sql) {
     },
   };
 }
+/** 用量頁點進某個數字的明細（只有管理員讀得到，點了才算）：[{ id: 哪一段, l: [[名稱, 數量, 附加]] }]，段名、單位由 App 寫。
+ *  排行只有名稱和人數；看過的片不算「只有自己看得到」的紀錄。回 null = 沒有這一種 */
+export function usageMore(sql, kind) {
+  const q = (s, ...a) => all(sql, s, ...a), row = (r) => [String(r.t ?? ""), Number(r.n) || 0, ...(r.x ? [r.x] : [])];
+  const films = (id, s) => ({ id, l: q(s).map((r) => [r.t || r.k, r.n, { k: r.k, ...(r.f === r.g && /^(tt|tm)\d/.test(r.f || "") ? { f: r.f } : {}) }]) });
+  const FID = "MIN(NULLIF(fid, '')) AS f, MAX(NULLIF(fid, '')) AS g";
+  const nm = (uid) => { const u = uid ? one(sql, "SELECT name FROM users WHERE uid = ?", uid) : null; return u ? u.name : ""; };
+  const list = (id, s, ...a) => ({ id, l: q(s, ...a).map(row) });
+  // 年度前十、16 格裡放了哪些片：內容是 JSON，自己數（一個帳號一部只算一次）
+  const picks = (rows) => {
+    const by = {};
+    for (const r of rows) { let v = []; try { v = JSON.parse(r.v); } catch (_) {} for (const k of new Set((Array.isArray(v) ? v : []).map((x) => (typeof x === "string" ? x : (x && x.k) || "")).filter(Boolean))) (by[k] || (by[k] = new Set())).add(r.uid); }
+    return Object.entries(by).map(([k, u]) => [k, u.size]).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, n]) => { const e = one(sql, "SELECT title FROM entries WHERE k = ? LIMIT 1", k); return [(e && e.title) || k, n, { k }]; });
+  };
+  const WHO = "FROM users u WHERE u.name != ''";
+  const M = {
+    seen: () => [films("films", `SELECT k, MAX(title) AS t, COUNT(*) AS n, ${FID} FROM entries WHERE seen != '' AND priv = 0 GROUP BY k ORDER BY n DESC, MAX(at) DESC LIMIT 30`), list("months", "SELECT substr(seen, 1, 7) AS t, COUNT(*) AS n FROM entries WHERE seen GLOB '[12][0-9][0-9][0-9]-*' GROUP BY t ORDER BY t DESC LIMIT 12")],
+    time: () => [list("hours", "SELECT substr(tm, 1, 2) AS t, COUNT(*) AS n FROM entries WHERE tm != '' GROUP BY t ORDER BY n DESC, t"), list("cinemas", "SELECT substr(loc, 3) AS t, COUNT(DISTINCT uid) AS n FROM entries WHERE loc LIKE 'c|_%' AND priv = 0 GROUP BY t ORDER BY n DESC LIMIT 30")],
+    gift: () => [list("kinds", "SELECT kind AS t, COUNT(*) AS n FROM gifts GROUP BY kind ORDER BY n DESC"), films("films", `SELECT k, MAX(title) AS t, COUNT(DISTINCT uid) AS n, ${FID} FROM gifts GROUP BY k ORDER BY n DESC, MAX(at) DESC LIMIT 30`), list("cinemas", "SELECT cinema AS t, COUNT(*) AS n FROM gifts WHERE cinema != '' GROUP BY cinema ORDER BY n DESC LIMIT 30")],
+    photo: () => [list("kinds", "SELECT kind AS t, COUNT(*) AS n FROM uploads WHERE gone = 0 AND kind != 'stub' GROUP BY kind ORDER BY n DESC")],
+    top: () => [list("years", "SELECT y AS t, COUNT(*) AS n FROM year_tops GROUP BY y ORDER BY y DESC"), { id: "films", l: picks(q("SELECT uid, list AS v FROM year_tops")) }],
+    grid: () => [list("years", "SELECT y AS t, COUNT(*) AS n FROM year_grids GROUP BY y ORDER BY y DESC"), { id: "films", l: picks(q("SELECT uid, cells AS v FROM year_grids")) }],
+    bell: () => [{ id: "people", l: q("SELECT b, COUNT(*) AS n FROM bells GROUP BY b ORDER BY n DESC LIMIT 30").map((r) => [nm(r.b), r.n]) }],
+    follows: () => [{ id: "people", l: q("SELECT b, COUNT(*) AS n FROM follows GROUP BY b ORDER BY n DESC LIMIT 30").map((r) => [nm(r.b), r.n]) }, { id: "wait", l: q("SELECT b, COUNT(*) AS n FROM follow_reqs GROUP BY b ORDER BY n DESC LIMIT 30").map((r) => [nm(r.b), r.n]) }],
+    activity: () => [list("kinds", "SELECT kind AS t, COUNT(*) AS n FROM activity GROUP BY kind ORDER BY n DESC")],
+    entries: () => { const e = one(sql, "SELECT COUNT(*) AS a, SUM(s > 0) AS s, SUM(x != '') AS x, SUM(seen != '') AS seen, SUM(tm != '') AS tm, SUM(loc != '') AS loc, SUM(wth != '') AS wth, SUM(priv = 1) AS priv, SUM(fid = '' OR fid LIKE 'k:%') AS nofid FROM entries") || {}; return [{ id: "has", l: ["s", "x", "seen", "loc", "tm", "wth", "priv", "nofid"].map((k) => [k, e[k] || 0]) }, list("days", "SELECT date(at / 1000 + 28800, 'unixepoch') AS t, COUNT(*) AS n FROM entries WHERE at >= ? GROUP BY t ORDER BY t DESC", Date.now() - 13 * 864e5)]; },
+    size: () => [{ id: "tables", l: q("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%' AND name NOT LIKE '\\_%' ESCAPE '\\'").map((t) => [t.name, one(sql, `SELECT COUNT(*) AS c FROM "${String(t.name).replace(/"/g, "")}"`).c]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]) }],
+    invite: () => [{ id: "joined", l: q("SELECT i.uid, i.by, i.at, EXISTS (SELECT 1 FROM entries e WHERE e.uid = i.uid) AS used FROM invites i ORDER BY i.at DESC LIMIT 200").map((r) => [r.uid ? nm(r.uid) : "", 0, { at: r.at, by: nm(r.by), ...(r.uid ? {} : { gone: 1 }), ...(r.used ? { used: 1 } : {}) }]) }],
+    badge: () => [...BADGES.map(([id, need]) => list(id, `SELECT u.name AS t ${WHO} AND u.bn >= ${need} ORDER BY u.name LIMIT 300`)), list("night", `SELECT u.name AS t ${WHO} AND u.ng > 0 ORDER BY u.ng DESC LIMIT 300`), list("off", `SELECT u.name AS t ${WHO} AND u.bd = 'off' ORDER BY u.name LIMIT 300`),
+      ...q("SELECT DISTINCT m, th FROM month_got ORDER BY m DESC LIMIT 12").map((x) => list(`m${x.m}:${x.th}`, "SELECT u.name AS t FROM month_got g JOIN users u ON u.uid = g.uid WHERE g.m = ? AND g.th = ? ORDER BY g.at DESC LIMIT 300", x.m, x.th))],
+  };
+  return Object.prototype.hasOwnProperty.call(M, kind) ? M[kind]() : null;
+}
+/** 帳號頁要的名片（頭像、公開、停用、被檢舉的原因），一個帳號一筆 */
+export function adminCards(sql) {
+  const rep = {};
+  for (const r of all(sql, "SELECT uid, why, COUNT(*) AS c FROM user_reports GROUP BY uid, why")) (rep[r.uid] || (rep[r.uid] = {}))[r.why] = r.c;
+  return all(sql, "SELECT * FROM users").map((u) => ({ uid: u.uid, card: { ...userOut(u), pub: !!u.pub, hidden: !!u.hidden, ...(rep[u.uid] ? { reports: rep[u.uid] } : {}) } }));
+}
+/** 明細裡只有片名鍵的，補上紀錄裡寫的片名 */
+export function filmNames(sql, list) { for (const x of list) { const e = one(sql, "SELECT title FROM entries WHERE k = ? AND title != '' LIMIT 1", x.k); if (e) x.t = e.title; } }
 const badgeDirty = (sql, uid) => sql.exec("UPDATE users SET bt = 0 WHERE uid = ? AND bt != 0", uid);
 /** 會員外框：公開顯示，本人可以關（users.mh）。mb = 成為會員的年份（台灣時間） */
 const memberOut = (u) => (u.mem && !u.mh ? { mb: new Date(u.mem + 288e5).getUTCFullYear() } : {});
@@ -1140,7 +1181,7 @@ async function postsExact(hub, sql, rate, b, uid, target, self) {
   await Promise.all([...new Set(idx.map((r) => r.k))].map(async (k) => {
     try { const r = await rate.notes(k, viewer); if (r && !r.error) byFilm[k] = r.notes || []; } catch (_) {}
   }));
-  const posts = [], own = one(sql, "SELECT pub, hidden FROM users WHERE uid = ?", target), open = !!(own && own.pub && !own.hidden); // open：大家看得到是誰寫的，才標「首位片友」
+  const posts = [], own = one(sql, "SELECT pub, hidden FROM users WHERE uid = ?", target), open = !!(own && own.pub && !own.hidden); // open：大家看得到是誰寫的，才標「本片第一則」
   for (const r of idx) {
     const notes = byFilm[r.k], n = notes && notes.find((x) => x.id === r.id && x.a === a && !x.r && !x.del);
     if (!n || (!self && n.hidden)) continue; // 索引比實際慢一步（剛刪掉、剛被隱藏）：跳過
@@ -1859,7 +1900,7 @@ export async function social(hub, path, b) {
     if (!by || !u || ["name", "fake", "abuse", "avatar"].indexOf(b.why) < 0) return json({ error: "bad request" }, 400);
     if (u.uid !== uid) {
       sql.exec("INSERT OR IGNORE INTO user_reports (uid, by, why, at) VALUES (?, ?, ?, ?)", u.uid, by, b.why, Date.now());
-      await hub.adminPush({ title: `有帳號被檢舉：${String(b.name).slice(0, 16)}`, body: ({ name: "暱稱不當", fake: "冒名", abuse: "不當行為", avatar: "頭像不當" }[b.why] || "") + "。到 管理員專區 → 帳號管理 處理。", tag: "admin:user" }).catch(() => 0);
+      await hub.adminPush({ title: `有帳號被檢舉：${String(b.name).slice(0, 16)}`, body: ({ name: "暱稱不當", fake: "冒名", abuse: "不當行為", avatar: "頭像不當" }[b.why] || "") + "。到 管理員專區 → 帳號 處理。", tag: "admin:user" }).catch(() => 0);
     }
     return json({ ok: true });
   }
@@ -1995,7 +2036,7 @@ export async function social(hub, path, b) {
         // post 帶了貼文編號（分享連結的 ni）：要是這個人發的、還看得到才開那一則；對不上就照舊開最新一則
         const pick = op === "post" && Number.isInteger(b.note) && b.note > 0 ? his.find((x) => x.id === b.note) : null;
         const n = pick || his[0] || null;
-        if (n && n.f1 && r.pub) out.f1 = 1; // 首位片友
+        if (n && n.f1 && r.pub) out.f1 = 1; // 「本片第一則」
         if (!n) { delete out.ph; return out; } // 讀不到那則貼文（被隱藏、刪掉）：這一筆先不能按讚、留言，照片也不顯示
         if (pick && pick !== his[0]) {
           out.x = pick.x; out.sp = pick.sp ? 1 : 0; out.at = pick.at;
@@ -2824,7 +2865,7 @@ function withAuthors(sql, r, uid, m) {
     }
   }
   const bk = blockSet(sql, uid); // 我封鎖的人：貼文、留言標 bk（App 收成一行）
-  return { ...r, notes: (r.notes || []).map((n) => { const { a, ...rest } = n; if (rest.f1 && !(a && by[a])) delete rest.f1; /* 看不出是誰的不標「首位片友」 */ if (a && bk.has(a)) rest.bk = 1; const ph = a && !n.del && !n.hidden ? im[a + ":" + n.id] : null; return { ...rest, ...(a && by[a] ? { by: by[a] } : {}), ...(ph ? { im: ph } : {}), ...(a && en[a + ":" + n.id] ? { en: en[a + ":" + n.id] } : {}) }; }) };
+  return { ...r, notes: (r.notes || []).map((n) => { const { a, ...rest } = n; if (rest.f1 && !(a && by[a])) delete rest.f1; /* 看不出是誰的不標「本片第一則」 */ if (a && bk.has(a)) rest.bk = 1; const ph = a && !n.del && !n.hidden ? im[a + ":" + n.id] : null; return { ...rest, ...(a && by[a] ? { by: by[a] } : {}), ...(ph ? { im: ph } : {}), ...(a && en[a + ":" + n.id] ? { en: en[a + ":" + n.id] } : {}) }; }) };
 }
 
 /** 管理員：帳號管理。list 被檢舉的和被藏起來的／all 全部帳號／find 用暱稱找（暱稱裡有出現就算）／hide 把個人頁藏起來或恢復／rename 強制改暱稱（暱稱不雅、冒名時用） */

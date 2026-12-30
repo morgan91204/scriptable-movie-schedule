@@ -22,9 +22,9 @@ const ICONS = Object.fromEntries([...fs.readFileSync(ROOT + "src/icons.ts", "utf
 const ic = (n) => { if (!ICONS[n]) throw new Error("沒有這個圖示：" + n); return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`; };
 
 // 每一張：畫面、圖示、兩行大標、下面的特色（圖示、標題、說明）。N = 影城間數；promo／store = 只有那一種用的
-const N = "{N}";
+const N = "{N}", SLOGAN = "查場次、看影展、寫影評、記錄特典"; // 對外的一句話（docs/rules/promo.md）
 const PAGES = [
-  { id: "home", icon: "clapperboard", t: ["影迷的", "每一個片刻"], promo: [["map-pin", `全台 ${N} 間影城`, "查場次、記看過的片、寫貼文、收特典"], ["smartphone", "免費、沒有廣告", "iPhone、Android 都能用"]], store: [["map-pin", `全台 ${N} 間影城`, "查場次、記看過的片、寫貼文、收特典"], ["user", "不用登入就能查場次", "登入後，換手機紀錄也還在"]] },
+  { id: "home", icon: "clapperboard", t: ["影迷的", "每一個片刻"], promo: [["map-pin", `全台 ${N} 間影城`, SLOGAN], ["smartphone", "免費、沒有廣告", "iPhone、Android 都能用"]], store: [["map-pin", `全台 ${N} 間影城`, SLOGAN], ["user", "不用登入就能查場次", "登入後，換手機紀錄也還在"]] },
   { id: "movies", icon: "film", t: ["上映中的電影", "一次看完"], f: [["arrow-up-down", "照影城數、票房、上映日排", "也能照國別、發行商、類別篩選"], ["calendar", "即將上映、歷年電影、影展", "想找哪一部都找得到"]] },
   { id: "film", icon: "star", t: ["一部片的大小事", "一頁看完"], f: [["star", "四種評分放在一起比", "IMDb、TMDB、爛番茄、爆米花"], ["play", "預告、簡介、演職員", "還有哪裡可以線上看"]] },
   { id: "times", icon: "clock", t: ["哪裡有場次", "一眼看完"], f: [["map-pin", "照縣市、特殊廳篩選", "收藏的影城排最前面"], ["calendar-plus", "選好場次加進行事曆", "地址、時間都幫你帶好"]] },
@@ -97,12 +97,12 @@ function sheet({ sys, w, h, pg, feats, shot }) {
 const ogBase = () => `<style>${FONT}${BASE}body{width:1200px;height:630px}
   .l{position:absolute;left:72px;top:65px;color:#1f4fd8}.n{display:flex;align-items:center;gap:34px;font:900 88px/1 'Noto Sans TC'}.n img{width:104px;height:104px;border-radius:24px;box-shadow:0 8px 24px rgba(31,79,216,.14)}
   h1{margin-top:32px;font:900 78px/90px 'Noto Sans TC';letter-spacing:2px}p{margin-top:20px;font:500 29px/44px 'Noto Sans TC';color:#3a3a42;letter-spacing:2px}.k{display:flex;gap:12px;margin-top:22px}.k b{height:50px;padding:0 22px;border-radius:25px;background:#1f4fd8;color:#fff;font:700 24px/1 'Noto Sans TC';display:flex;align-items:center}
-</style><div class="l"><div class="n"><img src="${APPICON}" alt="">片刻</div><h1>影迷的<br>每一個片刻</h1><p>查場次、記看過的片、寫貼文、收特典</p><div class="k"><b>免費</b><b>沒有廣告</b><b>不用下載</b></div></div>
+</style><div class="l"><div class="n"><img src="${APPICON}" alt="">片刻</div><h1>影迷的<br>每一個片刻</h1><p>${SLOGAN}</p><div class="k"><b>全台 100 多間影城</b><b>各大評分</b><b>每週票房</b></div></div>
 <div style="position:absolute;left:${717 - 15.5 * 396 / W}px;top:${102 - (BAR.ios + 15.5) * 396 / W}px">${phone("ios", 396, "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==", false)}</div>`;
 const feature = (shot) => `<style>${FONT}${BASE}body{width:1024px;height:500px;background:linear-gradient(120deg,#f5f7ff,#e6ecff)}
   .l{position:absolute;left:72px;top:112px}.n{display:flex;align-items:center;gap:28px;font:900 104px/1.1 'Noto Sans TC';color:#1f4fd8;letter-spacing:6px}.n img{width:104px;height:104px;border-radius:24px;box-shadow:0 8px 24px rgba(31,79,216,.18)}
   h2{margin-top:30px;font:700 40px/1.3 'Noto Sans TC';color:#1c1c1e}p{margin-top:12px;font:500 25px/1.4 'Noto Sans TC';color:#3a3a3c}
-</style><div class="l"><div class="n"><img src="${APPICON}" alt="">片刻</div><h2>全台影城場次一次查</h2><p>記看過的片・寫貼文・收特典</p></div><div style="position:absolute;left:606px;top:44px">${phone("android", 330, shot, false)}</div>`;
+</style><div class="l"><div class="n"><img src="${APPICON}" alt="">片刻</div><h2>全台影城場次一次查</h2><p>看影展・寫影評・記錄特典</p></div><div style="position:absolute;left:606px;top:44px">${phone("android", 330, shot, false)}</div>`;
 
 /** 限時動態：上面大標、兩支手機並排（電影頁、場次），下半截埋進沙丘，下面留給連結貼紙。上下避開 IG 介面會蓋住的地方 */
 const STORY_TONES = {
@@ -175,7 +175,7 @@ for (const pg of list) {
 }
 if (wantStory) jobs.push(() => draw(story({ name: opt.name || d.films[0], os: storyOs, film: shots.film, times: shots.storyTimes, tone: opt.tone || "sand" }), 1080, 1920, `${ROOT}docs/promo/story/${tpeDay(0)}-${opt.slug || d.id(d.films[0])}-apptest.jpg`));
 if (shots.movies) jobs.push(() => draw(feature(shots.movies), 1024, 500, ROOT + "docs/play-store/feature-1024x500.png"));
-if (!only.length) jobs.push(() => draw(ogBase(), 1200, 630, ROOT + "docs/promo/blue/og.png"));
+if (!only.length || only.includes("og")) jobs.push(() => draw(ogBase(), 1200, 630, ROOT + "docs/promo/blue/og.png"));
 const total = jobs.length;
 await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j(); }));
 await browser.close(); fs.rmSync(tmp, { recursive: true, force: true });

@@ -1,7 +1,7 @@
 // 每天清晨自動放給手機 App（app-live.yml 的「自動」）：這一次要不要放。
 //   - App 用到的程式跟上次放出的（或剛收回的）一樣：不放
 //   - 現在這份程式在網站上還沒跑滿 HOURS 小時：不放，等下一天
-// 暫停自動放出的開關在管理員專區「手機 App 換新版」（web/push.js 的 liveAuto，關著就不會啟動這個流程）
+// 暫停自動放出的開關在管理員專區「手機 App」（web/push.js 的 liveAuto，關著就不會啟動這個流程）
 // 用法：node tools/live-auto.mjs（要有完整的提交紀錄、GH_TOKEN；app-live 分支最後一個提交的說明用 LAST 給）
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";

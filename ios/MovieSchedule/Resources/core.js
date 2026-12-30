@@ -215,6 +215,7 @@
     faceWhole: () => faceWhole,
     favApart: () => favApart,
     favDrop: () => favDrop,
+    favFaces: () => favFaces,
     favFill: () => favFill,
     favFix: () => favFix,
     favJoin: () => favJoin,
@@ -1188,6 +1189,21 @@ function parseTwMovieDay(doc) {
     { id: "mac", label: "Mac Mini 官網場次", what: "秀泰、新光、威秀和十幾間擋雲端機房的影城官網（從站長的 Mac Mini 讀；點進去看每一間）", every: "每小時", lateH: 3, admin: true, own: true }
   ];
   var flowLate = (f, ok, now) => now - ok > f.lateH * 36e5;
+
+  // src/event-name.ts
+  var EVENT_WORD = "(?:台詞應援場|海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
+  var EVENT_FEAST = "(?:聖誕|耶誕|跨年|元旦|新年)";
+  var EVENT_NAME = "(?:" + EVENT_FEAST + "*" + EVENT_WORD + ")";
+  var EVENT_EVE = "(?:" + EVENT_FEAST + "+(?:倒數|跑趴|派對)?場)";
+  var EVENT_DAY = EVENT_FEAST + "[\\u4e00-\\u9fff]{0,4}?場";
+  var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
+  var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
+  var EVE_HEAD = new RegExp("^\\s*(?:[【\\[(（]" + EVENT_EVE + "[】\\])）]\\s*[-－–—:：_＿｜|]?|" + EVENT_EVE + "(?:\\s*[-－–—:：_＿｜|]|\\s))\\s*");
+  var EVE_TAIL = new RegExp("(?:[\\s\\-－–—:：_＿｜|]*[【\\[(（]" + EVENT_EVE + "[】\\])）]|[\\s\\-－–—:：_＿｜|]+" + EVENT_EVE + ")\\s*$");
+  var stripEventWords = (title) => {
+    const t = String(title || "").replace(EVENT_HEAD, "").replace(EVENT_TAIL, "").replace(EVE_HEAD, "").replace(EVE_TAIL, "").trim();
+    return Array.from(t).length >= 2 ? t : String(title || "");
+  };
 
   // src/at-list.ts
   var AT_BUILTIN = [
@@ -3209,6 +3225,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const serverSure = await yearPosterOf(title, yy);
       const sure = serverSure && /^\/[\w.-]+$/.test(serverSure) ? "https://image.tmdb.org/t/p/w342" + serverSure : yy ? "" : yearPosterSeen[nk];
       const fin = posterFinalGet(title, release);
+      if (!fin && !sure && r.poster && await yearBlank(title, release)) return { ...r, poster: "" };
       return fin ? { ...r, poster: fin } : sure ? { ...r, poster: sure, posterKind: "poster" } : r;
     });
   }
@@ -3678,6 +3695,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const io = release ? identOverNow[overKeyOf(title, release)] : null;
     return !!(io && /^tt\d+$/.test(io.id));
   };
+  var yearBlank = async (title, release) => {
+    if (!release || !/\d{4}/.test(release)) return false;
+    const yr = yearRatingsLatest || await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]);
+    return !!yr && !!(yr.ratings[yearRatingKey(title, release)] || {}).no;
+  };
   var yearPostersMem = null;
   async function yearPosterOf(title, yy) {
     title = filmTitle(title);
@@ -3803,7 +3825,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
       const fsL = await festStill(title);
       if (fsL) return fsL;
-      if (adminKnown(title, release)) return me && me.p ? normImageUrl(me.p) : "";
+      if (adminKnown(title, release) || await yearBlank(title, release)) return me && me.p ? normImageUrl(me.p) : "";
       const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", me && me.xa || 0);
       if (cached.url) return cached.url;
       const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb;
@@ -3873,7 +3895,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
       const fsP = await festStill(title);
       if (fsP) return fsP;
-      if (adminKnown(title, release)) return me && me.p ? normImageUrl(me.p) : "";
+      if (adminKnown(title, release) || await yearBlank(title, release)) return me && me.p ? normImageUrl(me.p) : "";
       const cached = posterCached(nk, yy, me && me.xa || 0);
       if (cached.url) return cached.url;
       if (me && me.p) return normImageUrl(me.p);
@@ -4194,19 +4216,6 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var altSlugs = {};
   var chainAlts = {};
   var plainTitles = {};
-  var EVENT_WORD = "(?:台詞應援場|海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
-  var EVENT_FEAST = "(?:聖誕|耶誕|跨年|元旦|新年)";
-  var EVENT_NAME = "(?:" + EVENT_FEAST + "*" + EVENT_WORD + ")";
-  var EVENT_EVE = "(?:" + EVENT_FEAST + "+(?:倒數|跑趴|派對)?場)";
-  var EVENT_DAY = EVENT_FEAST + "[\\u4e00-\\u9fff]{0,4}?場";
-  var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
-  var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
-  var EVE_HEAD = new RegExp("^\\s*(?:[【\\[(（]" + EVENT_EVE + "[】\\])）]\\s*[-－–—:：_＿｜|]?|" + EVENT_EVE + "(?:\\s*[-－–—:：_＿｜|]|\\s))\\s*");
-  var EVE_TAIL = new RegExp("(?:[\\s\\-－–—:：_＿｜|]*[【\\[(（]" + EVENT_EVE + "[】\\])）]|[\\s\\-－–—:：_＿｜|]+" + EVENT_EVE + ")\\s*$");
-  var stripEventWords = (title) => {
-    const t = String(title || "").replace(EVENT_HEAD, "").replace(EVENT_TAIL, "").replace(EVE_HEAD, "").replace(EVE_TAIL, "").trim();
-    return Array.from(t).length >= 2 ? t : String(title || "");
-  };
   var eventWordOf = (title) => {
     const t = String(title || "");
     if (stripEventWords(t) === t) return "";
@@ -7652,6 +7661,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var bonusMem = null;
   var bonusBusy = null;
+  var bonusMiss = 0;
   var bonusFetch = () => bonusBusy || (bonusBusy = socialCall("bonus").then((r) => {
     if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("暫時讀不到");
     bonusMem = { at: Date.now(), list: r.data.list };
@@ -7674,7 +7684,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       });
       return bonusMem.list;
     }
-    return Promise.race([bonusFetch().catch(() => []), delay(1500).then(() => [])]);
+    if (bonusMiss) {
+      if (Date.now() - bonusMiss > 6e4) {
+        bonusMiss = Date.now();
+        bonusFetch().catch(() => {
+        });
+      }
+      return [];
+    }
+    const got = await Promise.race([bonusFetch().catch(() => null), delay(1500).then(() => null)]);
+    if (!got) bonusMiss = Date.now();
+    return got || [];
   }
   async function bonusFor(date) {
     const { y, w } = isoWeek(date);
@@ -8395,7 +8415,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const have = {};
       for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
       const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
-      return { id, name: row && row[1] || srv && srv.name || hint && hint.name || "", orig: row && row[2] || hint && hint.orig || "", img: personImg(srv && srv.p || row && row[3] || hint && hint.img || ""), imgPath: srv && srv.p || row && row[3] || hint && hint.img || "", tw: twOnce, more: rest, bio: srv && srv.b || "", bioLang: srv && srv.bl || "", born: srv && srv.bd || "", died: srv && srv.dd || "", place: srv && srv.pl || "", partial: !srv };
+      const imgPath = srv && srv.p || hint && hint.img || row && row[3] || "";
+      return { id, name: row && row[1] || srv && srv.name || hint && hint.name || "", orig: row && row[2] || hint && hint.orig || "", img: personImg(imgPath), imgPath, tw: twOnce, more: rest, bio: srv && srv.b || "", bioLang: srv && srv.bl || "", born: srv && srv.bd || "", died: srv && srv.dd || "", place: srv && srv.pl || "", partial: !srv };
     })();
     personMem[id] = { at: Date.now(), job };
     job.then((v) => {
@@ -8404,6 +8425,31 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       delete personMem[id];
     });
     return job;
+  }
+  async function favFaces(ids) {
+    const F = "fav-face-at.json", out = {};
+    let at = {};
+    try {
+      at = JSON.parse(cacheGet(F) || "{}") || {};
+    } catch (_) {
+    }
+    const due = ids.filter((id) => !(Date.now() - (Number(at[id]) || 0) < 7 * 864e5)).slice(0, 12);
+    if (!due.length) return out;
+    for (let i = 0, ok = true; ok && i < due.length; i += 3) {
+      await Promise.all(due.slice(i, i + 3).map(async (id) => {
+        const r = await socialCall("person", { id }).catch(() => null);
+        if (!r || r.status !== 200 || !r.data) {
+          ok = false;
+          return;
+        }
+        at[id] = Date.now();
+        const p = r.data.person && String(r.data.person.p || "");
+        if (p) out[id] = p;
+      }));
+    }
+    for (const k of Object.keys(at)) if (Date.now() - at[k] > 30 * 864e5) delete at[k];
+    cacheSet(F, JSON.stringify(at));
+    return out;
   }
   async function peopleNowSoon(ids) {
     const out = {};
@@ -9248,7 +9294,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.29-1955",
+    version: "2026.12.30-1008",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

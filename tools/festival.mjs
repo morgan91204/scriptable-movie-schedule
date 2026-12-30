@@ -112,6 +112,7 @@ export function festSkip({ ids, prev = [], old = null, now = Date.now(), all = f
 /** 讀整個金馬影展的場次（官網目前顯示的那一屆，演過的也讀）；沒有場次表回傳 null */
 /** 上一次存的劇照與預告（影展代碼 → 影片代碼 → { poster, trailer }）：已經查過的片不用每次重讀官網的影片頁 */
 const KNOWN_STILLS = {};
+const stillsOf = (f) => Object.fromEntries((f.films || []).map((x) => [x.id, { poster: x.poster, trailer: x.trailer, intro: x.intro, credits: x.credits }]));
 /** 金馬影片介紹頁上的劇照（小張的） */
 export const goldenHorseStill = (html) => (String(html).match(/https:\/\/storage\.googleapis\.com\/tghff_outland\/image\/photo\/[^"'\s)]+\.(?:jpe?g|png|webp)/i) || [])[0] || "";
 /** 從每部片自己的介紹頁補上簡介（和官網嵌的預告）。pageOf(f) 回傳那部片的介紹頁網址（沒有就不查）。
@@ -548,10 +549,37 @@ export function parseWmwPage(html, year) {
 }
 /** 女性影展影片介紹頁上的劇照 */
 export const wmwStill = (html) => (String(html).match(/https:\/\/www\.wmw\.org\.tw\/public\/files\/stills\/[^"')\s]+\.(?:jpe?g|png|webp)/i) || [])[0] || "";
-/** 讀台灣國際女性影展的場次（官網目前放的那一屆） */
-async function womenMakeWaves() {
-  const { films, sessions } = parseWmwPage(await get(WMW));
+/** 是不是同一屆：影片編號是官網自己的、每一屆都是新的，一半以上一樣就是同一屆（場次改期、加減幾部也認得出來） */
+export function wmwSame(films, old) {
+  const ids = (list) => new Set((list || []).flatMap((f) => String(f.id).replace(/^p-/, "").split("-")).filter(Boolean));
+  const a = ids(films), b = ids(old && old.films);
+  return a.size > 0 && Array.from(a).filter((x) => b.has(x)).length * 2 >= a.size;
+}
+/** 已經存過的某一屆：先看上一次的主檔，沒有再看那一年的存檔（跨年後主檔會清掉）。確定沒存過回傳 null；存檔讀不到就丟出錯誤，不猜 */
+async function savedWmw(year, prev) {
+  const id = `wmw-${year}`;
+  const hit = (prev || []).find((f) => f && f.id === id);
+  if (hit) return hit;
+  const base = process.env.FESTIVAL_BASE || "";
+  if (!base) return null;
+  const r = await fetch(`${base}/festival-${year}.json?t=${Date.now()}`, { signal: AbortSignal.timeout(30000) });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`${year} 年的存檔讀不到（${r.status}），分不出是哪一屆`);
+  return ((await r.json()).festivals || []).find((f) => f && f.id === id) || null;
+}
+/** 讀台灣國際女性影展的場次（官網目前放的那一屆）。
+ *  場次頁沒有寫年份，只能用「歷屆影展」選單推算；影展結束後官網會先把這一屆加進選單、場次頁還沒換，直接推算會多一年，
+ *  所以先跟存過的上一屆比，是同一屆就用原本的年份 */
+export async function womenMakeWaves(prev = []) {
+  const html = await get(WMW);
+  let { films, sessions } = parseWmwPage(html);
   if (!sessions.length) return null;
+  const last = Number(sessions[0].date.slice(0, 4)) - 1;
+  const saved = await savedWmw(last, prev);
+  if (saved && wmwSame(Object.values(films), saved)) {
+    ({ films, sessions } = parseWmwPage(html, last));
+    KNOWN_STILLS[saved.id] ||= stillsOf(saved); // 跨年後主檔沒有這一屆，用存檔的，不用每部片重讀
+  }
   const got = sessions.map((x) => x.date).sort();
   const id = `wmw-${got[0].slice(0, 4)}`;
   const known = KNOWN_STILLS[id] || {};
@@ -713,7 +741,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (old.tmdbPosters && typeof old.tmdbPosters === "object") prevTmdb = old.tmdbPosters;
     if (old.tmdbFresh && typeof old.tmdbFresh === "object") tmdbFresh = old.tmdbFresh;
   } catch (_) {}
-  for (const f of prev) { const m = (KNOWN_STILLS[f.id] = {}); for (const x of f.films || []) m[x.id] = { poster: x.poster, trailer: x.trailer, intro: x.intro, credits: x.credits }; }
+  for (const f of prev) KNOWN_STILLS[f.id] = stillsOf(f);
   // 上一次各來源的讀取狀態（要先知道哪些影展已經結束、上次什麼時候讀的）；讀不到就當作沒有，這次全部照舊讀
   let oldStatus = {};
   try {
@@ -728,7 +756,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const status = {}; // 各來源這次的讀取結果（另外發佈成 festival-status.json，給每週的檢查看）
   const skipped = [];
   // 第三欄是這個來源的影展代碼（用來從上一次存的那一份認出哪些影展是它的）；新增來源時一起寫
-  for (const [label, job, ids] of [["金馬影展官網", goldenHorse, /^gh(?:fff|ff|cff)?-\d{4}$/], ["台北電影節官網", taipeiFilmFestival, /^tff-\d{4}$/], ["高雄電影節官網", kaohsiungFilmFestival, /^kff-\d{4}$/], ["南方影展官網", southFilmFestival, /^stff-\d{4}$/], ["紀錄片影展官網", tidf, /^tidf(?:tour)?-\d{4}$/], ["酷兒影展官網", queerFilmFestival, /^tiqff-\d{4}$/], ["桃園電影節官網", taoyuanFilmFestival, /^tyff-\d{4}$/], ["女性影展官網", womenMakeWaves, /^wmw-\d{4}$/], ["兒童影展官網", ticffJob("tp"), /^ticff-\d{4}$/], ["兒童影展高雄場", ticffJob("ks"), /^ticffks-\d{4}$/], ["臺中動畫影展官網", taichungAnimation, /^tiaf-\d{4}$/], ["人權電影節 KKTIX", humanRights, /^tihrff(?:tp|ks)-\d{4}$/]]) {
+  for (const [label, job, ids] of [["金馬影展官網", goldenHorse, /^gh(?:fff|ff|cff)?-\d{4}$/], ["台北電影節官網", taipeiFilmFestival, /^tff-\d{4}$/], ["高雄電影節官網", kaohsiungFilmFestival, /^kff-\d{4}$/], ["南方影展官網", southFilmFestival, /^stff-\d{4}$/], ["紀錄片影展官網", tidf, /^tidf(?:tour)?-\d{4}$/], ["酷兒影展官網", queerFilmFestival, /^tiqff-\d{4}$/], ["桃園電影節官網", taoyuanFilmFestival, /^tyff-\d{4}$/], ["女性影展官網", () => womenMakeWaves(prev), /^wmw-\d{4}$/], ["兒童影展官網", ticffJob("tp"), /^ticff-\d{4}$/], ["兒童影展高雄場", ticffJob("ks"), /^ticffks-\d{4}$/], ["臺中動畫影展官網", taichungAnimation, /^tiaf-\d{4}$/], ["人權電影節 KKTIX", humanRights, /^tihrff(?:tp|ks)-\d{4}$/]]) {
     const o = oldStatus[label] || null;
     const plan = festSkip({ ids, prev, old: o, now, all: ALL });
     if (plan.skip) {
