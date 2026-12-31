@@ -346,7 +346,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .pill.soon,.pill.pre{background:rgba(255,159,10,.2);color:var(--orange-t)}
 .pill.gone,.pill.none,.pill.next{background:var(--chip);color:var(--fg2)}
 @media(prefers-color-scheme:dark){.pill.now{color:#30d158}.pill.off{color:#ff6961}.pill.soon,.pill.pre{color:#ffb340}}
-.item .title .pill{position:relative;top:-2px}
+.item .title .pill{position:relative;top:-2px;margin-left:0}
+.item .title.tagged .tg-t{margin-right:6px}/* 距離算在片名這邊：標籤換到下一行時才會對齊片名左緣 */
 .item.kv .right .pill{margin-left:0;font-size:var(--t-cap);padding:2px 9px}
 .item.kv .body{flex:0 0 auto}
 .item.kv .right .rv{display:inline-block;padding:3px 10px;border-radius:var(--r-full);background:var(--chip);color:var(--fg)}
@@ -1559,7 +1560,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .ls-none{padding:var(--inset)}.ls-none .ls-fan{margin-bottom:var(--gap-m)}
 .ls-none b{display:block;font-size:var(--t-h3);font-weight:700;line-height:1.3}.ls-none p{margin:var(--gap-xs) 0 0;font-size:var(--t-sub);line-height:1.5;color:var(--fg2)}
 .ls-none .btn{display:flex;align-items:center;justify-content:center}
-@media(min-width:760px){.ls-none{display:flex;align-items:center;gap:24px}.ls-none .ls-fan{flex:none;width:340px;margin-bottom:0}.ls-none div{flex:1}}
+@media(min-width:760px){.ls-none{display:flex;align-items:center;gap:24px}.ls-none .ls-fan{flex:none;width:340px;margin-bottom:0}.ls-none div{flex:1}.ls-none>div:only-child .btn{width:340px}}
 .ls-gone{padding:22px var(--inset)}.ls-gone b{display:block;font-size:var(--t-body);font-weight:600}.ls-gone p{margin:8px 0 0;font-size:var(--t-sub2);line-height:1.5;color:var(--fg2)}
 /* 編輯片單：海報、片名、「⋯」、三條線；左滑露出紅底的「移除」（--x 是往左滑了幾點） */
 .pe-row textarea.fb-area{margin:0;border-radius:0}

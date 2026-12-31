@@ -4,13 +4,14 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-31m",
+    id: "2026-12-31n",
     date: "2026/12/31",
     items: [
       { kind: "new", text: "可以做自己的片單：挑幾部片、取個名字、寫一句介紹，分享給片友或朋友。從「我的個人頁」的「片單」進去；看到喜歡的片單可以按「喜歡」，對方會收到通知" },
       { kind: "new", text: "個人頁多了「今年」：今年看過幾部，點進去照月份排，以前的年份也找得到。別人看到的只算每部片最近一次觀影，不含只有自己看得到的" },
       { kind: "better", text: "個人頁的「粉絲」和「追蹤中」移到暱稱下面" },
       { kind: "new", text: "匯出我的資料：完整備份多了片單" },
+      { kind: "better", text: "還沒有紀錄的頁面（看過、貼文、特典、待看清單、揪人看…）重新設計，看得出可以從哪裡開始" },
       { kind: "new", text: "1 月主題「阿嬤講的話」的片單，每部片多了海報、片長、線上哪裡看得到" },
       { kind: "new", text: "1 月限定徽章可以轉著看，背面刻著你的暱稱，還能做成影片分享" },
       { kind: "new", text: "評分和記錄改成一頁填完：電影頁直接點分數，哪一天看的、貼文、特典都在同一頁，全部選填，按一次「儲存」就好。存好後電影頁只留一行「我的紀錄」" },

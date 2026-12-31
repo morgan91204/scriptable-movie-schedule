@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-2112
+// @movie-schedule-app 電影行程 v2026.12.31-2127
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -675,7 +675,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .pill.soon,.pill.pre{background:rgba(255,159,10,.2);color:var(--orange-t)}
 .pill.gone,.pill.none,.pill.next{background:var(--chip);color:var(--fg2)}
 @media(prefers-color-scheme:dark){.pill.now{color:#30d158}.pill.off{color:#ff6961}.pill.soon,.pill.pre{color:#ffb340}}
-.item .title .pill{position:relative;top:-2px}
+.item .title .pill{position:relative;top:-2px;margin-left:0}
+.item .title.tagged .tg-t{margin-right:6px}/* 距離算在片名這邊：標籤換到下一行時才會對齊片名左緣 */
 .item.kv .right .pill{margin-left:0;font-size:var(--t-cap);padding:2px 9px}
 .item.kv .body{flex:0 0 auto}
 .item.kv .right .rv{display:inline-block;padding:3px 10px;border-radius:var(--r-full);background:var(--chip);color:var(--fg)}
@@ -1888,7 +1889,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .ls-none{padding:var(--inset)}.ls-none .ls-fan{margin-bottom:var(--gap-m)}
 .ls-none b{display:block;font-size:var(--t-h3);font-weight:700;line-height:1.3}.ls-none p{margin:var(--gap-xs) 0 0;font-size:var(--t-sub);line-height:1.5;color:var(--fg2)}
 .ls-none .btn{display:flex;align-items:center;justify-content:center}
-@media(min-width:760px){.ls-none{display:flex;align-items:center;gap:24px}.ls-none .ls-fan{flex:none;width:340px;margin-bottom:0}.ls-none div{flex:1}}
+@media(min-width:760px){.ls-none{display:flex;align-items:center;gap:24px}.ls-none .ls-fan{flex:none;width:340px;margin-bottom:0}.ls-none div{flex:1}.ls-none>div:only-child .btn{width:340px}}
 .ls-gone{padding:22px var(--inset)}.ls-gone b{display:block;font-size:var(--t-body);font-weight:600}.ls-gone p{margin:8px 0 0;font-size:var(--t-sub2);line-height:1.5;color:var(--fg2)}
 /* 編輯片單：海報、片名、「⋯」、三條線；左滑露出紅底的「移除」（--x 是往左滑了幾點） */
 .pe-row textarea.fb-area{margin:0;border-radius:0}
@@ -4046,13 +4047,14 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-31m",
+    id: "2026-12-31n",
     date: "2026/12/31",
     items: [
       { kind: "new", text: "可以做自己的片單：挑幾部片、取個名字、寫一句介紹，分享給片友或朋友。從「我的個人頁」的「片單」進去；看到喜歡的片單可以按「喜歡」，對方會收到通知" },
       { kind: "new", text: "個人頁多了「今年」：今年看過幾部，點進去照月份排，以前的年份也找得到。別人看到的只算每部片最近一次觀影，不含只有自己看得到的" },
       { kind: "better", text: "個人頁的「粉絲」和「追蹤中」移到暱稱下面" },
       { kind: "new", text: "匯出我的資料：完整備份多了片單" },
+      { kind: "better", text: "還沒有紀錄的頁面（看過、貼文、特典、待看清單、揪人看…）重新設計，看得出可以從哪裡開始" },
       { kind: "new", text: "1 月主題「阿嬤講的話」的片單，每部片多了海報、片長、線上哪裡看得到" },
       { kind: "new", text: "1 月限定徽章可以轉著看，背面刻著你的暱稱，還能做成影片分享" },
       { kind: "new", text: "評分和記錄改成一頁填完：電影頁直接點分數，哪一天看的、貼文、特典都在同一頁，全部選填，按一次「儲存」就好。存好後電影頁只留一行「我的紀錄」" },

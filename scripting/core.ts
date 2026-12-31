@@ -5962,8 +5962,8 @@ export function festivalPick(list: Festival[], tab: string, festId: string): { t
 }
 /** 選單上一個影展的說明：還沒結束的寫狀態（進行中／幾月幾日開始），已結束的寫期間 */
 export const festivalChipNote = (f: Festival): string => (festivalState(f) === "past" ? festivalPeriod(f) : festivalStateLabel(f));
-/** 選中的影展那一行狀態：「已結束｜2026/6/26–7/7」「進行中｜2026/11/6–11/22」 */
-export const festivalStatusLine = (f: Festival): string => `${festivalStateLabel(f)}｜${f.start.slice(0, 4)}/${festivalPeriod(f)}`;
+/** 選中的影展那一行狀態：「已結束｜6/26–7/7」「進行中｜11/6–11/22」；年份在下面的年份選單 */
+export const festivalStatusLine = (f: Festival): string => `${festivalStateLabel(f)}｜${festivalPeriod(f)}`;
 /** 這次執行已經讀到的影展（沒讀過是空的） */
 export const festivalsReady = (): Festival[] => festivalsNow;
 /** 影展有場次的日期（整個影展期間；已經結束的影展也列，可以回頭看） */

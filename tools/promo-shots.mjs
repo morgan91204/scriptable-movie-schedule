@@ -156,6 +156,15 @@ export const LISTS = {
   listEdit: { inn: true, url: () => "/?l=rainday1", go: listEditAt }, listMenu: { inn: true, url: () => "/?l=rainday1", go: async (p) => { await listEditAt(p); await p.locator(".le-m").nth(1).click(); await p.locator(".le-menu").waitFor(); await settle(p, 400); } }, listNew: { inn: true, go: async (p) => { await numAt("lists")(p); await p.locator(".bar .bell").click(); await p.locator("[name=lnm]").waitFor(); await settle(p, 500); } }, listPick: { inn: true, url: () => "/?l=rainday1", go: async (p) => { await listEditAt(p); await p.locator(".le-add .btn").click(); await p.locator(".ck").first().waitFor(); await p.locator(".item.tap .ck:not(.on)").first().click(); await settle(p, 1500); } },
   year: { inn: true, go: numAt("year") }, userLists: { inn: true, url: () => "/?u=" + encodeURIComponent("阿哲"), go: async (p) => { await p.locator(".ls-strip").waitFor(); await settle(p, 2000); } },
 };
+/** 什麼都還沒記的新帳號：各頁的空畫面（DESIGN.md「空畫面」） */
+const blank = (d) => {
+  const x = { ...d, social: structuredClone(d.social), watch: [] }, S = x.social, user = { ...S.me.user, bio: "", inv: 0 }, counts = Object.fromEntries(Object.keys(S.me.counts).map((k) => [k, 0]));
+  S.mine.list = []; Object.assign(S, { people: { list: [] }, me: { user, counts, unread: 0 }, profile: { user, counts, list: [] }, list: { user, self: true, entries: [], total: 0 }, lists: { self: true, max: 30, user, list: [] }, "lists-liked": { list: [], more: false, next: 0 } });
+  return x;
+};
+const noneOf = (go) => ({ inn: true, data: blank, set: { favorites: [], watch: [], favMovies: [] }, go: async (p) => { await tab(p, "個人頁"); await go(p); await p.locator(".ls-none").waitFor(); await settle(p, 1800); } });
+const numTo = (t) => noneOf((p) => p.locator(".pf-fol button,.pf-stat").filter({ hasText: t }).first().click()), rowTo = (t) => noneOf((p) => p.getByText(t, { exact: true }).first().click());
+export const NONE = { noneSeen: numTo("看過"), noneYear: numTo("今年"), nonePosts: numTo("貼文"), noneGifts: numTo("特典"), noneFans: numTo("粉絲"), noneFol: numTo("追蹤中"), noneWatch: rowTo("待看清單"), noneMeet: rowTo("揪人看"), noneWrap: rowTo("年度回顧") };
 /** 每一張畫面怎麼走到 */
 export const SHOTS = {
   home: { set: {}, inn: true, go: async (p) => { await p.locator(".fc,.item,.fav-c").first().waitFor(); } },

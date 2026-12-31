@@ -1134,9 +1134,7 @@ class App {
     if (!list.length) return (
       <>
         {fromFav}
-        <Section hint="在電影頁海報旁按「待看」就會加進來；評分或新增紀錄之後會自動移除。收藏是喜歡的片，待看是有興趣、還沒看的片，兩邊分開記。">
-          <Item icon="🔖" title="待看清單還是空的" subtitle="用上面的搜尋找電影，點右邊的書籤" full />
-        </Section>
+        {await this.noneCard({ t: "把想看的片收在這裡", x: "用上面的搜尋加進來，或在電影頁按「待看」。看過之後會自動移除。", fan: "new" })}
       </>
     );
     const job = this.watchRowsJob();
@@ -3156,11 +3154,12 @@ class App {
       && (!f.x || (f.x === "post" ? !!e.x : f.x === "gift" ? (e.gn || 0) > 0 : f.x === "cinema" ? inCinema(e) : !/^\d{4}-/.test(e.seen || "")));
     const filtering = !!(f.sc || f.yr || f.x);
     const entries = (r.entries || []).filter(pass).sort((a, b) => (by === "score" ? (!a.s !== !b.s ? (a.s ? -1 : 1) : dir * (a.s - b.s) || b.at - a.at) : dir * (by === "title" ? a.title.localeCompare(b.title, "zh-Hant") || a.at - b.at : by === "seen" ? seenDay(a).localeCompare(seenDay(b)) || a.at - b.at : a.at - b.at)));
+    const none = !r.self || r.total || (r.entries || []).length || people.length ? "" : await this.noneCard(kind === "films" ? { t: "記下看過的第一部片", x: "分數、日期、影城，想填哪樣都可以。", btn: "新增紀錄", onTap: () => this.openPicker(), fan: true } : kind === "followers" ? { t: "還沒有粉絲", x: "把個人頁分享給朋友，他們就能追蹤你。" } : { t: "還沒有追蹤任何人", x: "追蹤之後，他們看了什麼會出現在社群。", btn: "搜尋片友", onTap: () => this.openPeople() });
     const listThumb = entries.length ? await this.diaryThumbs(entries) : () => undefined;
     return (
-      <Page title={`${TITLE[kind]}（${r.total}）`} subtitle={who} onBack={() => { this.listF = this.listFDraft = null; this.back(); }}>
+      <Page title={none ? TITLE[kind] : `${TITLE[kind]}（${r.total}）`} subtitle={who} onBack={() => { this.listF = this.listFDraft = null; this.back(); }}>
         {kind === "films" && (r.entries || []).length > 1 ? this.listBar(filtering ? `符合 ${entries.length} 部` : `共 ${r.total} 部`, f, DIARY_SORTS, sort.id, (id) => { this.settings.diarySort = id; saveSettings(this.settings); }) : null}
-        {kind === "films" ? (
+        {none ? none : kind === "films" ? (
           <Section hint={r.total > (r.entries || []).length ? `只${filtering ? "在" : "列"}最近 ${(r.entries || []).length} 筆${filtering ? "裡找" : ""}。` : r.self ? "含你設成只有自己看得到的那幾筆。" : ""}>
             {filtering && !entries.length ? <Note text="沒有符合的片。" /> : entries.length ? <div class="en-list">{entries.map((e) => this.filmRow(e, () => (r!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), listThumb(e.k), !!r!.self, !!r!.self || !!r!.pub, r!.user || undefined))}</div> : <Note text="還沒有看過的片。" />}
           </Section>
@@ -3197,13 +3196,15 @@ class App {
     const leave = () => { this.listF = this.listFDraft = null; this.back(); };
     if (!m) return <Page title="貼文" subtitle={who} onBack={leave}><Section><Note kind="warn" text={failed} /></Section></Page>;
     const thumb = m.posts.length ? await this.diaryThumbs(m.posts.filter((x, i, all) => all.findIndex((y) => y.k === x.k) === i) as unknown as DiaryEntry[]) : () => undefined;
+    const none = m.self && !m.posts.length && !filtering ? await this.noneCard({ t: "還沒有貼文", x: "看完一部片，寫幾句給片友看。", btn: "新增紀錄", onTap: () => this.openPicker() }) : "";
     return (
       <Page title="貼文" subtitle={who} onBack={leave}>
         {m.all > 1 || filtering ? this.listBar(`${filtering ? "符合" : "共"} ${m.total} ${m.exact ? "則" : "部"}`, f, POST_SORTS, sortId, (id) => { this.settings.diarySort = id; saveSettings(this.settings); }) : null}
-        <div class={"disc full" + (m.all > 1 || filtering ? " gap" : "")}>
+        {none}
+        {none ? null : <div class={"disc full" + (m.all > 1 || filtering ? " gap" : "")}>
           {m.posts.length ? <div class="po-list">{m.posts.map((x) => this.postCard(x, thumb(x.k), m.self, m.self || m.pub, m.user || undefined))}</div> : <Section><Note text={filtering ? "沒有符合的貼文。" : "還沒有發過貼文。"} /></Section>}
           {m.self && m.posts.length ? <p class="hint">含你設成只有自己看得到的那幾筆。</p> : null}
-        </div>
+        </div>}
         {m.more ? <div class="pc-more"><button class="pf-btn" onTap={async () => { try { await load(m.next); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>更多</button></div> : null}
         {this.listSheet([
           { id: "sc", title: "分數", opts: [{ id: "hi", label: "8–10 分" }, { id: "mid", label: "5–7 分" }, { id: "lo", label: "1–4 分" }] },
@@ -4558,16 +4559,28 @@ class App {
       </button>
     );
   }
+  /** 空畫面（DESIGN.md「空畫面」）：標題、一句說明、最多一顆主色按鈕；fan = 疊海報（listSeed），湊不到三張就不放 */
+  async noneCard(o: { t: string; x: string; btn?: string; onTap?: () => unknown; fan?: boolean | "new" /* new = 不放看過的（待看） */ }): Promise<string> {
+    const seed = o.fan ? await this.listSeed(o.fan !== "new") : [], thumb = seed.length >= 3 ? await this.listFilmThumbs(seed) : null;
+    return (
+      <Section>
+        <div class="ls-none">
+          {thumb ? <span class="ls-fan" aria-hidden="true">{seed.map((f) => <i>{this.posterBox(f.t, thumb(f))}</i>)}</span> : null}
+          <div><b>{o.t}</b><p>{o.x}</p>{o.btn ? <button class="btn primary" onTap={o.onTap}>{o.btn}</button> : null}</div>
+        </div>
+      </Section>
+    );
+  }
   /** 還沒有片單時放的海報：自己看過、收藏、待看的片，不夠再用票房前幾名補。只有自己看得到 */
-  listSeedMem: { at: number; f: ListFilm[] } | null = null;
-  async listSeed(): Promise<ListFilm[]> {
-    if (this.listSeedMem && Date.now() - this.listSeedMem.at < 600e3) return this.listSeedMem.f;
+  listSeedMem: { at: number; own: boolean; f: ListFilm[] } | null = null;
+  async listSeed(own = true): Promise<ListFilm[]> {
+    if (this.listSeedMem && this.listSeedMem.own === own && Date.now() - this.listSeedMem.at < 600e3) return this.listSeedMem.f;
     const out: ListFilm[] = [], put = (f: ListFilm) => { if (out.length < 5 && !out.some((x) => x.k === f.k)) out.push(f); };
-    const seen = await social<{ entries?: DiaryEntry[] }>("list", { kind: "films" }).then((r) => r.entries || [], () => [] as DiaryEntry[]);
+    const seen = !own ? [] : await social<{ entries?: DiaryEntry[] }>("list", { kind: "films" }).then((r) => r.entries || [], () => [] as DiaryEntry[]);
     for (const e of seen) put({ k: e.k, t: e.title, ...(/^(tt|tm)\d+$/.test(e.fid || "") ? { i: e.fid } : {}) });
     for (const f of [...(this.settings.favMovies || []), ...(this.settings.watch || [])]) { if (out.length >= 5) break; put(await listFilmOf(f.title, f.y ? `${f.y}-01-01` : "", f.fid)); }
     if (out.length < 5) for (const b of ((await loadBoxOffice().catch(() => null)) || { list: [] }).list.slice(0, 8)) put(await listFilmOf(b.name, b.release));
-    this.listSeedMem = { at: Date.now(), f: out };
+    this.listSeedMem = { at: Date.now(), own, f: out };
     return out;
   }
   openLists(tab: "mine" | "liked" = "mine"): void { this.listTab = tab; this.listsMem = this.likedMem = null; this.go(() => this.listsView(), "讀取片單…"); }
@@ -4590,21 +4603,13 @@ class App {
     const mine = this.listsMem as App["listsMem"], likes = this.likedMem as App["likedMem"];
     if (fail || !mine || !likes) return <Page title="片單" onBack={() => this.back()}>{this.listFail(fail, () => { this.listsMem = this.likedMem = null; })}</Page>;
     const list = liked ? likes.list : mine.list, bare = !mine.list.length && !likes.list.length; // 兩邊都空的：只留一張卡片，不放寫著 0 的分頁
-    const seed = !liked && !list.length ? await this.listSeed() : [];
-    const thumb = await this.listFilmThumbs([...list.flatMap((c) => c.f), ...seed]);
+    const thumb = await this.listFilmThumbs(list.flatMap((c) => c.f));
     const add = () => (mine.list.length >= LIST_MAX ? this.ui.toast(`最多 ${LIST_MAX} 份片單，先刪掉用不到的`) : this.listEdit());
-    const none = !list.length;
+    const none = !list.length, empty = !none ? "" : await this.noneCard(liked ? { t: "還沒有喜歡的片單", x: "看片友的片單時按「喜歡」，就會收在這裡。" } : { t: "做一份自己的片單", x: "挑幾部片、取個名字，就能分享。", btn: "新增片單", onTap: add, fan: true });
     return (
       <Page title="片單" onBack={() => this.back()} right={none && !liked ? undefined : <button class="bell" aria-label="新增片單" onTap={add}><i class="plus" aria-hidden="true" /></button>}>
         {bare && !liked ? null : <Seg active={this.listTab} items={[{ id: "mine", label: "我的片單", ...(mine.list.length ? { n: mine.list.length } : {}) }, { id: "liked", label: "喜歡的片單", ...(likes.more || !likes.list.length ? {} : { n: likes.list.length }) }]} onPick={(id) => { this.listTab = id as "mine" | "liked"; }} />}
-        <Section>
-          {list.length ? list.map((c) => this.listRow(c, thumb)) : liked ? <div class="ls-none"><b>還沒有喜歡的片單</b><p>看片友的片單時按「喜歡」，就會收在這裡。</p></div> : (
-            <div class="ls-none">
-              {seed.length >= 3 ? <span class="ls-fan" aria-hidden="true">{seed.map((f) => <i>{this.posterBox(f.t, thumb(f))}</i>)}</span> : null}
-              <div><b>做一份自己的片單</b><p>挑幾部片、取個名字，就能分享。</p><button class="btn primary" onTap={add}>新增片單</button></div>
-            </div>
-          )}
-        </Section>
+        {list.length ? <Section>{list.map((c) => this.listRow(c, thumb))}</Section> : empty}
         {liked && likes.more ? <div class="pc-more"><button class="pf-btn" onTap={async () => { try { const r = await social<{ list: ListCard[]; more: boolean; next: number }>("lists", { liked: 1, offset: likes.next }); this.likedMem = { at: likes.at, list: [...likes.list, ...(r.list || []).filter((c) => !likes.list.some((x) => x.code === c.code))], more: !!r.more, next: r.next }; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>更多</button></div> : null}
       </Page>
     );
@@ -4862,10 +4867,11 @@ class App {
     const months: { m: number; n: number; rows: DiaryEntry[] }[] = [];
     for (const e of shown) { const mo = Number(e.seen.slice(5, 7)); if (!months.length || months[months.length - 1].m !== mo) months.push({ m: mo, n: list.filter((x) => Number(x.seen.slice(5, 7)) === mo).length, rows: [] }); months[months.length - 1].rows.push(e); }
     const open = async (e: DiaryEntry) => { if (!self) return this.openTitle(e.title, e.fid); const hit = await this.myEntry(e.k); this.go(() => this.entryView(e.title, hit || undefined), "讀取中…"); };
+    const none = list.length ? "" : !self ? <Section><Note text={`${y} 年還沒有紀錄。`} /></Section> : await this.noneCard({ t: `${y} 年還沒有紀錄`, x: "填了觀影日期的片，會照月份排在這裡。", btn: "新增紀錄", onTap: () => this.openPicker() });
     return (
       <Page title={`${y} 年看過的片`} subtitle={user ? user.name : undefined} onBack={() => this.back()}>
         {m.years.length > 1 ? <Chips scroll>{m.years.map((v) => <Chip label={String(v)} muted={v !== y} onTap={() => pick(v)} />)}</Chips> : null}
-        {list.length ? <p class="ly-sum"><b>{list.length} 部</b>{cin ? <span>在電影院看 {cin} 部</span> : null}</p> : <Section><Note text={`${y} 年還沒有紀錄。`} /></Section>}
+        {list.length ? <p class="ly-sum"><b>{list.length} 部</b>{cin ? <span>在電影院看 {cin} 部</span> : null}</p> : none}
         {months.map((g) => <Section title={`${g.m} 月（${g.n} 部）`}><div class="en-list">{g.rows.map((e) => this.filmRow(e, () => open(e), thumb(e.k), self))}</div></Section>)}
         {list.length > shown.length ? <button class="auto-more" onTap={() => { this.yrMax += NOW_PAGE * 2; }}>{`讀取中…已顯示 ${shown.length}／${list.length} 部`}</button> : null}
         {self && m.undated && shown.length === list.length ? <div class="ly-un">{this.undatedBar(m.undated)}</div> : null}
@@ -5544,13 +5550,15 @@ class App {
     const dated = list.filter((e) => datesOf(e).length);
     const years = Array.from(new Set(dated.flatMap((e) => datesOf(e).map((d) => Number(d.slice(0, 4)))))).sort((a, b) => b - a);
     const undated = list.length - dated.length;
-    if (!years.length)
+    if (!years.length) {
+      const none = await this.noneCard(list.length ? { t: "看過的片都還沒有日期", x: "補上觀影日期，才知道是哪一年看的。" } : { t: "年度回顧從第一部片開始", x: "看過的片填上觀影日期，年底就有回顧。", btn: "新增紀錄", onTap: () => this.openPicker(), fan: true });
       return (
         <Page title="年度回顧" onBack={() => this.back()}>
-          <Section><Empty icon="🎞" text={list.length ? "看過的片都還沒有填觀影日期，算不出是哪一年看的。補上觀影日期就可以了。" : "還沒有看過的片。看過的片評個分、填上觀影日期，年底就有回顧可以看。"} /></Section>
+          {none}
           {undated ? this.undatedBar(undated) : null}
         </Page>
       );
+    }
     const year = years.indexOf(this.yearPick) >= 0 ? this.yearPick : years[0];
     const es = dated.map((e) => { const d = datesOf(e).filter((x) => Number(x.slice(0, 4)) === year).sort().pop(); return d ? (d === e.seen ? e : { ...e, seen: d }) : null; }).filter(Boolean) as DiaryEntry[];
     if (this.yearMode === "top") return this.yearTopBody(year, years, es, user, undated);
@@ -5667,10 +5675,11 @@ class App {
     const years: { y: string; items: Gift[] }[] = [];
     for (const g of sorted.slice(0, this.giftLimit)) { const y = yearOf(g); const grp = years.find((x) => x.y === y); if (grp) grp.items.push(g); else years.push({ y, items: [g] }); }
     const add = () => this.openPicker({ gift: true });
+    const none = !name && !failed && !list.length ? await this.noneCard({ t: "記下拿到的特典", x: "看電影拿到的海報、小卡，都可以收在這裡。", btn: "記特典", onTap: add }) : "";
     return (
-      <Page title={name ? "特典" : "我的特典"} subtitle={name || undefined} onBack={() => { this.filt = ""; this.back(); }} right={!name && !failed ? <button class="bar-save bar-wide" onTap={add}>＋ 記特典</button> : undefined}>
+      <Page title={name ? "特典" : "我的特典"} subtitle={name || undefined} onBack={() => { this.filt = ""; this.back(); }} right={!name && !failed && list.length ? <button class="bar-save bar-wide" onTap={add}>＋ 記特典</button> : undefined}>
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : !list.length ? (
-          <div class="group"><p class="rec-none">{name ? "還沒記過特典。" : <><b>還沒記過特典。</b>看電影拿到的海報、小卡，都可以記在這裡。</>}</p></div>
+          name ? <div class="group"><p class="rec-none">還沒記過特典。</p></div> : none
         ) : <>
           {list.length > 1 ? this.filtBar([{ id: "gsort", text: sort.label, on: false, menu: GIFT_SORTS.map((o) => ({ label: o.label, on: o.id === sort.id, onTap: () => { this.settings.giftSort = o.id; this.giftLimit = GIFT_PAGE; saveSettings(this.settings); } })) }]) : null}
           {years.length > 1 ? <p class="hint gl-n">共 {list.length} 件</p> : null}
@@ -11547,7 +11556,7 @@ class App {
       const old = (this.diaryMem ? this.diaryMem.list : []).find((x) => x.k === k), list = (this.diaryMem ? this.diaryMem.list : []).filter((x) => x.k !== k);
       if (r.entry && old && r.entry.pn === undefined && old.pn !== undefined) r.entry.pn = old.pn; // 這個回應不帶貼文數：沿用原本的
       this.diaryMem = { at: Date.now(), list: r.entry ? [r.entry, ...list] : list };
-      dropNotesCache(title); this.feedMem = this.postsMem = null; this.postMem = null; // 討論區、動態上那則貼文顯示的觀影紀錄是同一筆：下次打開重讀
+      dropNotesCache(title); this.feedMem = this.postsMem = null; this.postMem = null; this.yrMem = this.listSeedMem = null; // 討論區、動態上那則貼文顯示的觀影紀錄是同一筆：下次打開重讀
       const want = Array.isArray(body.how) ? (body.how as string[]).slice().sort().join(",") : null;
       const got = ((r.entry && r.entry.how) || []).slice().sort().join(",");
       if (want !== null && want !== got) { await this.ui.toast("觀影方式沒有存進去，請過一分鐘再試一次"); return; }
@@ -16571,10 +16580,12 @@ class App {
     const r = await social<{ list: MeetRow[] }>("meet-mine").catch(() => null);
     const now = Date.now(), list = r ? r.list : [];
     const row = (m: MeetRow) => <Item title={m.f || "看電影"} subtitle={[m.own ? "你揪的" : `${m.by}揪的`, m.pick ? `決定 ${this.meetWhen(m.pick)}` : m.end < now ? "場次都過了" : `${m.sn} 場・${m.n} 位回覆`].join("・")} onTap={() => this.go(() => this.meetView(m.id), "讀取中…")} />;
+    const start = () => { this.meetUndo(); this.meetStart(); };
+    const none = r && !list.length ? await this.noneCard({ t: "約朋友看電影", x: "挑幾場傳過去，看哪一場最多人能去。", btn: "揪人看", onTap: start }) : "";
     return (
       <Page title="揪人看" onBack={() => this.back()}>
-        {!r ? <Note kind="warn" text="暫時連不上，請稍後再試。" /> : list.length ? <Section hint="最後一場過後 7 天會自動刪除。">{list.map(row)}</Section> : <Section><Note text="目前沒有進行中的揪人。" /></Section>}
-        <Button label="揪人看" kind="secondary" onTap={() => { this.meetUndo(); this.meetStart(); }} />
+        {!r ? <Note kind="warn" text="暫時連不上，請稍後再試。" /> : list.length ? <Section hint="最後一場過後 7 天會自動刪除。">{list.map(row)}</Section> : none}
+        {none ? null : <Button label="揪人看" kind="secondary" onTap={start} />}
       </Page>
     );
   }

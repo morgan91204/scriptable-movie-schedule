@@ -2,7 +2,7 @@
 // node tools/design-check.mjs [頁面,…|all] [寬度,…] [light|dark|both] [截圖資料夾]
 // 文字放大：DESIGN_FS=1.5 node tools/design-check.mjs …
 // 資料是正式網站的、帳號是虛構的示範帳號（tools/promo-shots.mjs），不會寫進正式網站。有要修的地方就結束碼 1。
-import { launch, demo, open, settle, tab, ready, manyWatch, SHOTS, LISTS } from "./promo-shots.mjs";
+import { launch, demo, open, settle, tab, ready, manyWatch, SHOTS, LISTS, NONE } from "./promo-shots.mjs";
 import { measure } from "./textsize-measure.mjs";
 import { design } from "./design-measure.mjs";
 import { ADMIN } from "./admin-shots.mjs";
@@ -48,6 +48,7 @@ const PAGES = {
   rec: { url: SHOTS.film.url, inn: true, go: recAt }, recNew: { url: (d) => "/?m=" + encodeURIComponent(d.films[2]), inn: true, go: recAt }, recMine: { url: SHOTS.film.url, inn: true, go: mineAt }, recScore: { url: SHOTS.film.url, inn: true, go: async (p) => { await mineAt(p); await p.locator(".sec-act").first().click(); await p.locator(".cm-num").first().waitFor(); await settle(p, 800); } },
   streams: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2000); await p.locator(".hero-stream").first().click(); await p.locator(".sh .sm-w").first().waitFor(); await settle(p, 800); } }, // 電影頁「哪裡可以線上看」的面板
   cities: { go: async (p) => { await tab(p, "影城"); await settle(p, 800); } }, social: SHOTS.social, me: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
+  ...NONE, // 新帳號的空畫面
   ...LISTS, // 片單、今年（promo-shots.mjs）
   settings: { inn: true, go: setting }, textSize: { inn: true, go: async (p) => { await setting(p); await p.locator("#root .item", { hasText: "文字大小" }).first().click(); await p.locator(".tz").waitFor(); await settle(p, 500); } }, shareApp: { inn: true, go: async (p) => { await setting(p); await p.getByText("把片刻分享給朋友", { exact: true }).first().click(); await p.locator(".fixbar").waitFor(); await settle(p, 500); } }, log: { inn: true, go: async (p) => { await setting(p); await p.locator("#root .item", { hasText: "更新內容" }).first().click(); await p.locator(".cl-h").first().waitFor(); await settle(p, 400); } }, about: { inn: true, go: async (p) => { await setting(p); await p.getByText("關於片刻", { exact: true }).first().click(); await p.locator(".tmdb-cr").waitFor(); await settle(p, 900); } }, meet: SHOTS.meet, watch: SHOTS.watch,
   watchMany: { inn: true, set: many, go: SHOTS.watch.go }, watchAt: { inn: true, set: many, go: watchAt }, watchOn: { inn: true, set: many, go: async (p) => { await watchAt(p); await p.locator(".fs-row", { hasText: "Netflix" }).click(); await p.waitForTimeout(300); await p.locator(".sh-r").click(); await settle(p, 1500); } }, // 待看清單片很多：平常、選平台的面板、篩選後

@@ -300,7 +300,7 @@ export function Item(props: {
       {props.icon ? ((svg) => (svg ? <span class="ico lu-i">{svg}</span> : <span class="ico">{props.icon}</span>))(emojiIcon(props.icon)) : null}
       {props.av || null}
       <div class="body">
-        <div class={(props.tag && !props.kv) || cbr ? "title tagged" : "title"}>{props.fav ? ((cs) => esc(cs.slice(0, -1).join("")) + `<span class="fav-g">${esc(cs.slice(-1).join(""))}${lucide("heart!", 14, "fav-mk")}</span>`)(Array.from(props.title)) : esc(props.title)}{cbr ? <span class="cb-tag">連映</span> : null}{props.tag && !props.kv ? <span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span> : null}</div>
+        <div class={(props.tag && !props.kv) || cbr ? "title tagged" : "title"}>{props.fav ? ((cs) => esc(cs.slice(0, -1).join("")) + `<span class="fav-g">${esc(cs.slice(-1).join(""))}${lucide("heart!", 14, "fav-mk")}</span>`)(Array.from(props.title)) : props.tag && !props.kv ? <span class="tg-t">{esc(props.title)}</span> : esc(props.title)}{cbr ? <span class="cb-tag">連映</span> : null}{props.tag && !props.kv ? <span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span> : null}</div>
         {/* 多行說明（用換行分開）：每行各自一行、太長就截斷，第二行起淡一階 */}
         {props.segs && props.segs.length ? <div class="sub segs"><div>{props.segs.map((t) => `<span>${esc(t)}</span>`).join("")}</div></div> : null}
         {props.subtitle ? (props.subtitle.includes("\n") ? props.subtitle.split("\n").map((l, i) => <div class={"sub one" + (i ? " dim" : "")}>{segs(l)}</div>) : <div class={props.full ? "sub full" : "sub"}>{esc(props.subtitle)}{props.subFav ? lucide("heart!", 12, "fav-mk") : null}</div>) : null}

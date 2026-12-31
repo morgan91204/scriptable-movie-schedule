@@ -6411,7 +6411,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return { tabs, tab: at, items, f: (picked && items.indexOf(picked) >= 0 ? picked : items[0]) || null };
   }
   var festivalChipNote = (f) => festivalState(f) === "past" ? festivalPeriod(f) : festivalStateLabel(f);
-  var festivalStatusLine = (f) => `${festivalStateLabel(f)}｜${f.start.slice(0, 4)}/${festivalPeriod(f)}`;
+  var festivalStatusLine = (f) => `${festivalStateLabel(f)}｜${festivalPeriod(f)}`;
   var festivalsReady = () => festivalsNow;
   function festivalDates(f) {
     return Array.from(new Set(f.sessions.map((x) => x.date))).sort();
@@ -9127,7 +9127,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.31-2112",
+    version: "2026.12.31-2127",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
