@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-1228
+// @movie-schedule-app 電影行程 v2026.12.31-1333
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2212,14 +2212,20 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .mon-r li::before{content:"";position:absolute;left:2px;top:.8em;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--fg2)}
 .mon-m{border-top:1px solid var(--line)}
 .mon-all{border-top:0}
-/* 人工挑片單的主題頁：說明、每部一列（片名和「寫貼文」同一行） */
+/* 人工挑片單的主題頁：說明、每部一列（海報、片長、平台另外讀，讀不到就只有文字） */
 .mp-say{margin:0;padding:0 var(--inset) var(--gap-note);font-size:var(--t-sub);line-height:1.6}
 .mp-l{list-style:none;margin:0;padding:0}
 .mp-l>li{position:relative;padding:12px var(--inset)}
 .mp-l>li+li::before{content:"";position:absolute;top:0;right:0;left:var(--inset);height:1px;background:var(--line)}
 .mp-l p{margin:0}
-.mp-t{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--gap-s)}
-.mp-n{flex:1;min-width:0;min-height:var(--h-m);font-size:var(--t-call);font-weight:600;line-height:1.35;text-align:left;color:var(--fg);word-break:keep-all;overflow-wrap:anywhere}
+.mp-l.pic>li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:var(--gap-note)}
+.mp-l.pic>li+li::before{left:calc(var(--inset) + 76px)}
+.mp-p{display:block;height:96px}
+.mp-p>*,.mp-p img{display:block;width:64px;height:96px;border-radius:var(--r-sm);object-fit:cover}
+.mp-p>.none{background:var(--chip)}
+.mp-n{display:block;width:100%;min-height:28px;margin-top:-3px;font-size:var(--t-call);font-weight:600;line-height:1.35;text-align:left;color:var(--fg);word-break:keep-all;overflow-wrap:anywhere}
+.mp-f{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-s);margin-top:var(--gap-s)}
+.mp-f>span{min-width:0;font-size:var(--t-foot);line-height:1.4;color:var(--fg2)}
 .mp-w{flex:none;display:flex;align-items:center;justify-content:center;min-height:var(--h-m);padding:0 12px;border-radius:var(--r-ctl);background:var(--chip);font-size:var(--t-foot);font-weight:600;color:var(--fg)}
 .mp-ok{flex:none;display:flex;align-items:center;min-height:var(--h-m);font-size:var(--t-foot);font-weight:600;color:var(--green-t)}
 .mp-m{font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}
@@ -3891,9 +3897,10 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-31i",
+    id: "2026-12-31j",
     date: "2026/12/31",
     items: [
+      { kind: "new", text: "1 月主題「阿嬤講的話」的片單，每部片多了海報、片長、線上哪裡看得到" },
       { kind: "new", text: "評分和記錄改成一頁填完：電影頁直接點分數，哪一天看的、貼文、特典都在同一頁，全部選填，按一次「儲存」就好。存好後電影頁只留一行「我的紀錄」" },
       { kind: "better", text: "改分數、選看完的感覺、取消評分，都移到「我的紀錄」" },
       { kind: "better", text: "記特典的「選配圖」改叫「選海報圖」" },

@@ -29,7 +29,9 @@ const amaData = (n, o = {}) => (d) => {
   if (n > 1) for (const u of [x.social.me.user, ...x.social.feed.list.map((e) => e.by)]) if (u) u.bg = "m2027-01:ama";
   return x;
 };
-const amaBox = async (p, list = true) => { await p.route((u) => decodeURIComponent(u.href).includes("/theme-ama.json"), (r) => (list ? r.fulfill({ json: { id: "ama", ...AMA } }) : r.fulfill({ status: 404, body: "" }))); await tab(p, "個人頁"); await p.locator(".bx.mini").click(); await p.locator(".bx-all").waitFor(); await settle(p, 900); };
+// 海報、片長、平台：THEME_X = 放 theme-<代號>-x.json 的資料夾（tools/month-extra.mjs 輸出的），沒給就讀正式的
+const extra = async (p, id) => { const f = process.env.THEME_X && path.join(process.env.THEME_X, `theme-${id}-x.json`); if (f && fs.existsSync(f)) await p.route((u) => decodeURIComponent(u.href).includes(`/theme-${id}-x.json`), (r) => r.fulfill({ contentType: "application/json", body: fs.readFileSync(f) })); };
+const amaBox = async (p, list = true) => { await extra(p, "ama"); await p.route((u) => decodeURIComponent(u.href).includes("/theme-ama.json"), (r) => (list ? r.fulfill({ json: { id: "ama", ...AMA } }) : r.fulfill({ status: 404, body: "" }))); await tab(p, "個人頁"); await p.locator(".bx.mini").click(); await p.locator(".bx-all").waitFor(); await settle(p, 900); };
 const amaPage = (list) => async (p) => { await amaBox(p, list); await p.locator(".bx-all .bx-s", { hasText: "阿嬤講的話" }).click(); await p.locator(".mp-say").waitFor(); await settle(p, 900); };
 // 新增頁面時加在這裡：u＝網址、inn＝要登入、go＝怎麼走到
 const PAGES = {

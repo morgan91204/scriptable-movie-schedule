@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { buildSync } from "esbuild";
 import { monthInit, monthCount, monthNow, monthTheme, monthAdmin, monthPushLine } from "../web/month.js";
 import { MONTHS, WEEKS } from "../web/month-plan.js";
-import { picksOf, keepOld } from "../tools/month-picks.mjs";
+import { picksOf, keepOld, extraOf, mergeExtra } from "../tools/month-picks.mjs";
 let bad = 0;
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + name + (ok ? "" : `\n    得到 ${JSON.stringify(got)}\n    應該 ${JSON.stringify(want)}`)); };
 const src = (code) => { const b = buildSync({ stdin: { contents: code, resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, logLevel: "silent" }); return import("data:text/javascript;base64," + Buffer.from(b.outputFiles[0].text).toString("base64")); };
@@ -18,6 +18,13 @@ eq("20 部、編號不重複", [LIST.length, new Set(LIST.map((x) => x.t)).size,
 eq("沒核對過語言來源的不發佈", picksOf(all.map((x, i) => (i ? x : { ...x, ok: "" })), core.communityKey).f.length, 19);
 eq("同名的兩部帶年份，不放單獨的片名", ["聽說", "聽說〔2009〕", "丈夫的秘密", "丈夫的秘密〔1960〕"].map((k) => file.k.includes(k)), [false, true, false, true]);
 eq("開始之後少了片就沿用上一份；開始之前、只加不減照新的", [keepOld(file, { t: file.t.slice(1) }, true), keepOld(file, { t: file.t.slice(1) }, false), keepOld({ t: file.t.slice(1) }, file, true), keepOld(null, file, true)], [true, false, false, false]);
+
+// 海報、片長、哪裡看得到
+const tw = { hami: { 7: ["", "s"] }, fri: { 7: ["", "r"] }, litv: {} }, P = (...n) => n.map((provider_name) => ({ provider_name }));
+eq("平台：訂閱、只能租、只能買分開，同一家不重複", extraOf({ id: 7, poster_path: "/a.jpg", runtime: 90, "watch/providers": { results: { TW: { flatrate: P("Netflix"), rent: P("Netflix", "Apple TV"), buy: P("Apple TV", "Google Play") } } } }, tw, 5), { p: "/a.jpg", m: 90, s: ["Netflix", "Hami Video"], r: ["Apple TV", "friDay 影音"], b: ["Google Play"], d: 5 });
+eq("沒有海報、片長、平台", extraOf({ id: 8, runtime: 0 }, null, 5), { s: [], r: [], b: [], d: 5 });
+eq("海報路徑怪的不收", extraOf({ id: 8, poster_path: "https://x/a.jpg" }, null, 5).p, undefined);
+eq("沒查到留舊的，滿 150 天、不在片單的拿掉", mergeExtra({ 1: { d: 60 }, 2: { d: 49 }, 3: { d: 190 } }, { 4: { d: 200 } }, [1, 2, 4], 199), { 1: { d: 60 }, 4: { d: 200 } });
 
 // 伺服器
 let up = true;

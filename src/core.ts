@@ -801,8 +801,8 @@ export function dropStaleCaches(version: string): void {
 
 // ───────────────────────── 每月主題的名單 ─────────────────────────
 /** 某個主題有哪些片算（tools/month.mjs 排的，伺服器判斷也用同一份）：回片名鍵的集合；讀不到回 null。打開主題頁、新增紀錄時才讀 */
-/** 人工挑的片單（tools/ama.json）多了 t（TMDB 編號）和 f（要列出來的每一部）：l 語言、s 一句話、w 內容提醒、v 版本說明 */
-export interface ThemeFilm { t: number; k: string; n: string; y: number; l: string; s: string; w?: string; v?: string }
+/** 人工挑的片單（tools/ama.json、tools/hist.json）多了 t（TMDB 編號）和 f（要列出來的每一部）：l 語言、c 導演或國家、s 一句話、w 內容提醒、v 版本說明 */
+export interface ThemeFilm { t: number; k: string; n: string; y: number; l?: string; c?: string; s: string; w?: string; v?: string }
 export interface ThemeList { k: Set<string>; t?: Set<number>; f: ThemeFilm[] }
 const themeMem: Record<string, { at: number; job: Promise<ThemeList | null> }> = {};
 export function loadTheme(id: string, year: string): Promise<ThemeList | null> {
@@ -827,6 +827,19 @@ export function loadTheme(id: string, year: string): Promise<ThemeList | null> {
   })();
   themeMem[mk] = { at: Date.now(), job };
   return job;
+}
+/** 人工片單每一部的海報、片長、哪裡看得到（tools/month-extra.mjs，一天查一次）：TMDB 編號 → p 海報、m 分鐘、s 訂閱或免費的平台、r 只能租的、b 只能買的、d 哪一天查的（台灣日期，從 1970 起算） */
+interface ThemeExtra { id: string; updated: number; f: Record<string, { p?: string; m?: number; s?: string[]; r?: string[]; b?: string[]; d: number }> }
+/** at = 看得到的平台那一行（查過沒有是「沒查到平台」；資料滿 3 天是空的，不拿舊資料說看得到） */
+export interface ThemeMore { poster: string; mins: number; at: string }
+export async function loadThemeExtra(id: string): Promise<Map<number, ThemeMore> | null> {
+  const d = await loadServed<ThemeExtra>(`theme-${id}-x`, FESTIVAL_URL.replace(/festival\.json$/, `theme-${id}-x.json`), 24 * 150, (x) => !!x.f).catch(() => null);
+  if (!d) return null;
+  const day = Math.floor((Date.now() + 8 * 3600e3) / 864e5), names = (l?: string[]) => (l || []).map((n) => STREAM_NAME[n] || n).filter((n, i, a) => a.indexOf(n) === i).join("、");
+  return new Map(Object.entries(d.f).filter(([, x]) => day - x.d < 150).map(([t, x]) => [Number(t), {
+    poster: x.p && TMDB_PATH.test(x.p) ? "https://image.tmdb.org/t/p/w342" + x.p : "", mins: x.m || 0,
+    at: day - x.d >= 3 ? "" : names(x.s) || (x.r && x.r.length ? "租借：" + names(x.r) : x.b && x.b.length ? "購買：" + names(x.b) : "沒查到平台"),
+  }]));
 }
 /** 這部片在名單裡嗎（分開過的片，鍵後面帶〔年份〕） */
 export const themeHas = (set: ThemeList, title: string): boolean => {

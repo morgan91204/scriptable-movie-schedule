@@ -192,6 +192,11 @@ jobs:
       - name: 每月主題的名單（徽章的每月限定：哪些片算哪個主題，見 tools/month.mjs）
         run: |
           node tools/month.mjs "$RUNNER_TEMP/meta.json" "$RUNNER_TEMP" "$RUNNER_TEMP/themes" || echo "每月主題的名單這次略過"
+          mkdir -p "$RUNNER_TEMP/themes-prev"
+          for ID in ama hist; do tools/prev-data.sh "theme-$ID-x.json" "$RUNNER_TEMP/themes-prev/theme-$ID-x.json"; done
+          [ ! -d "$RUNNER_TEMP/themes" ] || node tools/month-extra.mjs "$RUNNER_TEMP/themes" "$RUNNER_TEMP/streams-tw.json" "$RUNNER_TEMP/themes-prev" || echo "片單的海報、平台這次略過"
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # 人工片單的海報、片長、哪裡看得到，一天查一次
       - name: 發佈影展劇照的備份到 img 分支（要比影展資料先發佈：資料裡的圖片網址指向這裡）
         run: |
           tools/publish-images.sh "$RUNNER_TEMP/fest-img"

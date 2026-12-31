@@ -373,6 +373,7 @@
     loadSoonBoard: () => loadSoonBoard,
     loadStreamsTw: () => loadStreamsTw,
     loadTheme: () => loadTheme,
+    loadThemeExtra: () => loadThemeExtra,
     loadUpcoming: () => loadUpcoming,
     loadWeekFilms: () => loadWeekFilms,
     loadYearRatings: () => loadYearRatings,
@@ -1552,6 +1553,16 @@
     })();
     themeMem[mk] = { at: Date.now(), job };
     return job;
+  }
+  async function loadThemeExtra(id) {
+    const d = await loadServed(`theme-${id}-x`, FESTIVAL_URL.replace(/festival\.json$/, `theme-${id}-x.json`), 24 * 150, (x) => !!x.f).catch(() => null);
+    if (!d) return null;
+    const day = Math.floor((Date.now() + 8 * 36e5) / 864e5), names = (l) => (l || []).map((n) => STREAM_NAME[n] || n).filter((n, i, a) => a.indexOf(n) === i).join("、");
+    return new Map(Object.entries(d.f).filter(([, x]) => day - x.d < 150).map(([t, x]) => [Number(t), {
+      poster: x.p && TMDB_PATH.test(x.p) ? "https://image.tmdb.org/t/p/w342" + x.p : "",
+      mins: x.m || 0,
+      at: day - x.d >= 3 ? "" : names(x.s) || (x.r && x.r.length ? "租借：" + names(x.r) : x.b && x.b.length ? "購買：" + names(x.b) : "沒查到平台")
+    }]));
   }
   var themeHas = (set, title) => {
     const k = dataKey(title);
@@ -9051,7 +9062,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.31-1228",
+    version: "2026.12.31-1333",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
