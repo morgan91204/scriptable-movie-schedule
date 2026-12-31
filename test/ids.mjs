@@ -111,5 +111,18 @@ eq("沒有編號的片不會被換", dk(ix, { tt1877830: "x" }, K("肚皮拉警�
 eq("轉址：合併過的片名鍵換到新的鍵（不用索引）", dk(null, {}, K("舊片名"), 0, { [K("舊片名")]: K("新片名") }), K("新片名"));
 eq("轉址：別的片不受影響", dk(ix, {}, K("教父"), 0, { [K("舊片名")]: K("新片名") }), K("教父"));
 eq("轉址和例外都有：編號的例外優先", dk(ix2, { tt7286456: K("小丑") + "〔2019〕" }, K("小丑"), 2019, { [K("小丑")]: K("別的") }), K("小丑") + "〔2019〕");
+// 盤點（紅點、盤點頁、待處理通知）：可以分開的才算待處理
+const sf = core.splitFids, two = { id: "tt2", src: "歷年", multi: ["tt1", "tt2"], years: { tt1: 2020, tt2: 2026 } };
+eq("可以分開：同名兩部、都知道年份、還沒分開的才算", [sf("逃", two, {}), sf("逃", two, { tt1: "逃〔2020〕" }), sf("逃〔2020〕", two, {}), sf("逃", { ...two, years: {} }, {}), sf("逃", { id: "tt2", src: "歷年" }, {}), sf("逃", undefined, {})], [["tt1", "tt2"], [], [], [], [], []]);
+const mem = {}, web = { down: false, over: {} };
+const c2 = await import("data:text/javascript;base64," + Buffer.from(buildSync({ stdin: { contents: 'export * from "./core"; export { setPlatform } from "./platform";', resolveDir: fileURLToPath(new URL("../src", import.meta.url)), loader: "ts" }, bundle: true, format: "esm", write: false, logLevel: "silent" }).outputFiles[0].text).toString("base64"));
+c2.setPlatform({ fetchText: async (u) => { if (web.down || !u.includes("/v2/genre-over")) throw new Error("連不上"); return { status: 200, body: JSON.stringify(web.over) }; }, runInWebView: async () => null, loadSettingsJSON: async () => null, saveSettingsJSON() {}, cacheGet: (k) => mem[k] ?? null, cacheSet: (k, v) => { mem[k] = v; }, cachedImage: () => null, cacheImage: async () => null });
+mem["genre-over.json"] = JSON.stringify({ at: Date.now(), alias: {} }); // 這台存著舊的一份：還沒分開
+web.over = { alias: { tt8633478: "逃〔2020〕" } };
+await c2.loadOverAll();
+eq("盤點拿最新的，不用這台存著的舊的", (await c2.auditMoves()).alias, { tt8633478: "逃〔2020〕" });
+eq("分出去的那一邊認得出編號，不算沒有編號", (await c2.auditIdents(["逃〔2020〕"], false))["逃〔2020〕"], { id: "tt8633478", src: "管理員" });
+web.down = true;
+eq("讀不到就說讀不到，不用空的算；原本那一份還在", [await c2.auditMoves().then(() => "有", () => "丟錯"), (await c2.loadOverAll()).alias.tt8633478], ["丟錯", "逃〔2020〕"]);
 console.log(bad ? `\n${bad} 項不符` : "\n全部通過");
 process.exit(bad ? 1 : 0);

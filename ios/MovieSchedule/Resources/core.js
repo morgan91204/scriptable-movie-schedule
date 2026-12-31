@@ -546,6 +546,7 @@
     soonBoard: () => soonBoard,
     soonGroups: () => soonGroups,
     sourceRelease: () => sourceRelease,
+    splitFids: () => splitFids,
     splitMono: () => splitMono,
     spoilNote: () => spoilNote,
     statusText: () => statusText,
@@ -7825,6 +7826,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const { ix } = await loadFilmIndex();
     const out = {};
     for (const t of titles) {
+      const apart = /〔\d{4}〕$/.test(t) && Object.keys(aliasNow).find((f) => aliasNow[f] === t);
+      if (apart) {
+        out[t] = { id: apart, src: "管理員" };
+        continue;
+      }
       const r = filmIdIn(ix, t);
       out[t] = { id: r.src ? r.fid : "", src: r.src, multi: r.multi };
       if (r.multi) {
@@ -7862,11 +7868,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const k of [from, to]) delete communityMem[k];
   }
   async function auditMoves() {
-    const all = await loadOverAll();
+    const all = await loadOverAll(true);
     return { fw: all.fw, alias: all.alias };
+  }
+  function splitFids(k, id, alias) {
+    const multi = id && id.multi || [];
+    if (/〔\d{4}〕$/.test(k) || multi.some((f) => alias[f] !== void 0)) return [];
+    return multi.filter((f) => (id && id.years || {})[f]);
   }
   async function auditTodo(list) {
     list = list.slice();
+    const moves = await auditMoves();
     const rated = await auditRatedKeys().catch(() => []);
     for (const k of rated) if (!list.some((r) => r.k === k || communityKey(r.title) === k)) list.push({ k, title: k, pub: 1 });
     const ids = list.length ? await auditIdents(list.map((r) => r.title)) : {};
@@ -7874,7 +7886,6 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const idle = (await loadMovies().catch(() => [])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title)) && !comboIs(m.title) && !isAudio(m.title)).map((m) => ({ k: communityKey(m.title), title: m.title, cc: m.cinemaCount || 0 }));
     if (idle.length) Object.assign(ids, await auditIdents(idle.map((r) => r.title), false).catch(() => ({})));
     const got = (r) => ids[r.title] || { id: "", src: "" };
-    const moves = await auditMoves();
     const out = [];
     for (const r of list) if (!got(r).id && !isMono(r.title)) out.push(`none|${r.k}`);
     const groups = {};
@@ -7885,12 +7896,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === void 0).sort((a, b) => size(b) - size(a) || (b.cc || 0) - (a.cc || 0) || a.title.length - b.title.length);
       for (const r of rows.slice(1)) if (r.k !== rows[0].k) out.push(`merge|${r.k}|${rows[0].k}`);
     }
-    for (const r of list) for (const fid of got(r).multi || []) {
-      const y = (got(r).years || {})[fid] || 0;
-      if (!y || moves.alias[fid] !== void 0 || /〔\d{4}〕$/.test(r.k)) continue;
-      if ((got(r).multi || []).some((f) => f !== fid && moves.alias[f] !== void 0)) continue;
-      out.push(`split|${r.k}|${fid}`);
-    }
+    for (const r of list) for (const fid of splitFids(r.k, got(r), moves.alias)) out.push(`split|${r.k}|${fid}`);
     return Array.from(new Set(out));
   }
   async function auditRatedKeys() {
@@ -8333,8 +8339,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var genreOverMem = null;
   var identOverNow = {};
   var posterOverNow = {};
-  function loadOverAll() {
-    if (genreOverMem && Date.now() - genreOverMem.at < 3e5) return genreOverMem.job;
+  function loadOverAll(fresh = false) {
+    if (!fresh && genreOverMem && Date.now() - genreOverMem.at < 3e5) return genreOverMem.job;
     const job = (async () => {
       let disk = null;
       try {
@@ -8342,9 +8348,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       } catch (_) {
       }
       const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {}, idents: d && d.idents || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw), cb: okCombos(d && d.cb), ev: okShowEv(d && d.ev) });
-      if (disk && Date.now() - disk.at < 36e5) return shape(disk);
+      if (!fresh && disk && Date.now() - disk.at < 36e5) return shape(disk);
       try {
-        const r = await unlessDown(platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" }), disk);
+        const r = await unlessDown(platform().fetchText(`${COMMUNITY_API}/v2/genre-over${fresh ? `?t=${Date.now()}` : ""}`, { accept: "application/json" }), disk);
         if (r.status === 200) {
           const all = shape(JSON.parse(r.body));
           cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...all }));
@@ -8352,6 +8358,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         }
       } catch (_) {
       }
+      if (fresh) throw new Error("合併、分開的紀錄暫時讀不到");
       return shape(disk);
     })().then((all) => {
       posterOverNow = all.posters;
@@ -8365,7 +8372,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       fixListRuntime();
       return all;
     });
-    genreOverMem = { at: Date.now(), job };
+    if (fresh) job.then(() => {
+      genreOverMem = { at: Date.now(), job };
+    }, () => void 0);
+    else genreOverMem = { at: Date.now(), job };
     return job;
   }
   function loadGenreOver() {
@@ -9062,7 +9072,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.31-1433",
+    version: "2026.12.31-1557",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

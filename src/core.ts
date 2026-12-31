@@ -7578,6 +7578,8 @@ export async function auditIdents(titles: string[], know = true): Promise<Record
   const { ix } = await loadFilmIndex();
   const out: Record<string, AuditIdent> = {};
   for (const t of titles) {
+    const apart = /〔\d{4}〕$/.test(t) && Object.keys(aliasNow).find((f) => aliasNow[f] === t); // 分出去的那一邊（只有匿名評分時，片名就是存放的鍵）：編號記在例外表
+    if (apart) { out[t] = { id: apart, src: "管理員" }; continue; }
     const r = filmIdIn(ix, t);
     out[t] = { id: r.src ? r.fid : "", src: r.src, multi: r.multi };
     if (r.multi) {
@@ -7606,16 +7608,25 @@ export function noteMove(kind: "merge" | "split" | "unsplit" | "retag" | "unmerg
   genreOverMem = { at: Date.now(), job };
   for (const k of [from, to]) delete communityMem[k];
 }
-/** 管理員核可過的合併（片名鍵 → 現在存放的鍵）和例外表（電影編號 → 存放的鍵） */
+/** 管理員核可過的合併（片名鍵 → 現在存放的鍵）和例外表（電影編號 → 存放的鍵）。盤點用：一律跟伺服器拿最新的，拿不到就丟錯——
+ *  用空的或舊的那一份算，已經分開的同名片會又變成待處理（2026-12-31，只有某一台電腦一直多一件）。要在 auditIdents 之前叫 */
 export async function auditMoves(): Promise<{ fw: Record<string, string>; alias: Record<string, string> }> {
-  const all = await loadOverAll();
+  const all = await loadOverAll(true);
   return { fw: all.fw, alias: all.alias };
+}
+/** 這個片名可以分出去的編號（同名對到多個、知道是哪一年的、還沒分開的）；空的 = 沒有要處理的。
+ *  紅點的數字、盤點頁的「可以分開」、待處理通知都問這裡 */
+export function splitFids(k: string, id: AuditIdent | undefined, alias: Record<string, string>): string[] {
+  const multi = (id && id.multi) || [];
+  if (/〔\d{4}〕$/.test(k) || multi.some((f) => alias[f] !== undefined)) return []; // 已經是分出去的那一邊，或已經分開了
+  return multi.filter((f) => ((id && id.years) || {})[f]);
 }
 /** 資料流程用（tools/todo.mjs）：「電影編號盤點」頁上等管理員處理的項目，一項一個代號——
  *  none|片名鍵（有使用者資料、還沒有編號）、split|片名鍵|編號（同名對到多個編號，可以分開）、merge|舊鍵|新鍵（同一個編號、片名不同，可以合併）。
  *  條件照 App 的盤點頁（src/main.tsx 的 adminAuditView）；那一頁的規則改了這裡要一起改。list = 網頁伺服器盤點出來有使用者資料的片 */
 export async function auditTodo(list: { k: string; title: string; diary?: number; gifts?: number; favs?: number; pub?: number }[]): Promise<string[]> {
   list = list.slice();
+  const moves = await auditMoves();
   const rated = await auditRatedKeys().catch(() => [] as string[]);
   for (const k of rated) if (!list.some((r) => r.k === k || communityKey(r.title) === k)) list.push({ k, title: k, pub: 1 });
   const ids = list.length ? await auditIdents(list.map((r) => r.title)) : {};
@@ -7624,7 +7635,6 @@ export async function auditTodo(list: { k: string; title: string; diary?: number
   if (idle.length) Object.assign(ids, await auditIdents(idle.map((r) => r.title), false).catch(() => ({})));
   type R = { k: string; title: string; diary?: number; gifts?: number; favs?: number; pub?: number; cc?: number };
   const got = (r: R) => ids[r.title] || { id: "", src: "" } as AuditIdent;
-  const moves = await auditMoves();
   const out: string[] = [];
   for (const r of list) if (!got(r).id && !isMono(r.title)) out.push(`none|${r.k}`);
   const groups: Record<string, R[]> = {};
@@ -7635,12 +7645,7 @@ export async function auditTodo(list: { k: string; title: string; diary?: number
     const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === undefined).sort((a, b) => size(b) - size(a) || (b.cc || 0) - (a.cc || 0) || a.title.length - b.title.length);
     for (const r of rows.slice(1)) if (r.k !== rows[0].k) out.push(`merge|${r.k}|${rows[0].k}`);
   }
-  for (const r of list) for (const fid of got(r).multi || []) {
-    const y = (got(r).years || {})[fid] || 0;
-    if (!y || moves.alias[fid] !== undefined || /〔\d{4}〕$/.test(r.k)) continue;
-    if ((got(r).multi || []).some((f) => f !== fid && moves.alias[f] !== undefined)) continue;
-    out.push(`split|${r.k}|${fid}`);
-  }
+  for (const r of list) for (const fid of splitFids(r.k, got(r), moves.alias)) out.push(`split|${r.k}|${fid}`);
   return Array.from(new Set(out));
 }
 /** 盤點用：評分伺服器公開總表裡有評分的片名鍵 */
@@ -8056,20 +8061,22 @@ export const combosAdmin = (): Promise<Record<string, ComboPart[]>> => loadOverA
 let genreOverMem: { at: number; job: Promise<OverAll> } | null = null;
 let identOverNow: Record<string, IdentOver> = {};
 let posterOverNow: Record<string, string> = {}; // 最近一次讀到的海報覆蓋（給不能等的地方同步查）
-export function loadOverAll(): Promise<OverAll> {
-  if (genreOverMem && Date.now() - genreOverMem.at < 300e3) return genreOverMem.job;
+export function loadOverAll(fresh = false /* 盤點用：不用存著的，拿不到就丟錯 */): Promise<OverAll> {
+  if (!fresh && genreOverMem && Date.now() - genreOverMem.at < 300e3) return genreOverMem.job;
   const job = (async (): Promise<OverAll> => {
     let disk: ({ at: number } & Partial<OverAll>) | null = null;
     try { disk = JSON.parse(cacheGet("genre-over.json") || "null"); } catch (_) {}
     const shape = (d: Partial<OverAll> | null): OverAll => ({ over: (d && d.over) || {}, posters: (d && d.posters) || {}, idents: (d && d.idents) || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw), cb: okCombos(d && d.cb), ev: okShowEv(d && d.ev) });
-    if (disk && Date.now() - disk.at < 3600e3) return shape(disk);
+    if (!fresh && disk && Date.now() - disk.at < 3600e3) return shape(disk);
     try {
-      const r = await unlessDown(platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" }), disk);
+      const r = await unlessDown(platform().fetchText(`${COMMUNITY_API}/v2/genre-over${fresh ? `?t=${Date.now()}` : ""}` /* 對方有 5 分鐘快取：剛分開、剛合併的要看得到 */, { accept: "application/json" }), disk);
       if (r.status === 200) { const all = shape(JSON.parse(r.body)); cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...all })); return all; }
     } catch (_) {}
+    if (fresh) throw new Error("合併、分開的紀錄暫時讀不到");
     return shape(disk);
   })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; overNow = all.over; aliasNow = all.alias; fwNow = all.fw; comboNow = all.cb; showSeed(all.ev); overLoaded = true; fixListRuntime(); return all; });
-  genreOverMem = { at: Date.now(), job };
+  if (fresh) job.then(() => { genreOverMem = { at: Date.now(), job }; }, () => undefined); // 沒拿到：照舊用原本那一份
+  else genreOverMem = { at: Date.now(), job };
   return job;
 }
 export function loadGenreOver(): Promise<Record<string, number[]>> {
