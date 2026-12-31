@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-2227
+// @movie-schedule-app 電影行程 v2026.12.31-2229
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2235,7 +2235,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .mb-full.done{background:#1a0f24;padding-top:0}
 .mb-full.done .hall{position:relative;width:calc(100% + 40px);max-width:520px;margin:0 auto;left:0;border-radius:0;transform:translateX(0);align-self:center;margin-left:-20px;margin-right:-20px;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
 @media(min-width:480px){.mb-full.done .hall{margin-left:auto;margin-right:auto;width:100%;-webkit-mask:linear-gradient(#000 70%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(#000 70%,transparent) intersect,linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}}
-.mb-full.done .mb-l{margin-bottom:auto;padding-bottom:28px}
+.mb-full.done h1{margin-bottom:auto;padding-bottom:28px}
 .mb-post{width:100%;max-width:340px;padding:var(--inset)}
 .mb-post>div{display:flex;align-items:center;gap:var(--gap-note)}
 .mb-post>div>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column}

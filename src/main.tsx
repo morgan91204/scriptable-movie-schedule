@@ -2768,7 +2768,6 @@ class App {
       <div class="mb-full done">
         {this.inviteHall(seats, <><b>片刻會員</b><span>{r.goal} 位都到了，開演</span></>, "放映廳坐滿了")}
         <h1>全場坐滿，<br />你是片刻會員了</h1>
-        <p class="mb-l">謝謝你帶 {r.goal} 位朋友來。</p>
         <button class="mb-go" onTap={() => { seen(); this.unlockOpen(0); }}>看看多了什麼</button>
         <button class="mb-later" onTap={seen}>之後再看</button>
       </div>
