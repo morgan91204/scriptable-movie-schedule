@@ -16463,11 +16463,11 @@ class App {
   /** 從現正上映挑：在哪裡看（可複選）。選過的優先，沒選過用收藏影城；都沒有就回空的（先問） */
   luckAts(): string[] {
     const fav = this.settings.favorites.some((id) => this.cinemas.some((c) => c.id === id));
-    const at = (this.settings.luckAt || "").split(",").filter((x) => x === "near" || (x === "fav" ? fav : this.cinemas.some((c) => c.city === x)));
+    const at = (this.settings.luckAt || "").split(",").filter((x) => x === "near" || x === "all" || (x === "fav" ? fav : this.cinemas.some((c) => c.city === x)));
     return at.length ? at : fav ? ["fav"] : [];
   }
   luckAtText(at: string[]): string {
-    const name = (x: string) => (x === "fav" ? "收藏影城" : x === "near" ? "附近 10 間" : x);
+    const name = (x: string) => (x === "fav" ? "收藏影城" : x === "near" ? "附近 10 間" : x === "all" ? "全台" : x);
     return at.length > 2 ? `${name(at[0])}等 ${at.length} 處` : at.map(name).join("、") || "選影城";
   }
   luckPick: string[] | null = null; // 面板開著時勾了哪些（收起來才一起重找，不會勾一個找一次）
@@ -16475,15 +16475,17 @@ class App {
   luckAtSheet(go: () => void, ask = false): string {
     if (this.filt !== "luck.at") { this.luckPick = null; return ""; }
     const now = this.luckAts(), on = (this.luckPick = this.luckPick || now), n = (city: string) => this.cinemas.filter((c) => c.city === city).length, fav = this.settings.favorites.filter((id) => this.cinemas.some((c) => c.id === id)).length;
-    const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort((a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99)), ids = ["fav", "near", ...cities];
-    const cell = (id: string, label: string, sub: string) => <button class={"fs-c" + (on.includes(id) ? " on" : "")} aria-pressed={on.includes(id) ? "true" : "false"} onTap={() => { this.luckPick = ids.filter((x) => (x === id) !== on.includes(x)); }}><b>{esc(label)}</b><small>{sub}</small></button>;
+    const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort((a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99)), ids = ["fav", "near", "all", ...cities];
+    // 全台已經包含其他的：選了就只留全台，再選別的就換掉全台
+    const flip = (id: string) => ids.filter((x) => (id === "all" ? x === id && !on.includes(x) : x !== "all" && (x === id) !== on.includes(x)));
+    const cell = (id: string, label: string, sub: string) => <button class={"fs-c" + (on.includes(id) ? " on" : "")} aria-pressed={on.includes(id) ? "true" : "false"} onTap={() => { this.luckPick = flip(id); }}><b>{esc(label)}</b><small>{sub}</small></button>;
     const close = (done: boolean) => {
       if (done && !on.length) { this.ui.toast("至少選一個地方"); return; }
       this.filt = ""; this.luckPick = null;
       if (!on.length || (ask ? !done : on.join() === now.join())) return;
       this.settings.luckAt = on.join(); saveSettings(this.settings); go();
     };
-    return this.filtSheet("luck.at", "在哪裡看（可複選）", <div class="fs-grid lk-g lk-3">{fav ? cell("fav", "收藏影城", `${fav} 間`) : null}{cell("near", "附近", "10 間")}{cities.map((c) => cell(c, c, `${n(c)} 間`))}</div>, true, close);
+    return this.filtSheet("luck.at", "在哪裡看（可複選）", <div class="fs-grid lk-g lk-3">{fav ? cell("fav", "收藏影城", `${fav} 間`) : null}{cell("near", "附近", "10 間")}{cell("all", "全台", `${this.cinemas.length} 間`)}{cities.map((c) => cell(c, c, `${n(c)} 間`))}</div>, true, close);
   }
   /** 現正上映清單的「幫我挑一部」：不先問條件，直接從今天、收藏影城還沒開演的場次挑一部 */
   async luckQuick(): Promise<void> {
@@ -16505,7 +16507,7 @@ class App {
   }
   /** 查日期、影城的場次，照想看什麼樣的挑好順序。沒有可以挑的把原因放進 why，日期、影城照樣可以換 */
   async luckFetch(): Promise<void> {
-    const L = this.luck!, q = L.q!, at = this.luckAts(), near = at.includes("near"), fav = at.includes("fav"), cities = at.filter((x) => x !== "fav" && x !== "near");
+    const L = this.luck!, q = L.q!, at = this.luckAts(), near = at.includes("near"), fav = at.includes("fav"), all = at.includes("all"), cities = at.filter((x) => x !== "fav" && x !== "near" && x !== "all");
     q.why = ""; q.note = ""; q.retry = false; L.films = []; L.order = []; L.no = 0;
     const end = (why: string, retry = false) => { q.why = why; q.retry = retry; q.got = true; };
     if (!this.cinemas.length) this.cinemas = await loadCinemas();
@@ -16517,7 +16519,7 @@ class App {
     // 附近和縣市在 nowScopeOf 只能算其中一種：分開算再合併，同一間只留一次（留有距離的）
     const none = { fav: false, picks: [], area: "" as const, cities: [], chains: [] };
     const scope = me ? this.nowScopeOf(me, { ...none, area: "near" }).list : [];
-    if (fav || cities.length) for (const x of this.nowScopeOf(null, { ...none, fav, cities }).list) if (!scope.some((y) => y.cinema.id === x.cinema.id)) scope.push(x);
+    if (fav || all || cities.length) for (const x of this.nowScopeOf(null, { ...none, fav, area: all ? "all" : "", cities }).list) if (!scope.some((y) => y.cinema.id === x.cinema.id)) scope.push(x);
     if (!scope.length) return end("還沒有要找的影城，先選在哪裡看。");
     let r = await findShowtimesMulti(scope, [q.day], ["all"]);
     if (q.auto && r.hits.length && !nowHits(r.hits).length) { // 今天的都開演了：直接看明天

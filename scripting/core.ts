@@ -47,7 +47,7 @@ export interface Settings {
   abroadTourSeen?: number; // 看過「國外影展」那一行的示範了（每台裝置一次）
   watchTourSeen?: number; // 看過「收藏和待看的差別」的示範了，或自己按過待看（每台裝置一次）
   pickNowTourSeen?: number; // 現正上映、「現在可以看」結果頁的「幫我挑一部」示範（兩邊只示範一次）
-  luckAt?: string; // 現正上映的「幫我挑一部」在哪裡看：fav 收藏影城、near 附近 10 間、或縣市名稱；可複選，用逗號隔開（只存在這台裝置）
+  luckAt?: string; // 現正上映的「幫我挑一部」在哪裡看：fav 收藏影城、near 附近 10 間、all 全台、或縣市名稱；可複選，用逗號隔開（只存在這台裝置）
   pickTourSeen?: number; // 看過待看清單「幫我挑一部」的示範了（每台裝置一次）
   wfiltTourSeen?: number; // 看過待看清單「串流平台」篩選的示範了，或自己按過（每台裝置一次）
   pickAt?: string[]; // 「幫我挑一部」上次選的在哪裡看（src/pick.ts 的代號；只存在這台裝置）

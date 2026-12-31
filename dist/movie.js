@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-1346
+// @movie-schedule-app 電影行程 v2026.12.31-1413
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3945,7 +3945,8 @@ var CHANGELOG = [
       { kind: "better", text: "iPhone App 寫意見回饋時，上面的「返回」不會再跟手機的時間擠在一起" },
       { kind: "better", text: "刪除帳號時，登入後送過的意見回饋也會一起刪除" },
       { kind: "better", text: "設成「只有自己看得到」的片，分享的特典照片也一起收起來，不列在別人的選圖清單；改回公開就恢復" },
-      { kind: "better", text: "「記一筆」改叫「新增紀錄」，填好的到「我的紀錄」看；幾個說法不一樣的地方也統一了" }
+      { kind: "better", text: "「記一筆」改叫「新增紀錄」，填好的到「我的紀錄」看；幾個說法不一樣的地方也統一了" },
+      { kind: "new", text: "現正上映的「幫我挑一部」，在哪裡看可以選「全台」" }
     ]
   },
   {
