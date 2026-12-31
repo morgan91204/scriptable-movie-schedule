@@ -2,7 +2,7 @@
 // 銀色罐身、捲邊的蓋子、包在外面的深綠紙標（使用者定的，2026-12-31；自己畫的，不描電影的紀念商品）：兩側各一顆鳳梨，中間米白圓牌寫到期日，下緣三片鳳梨，最前面那片＝寫的那一部片
 import {T,cell,raised,curve,each,enamel,frame,back,wire,even,round,patch,mix,clamp,grow,outward} from './kit.js';
 import {G as GL} from './glyphs.js';
-export const label='徽章：一個鳳梨罐頭。銀色罐身和壓紋的平蓋，深綠色的紙標上，左右各一顆鳳梨、下面三片鳳梨，中間寫著 EXP MAY 01';
+export const label='徽章：一個鳳梨罐頭。銀色罐身和壓紋的平蓋，深綠色的紙標上，左右各一顆鳳梨、下面三片鳳梨，中間寫著 EXP MAY 01；蓋子上噴印 EXP: 2027.05.01';
 export function make(t,m){const g=new T.Group(),PI=Math.PI;let add=(a,b)=>{const x=new T.Mesh(a,b);g.add(x);return x;};
   const R=.625,DY=.175,zero=()=>0,at=(u,v)=>[u,v],zc=zero,nz=zero,up=h=>()=>h,flat=[];
   const add0=add;add=(a,b)=>{const x=add0(a,b);flat.push(x);return x;};
@@ -14,10 +14,10 @@ export function make(t,m){const g=new T.Group(),PI=Math.PI;let add=(a,b)=>{const
   turn(each(121,i=>{const y=mix(-.628,.628,i/120);return[R+bump(y,-.560,.022,.014)+bump(y,.560,.022,.014),y];}),side);
   // 上下的捲邊：圓的管子
   const roll=(y,r=.030)=>turn(each(33,i=>{const a=i/32*2*PI;return[R+.004+r*Math.cos(a),y+r*1.05*Math.sin(a)];}),metal);roll(.630);roll(-.630);
-  // 蓋子：要用開罐器的平蓋，沒有拉環（使用者定的，2026-12-31）。靠邊凹一圈，往內一階一階，中間一圈凸起的亮環，環裡面是霧面
-  const st=(r,c,w)=>{const x=clamp((c+w/2-r)/w);return x*x*(3-2*x);},lid=r=>.598-.034*bump(r,.572,.040,1)-.012*st(r,.500,.050)+.020*st(r,.405,.026)-.018*st(r,.318,.026);
+  // 蓋子：要用開罐器的平蓋，沒有拉環（使用者定的，2026-12-31）。靠邊凹一圈，往內一階一階，中間一圈凸起的亮環，環裡面是霧面，噴印有效期限
+  const st=(r,c,w)=>{const x=clamp((c+w/2-r)/w);return x*x*(3-2*x);},lid=r=>.598-.034*bump(r,.572,.040,1)-.012*st(r,.535,.030)+.020*st(r,.500,.026)-.018*st(r,.445,.026);
   const disc=(r0,r1,n,mat)=>turn(each(n+1,i=>{const r=mix(r0,r1,i/n);return[r,lid(r)];}),mat),matte=new T.MeshPhysicalMaterial({color:'#d9d5cc',metalness:.85,roughness:.52,envMapIntensity:1.2,side:T.DoubleSide});
-  disc(.612,.305,160,lidM);disc(.305,0,40,matte);
+  disc(.612,.430,160,lidM);disc(.430,0,40,matte);
   // 罐底：壓紋只留在靠邊，中間整片平的，留給刻字
   const base=r=>.598-.030*bump(r,.572,.040,1)+bump(r,.522,.020,.010);turn(each(141,i=>{const r=.612*(1-i/140);return[r,-base(r)];}),baseM);
   // 紙標：米白的紙上印顏色，包一整圈，後面留一道窄窄的接縫
@@ -54,6 +54,10 @@ export function make(t,m){const g=new T.Group(),PI=Math.PI;let add=(a,b)=>{const
   for(const x of flat){const p=x.geometry.attributes.position,n=x.geometry.attributes.normal;for(let i=0;i<p.count;i++){const a=p.getX(i)/R,r=R+p.getZ(i),s=Math.sin(a),c=Math.cos(a),nx=n.getX(i),q=n.getZ(i);p.setXYZ(i,r*s,p.getY(i)+DY,r*c);n.setXYZ(i,nx*c+q*s,n.getY(i),q*c-nx*s);}}
   // 那一片鳳梨可以單獨縮放（拿到時的動畫）：以它在罐身上的位置為中心
   const slice=new T.Group(),sa=sx/R,sc=new T.Vector3((R+.04)*Math.sin(sa),sy+DY,(R+.04)*Math.cos(sa));{const L=g.children.slice(s0,s1),q=new T.Group();q.position.copy(sc).negate();L.forEach(x=>q.add(x));slice.add(q);slice.position.copy(sc);g.add(slice);}
+  // 蓋子上噴印的有效期限：5×7 點字，像罐頭工廠噴的（使用者選的，2026-12-31）。只印 EXP，不印製造日期（5/1 以後才拿到的人會變成「過期後才製造」）
+  {const DOT={E:'1f10101e10101f',X:'11110a040a1111',P:'1e11111e101010',':':'00040400040400','.':'00000000000404','0':'0e11111111110e','1':'040c040404040e','2':'0e11010204081f','5':'1f101e0101110e','7':'1f010204080808'},N=1024,p=.0122,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.fillStyle='#161b22';
+    ['EXP:','2027.05.01'].forEach((t,l)=>{const w=(t.length*6-1)*p;[...t].forEach((ch,k)=>{for(let r=0;r<7;r++){const v=parseInt(DOT[ch].substr(r*2,2),16);for(let d=0;d<5;d++)if(v>>(4-d)&1){x.beginPath();x.arc((.5-w/2+(k*6+d+.5)*p)*N,(.5+(l*10+r-8)*p+Math.sin(k*2.1+l)*.0012)*N,p*.48*N,0,7);x.fill();}}});});
+    const q=new T.CanvasTexture(c);q.colorSpace=T.SRGBColorSpace;q.anisotropy=8;const o=add0(new T.CircleGeometry(.42,64),new T.MeshPhysicalMaterial({map:q,transparent:true,roughness:.6,envMapIntensity:.3,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-900})),u=o.geometry.attributes.uv,v=o.geometry.attributes.position;for(let i=0;i<u.count;i++)u.setXY(i,.5+v.getX(i),.5+v.getY(i));o.material.userData.lit=1;o.rotation.x=-PI/2;o.position.y=.590;}
   // 罐底的字：正面往上翻、看到罐底時，字是正的
   const wrap=x=>{x.geometry.dispose();const S=2.1,q=new T.CircleGeometry(.49,96),p=q.attributes.position,u=q.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,.5+p.getX(i)/S,.5+p.getY(i)/S);x.geometry=q;x.rotation.set(PI/2,0,0);x.position.set(0,-.5995,0);};
   // 罐頭往前傾，正面照到的光比較少：釉面和背面自己補一點亮度
