@@ -1287,6 +1287,17 @@ g.ShareSheet.sendImage = async (url: string, name: string, save = false, text = 
     saveBlob(blob, name); return "saved";
   } catch (_) { return "fail"; }
 };
+/** 把做好的影片交給系統的分享選單；電腦這類不能分享檔案的就存下來 */
+g.ShareSheet.sendBlob = async (blob: Blob, name: string): Promise<"shared" | "saved" | "cancel" | "fail"> => {
+  try {
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
+    }
+    if (SHELL) return "fail";
+    saveBlob(blob, name); return "saved";
+  } catch (_) { return "fail"; }
+};
 /** iOS App 不處理網頁的下載連結（WKWebView），匯出的檔案改交給系統的分享選單（裡面有「儲存到檔案」） */
 g.ShareSheet.sendFile = async (text: string, name: string, type: string): Promise<"shared" | "cancel" | "fail"> => {
   try {
@@ -1347,7 +1358,7 @@ g.ShareSheet.presentCard = async (items: string[], spec: CardSpec) => {
 declare const BADGE3D_V: string;
 { let job: Promise<unknown> | null = null; (window as unknown as { __b3: () => Promise<unknown> }).__b3 = () => { const url = "/badge3d.js?v=" + BADGE3D_V; return (job ||= import(url).catch((e) => { job = null; throw e; })); };
   // 收藏盒打開時先在背景準備（開了省流量的不做，點了才下載）
-  (window as unknown as { __b3warm: (l: [string, string][]) => void }).__b3warm = (l) => { if ((navigator as any).connection?.saveData) return; setTimeout(() => { (window as any).__b3().then((m: any) => m.warm(l)).catch(() => undefined); }, 400); }; }
+  (window as unknown as { __b3warm: (l: [string, string, string?][]) => void }).__b3warm = (l) => { if ((navigator as any).connection?.saveData) return; setTimeout(() => { (window as any).__b3().then((m: any) => m.warm(l)).catch(() => undefined); }, 400); }; }
 /** iOS App 的原生外掛（Capacitor 把它們掛在 window.Capacitor.Plugins；網頁版、Android 版沒有） */
 function capPlugin(name: string): any { try { return (SHELL && (window as any).Capacitor?.Plugins?.[name]) || null; } catch (_) { return null; } }
 /** iPhone App（iOS 26 以上）底部的頁籤列用系統自己的（ios-app 的 GlassTabsPlugin.swift；window.__ntab 由它在網頁載入前設好）。

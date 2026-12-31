@@ -50,7 +50,10 @@ echo "ios core.js ready"
 # ── 網頁版：同一份 App（src/main.tsx）加上瀏覽器版的 Scriptable 全域物件（web/shim.ts）→ web/public/app.js
 # 立體徽章（three.js＋web/badge3d/）另外包一支，打開收藏盒或徽章才下載；網址帶內容算出來的版本
 npx esbuild web/badge3d/index.js --bundle --format=esm --target=safari16 --minify --legal-comments=none --log-level=warning --banner:js="/* three.js
-$(cat node_modules/three/LICENSE) */" --outfile=web/public/badge3d.js
+$(cat node_modules/three/LICENSE)
+
+mp4-muxer
+$(cat node_modules/mp4-muxer/LICENSE) */" --outfile=web/public/badge3d.js
 BADGE3D_V=$(sha256sum web/public/badge3d.js 2>/dev/null || shasum -a 256 web/public/badge3d.js); BADGE3D_V=$(printf %.10s "$BADGE3D_V")
 npx esbuild web/entry.ts --bundle --format=esm --target=safari16 --jsx-factory=h --jsx-fragment=Fragment --charset=utf8 --legal-comments=none --log-level=warning \
   --define:APP_VERSION="\"$VERSION\"" --define:IS_WEB=true --define:RETIRED=false --define:BADGE3D_V="\"$BADGE3D_V\"" --minify --outfile=web/public/app.js
@@ -59,7 +62,7 @@ printf 'export const DEPLOYED = "%s";\n' "$VERSION" > web/version.js
 # 靜態檔另外整理一份到 web/site/：部署時當成 Cloudflare 的靜態資源上傳，由 Cloudflare 直接送出，
 # 不經過 Worker、不算每天的請求額度（使用者再多，首頁、程式本體、圖示都不會吃到額度）。這個資料夾每次重建，不進版本庫
 rm -rf web/site && mkdir -p web/site/about web/site/privacy web/site/terms web/site/delete-account web/site/test
-cp web/public/index.html web/public/app.js web/public/manifest.webmanifest web/public/icon-180.png web/public/icon-192.png web/public/icon-512.png web/public/og.png web/public/og.jpg web/public/tmdb.svg web/public/invite-hall.jpg web/public/invite-card.jpg web/public/invite-thumb.jpg web/public/invite-og.jpg web/public/member-corona.webp web/public/member-aura.jpg web/public/member-dusk.jpg web/public/member-seats.webp web/public/badges.webp web/public/badge-ama.webp web/public/badge3d.js web/site/
+cp web/public/index.html web/public/app.js web/public/manifest.webmanifest web/public/icon-180.png web/public/icon-192.png web/public/icon-512.png web/public/og.png web/public/og.jpg web/public/tmdb.svg web/public/invite-hall.jpg web/public/invite-card.jpg web/public/invite-thumb.jpg web/public/invite-og.jpg web/public/member-corona.webp web/public/member-aura.jpg web/public/member-dusk.jpg web/public/member-seats.webp web/public/badges.webp web/public/badge-ama.webp web/public/badge-hist.webp web/public/badge3d.js web/site/
 cp web/public/sw.js.txt web/site/sw.js
 # 分享圖卡用的字型：思源黑體（Noto Sans TC，SIL Open Font License，可商用）。照 Unicode 範圍切成很多小檔，
 # 畫圖卡時只下載用到的那幾塊；只放 400／600／700 三種粗細（500、800 會自動對到最接近的）。授權書一起放
@@ -70,6 +73,15 @@ for w in 900; do cp $NST/files/noto-sans-tc-*-$w-normal.woff2 web/site/fonts/nst
 sed 's#url(./files/#url(/fonts/nst/#g; s#, url([^)]*\.woff)[^;]*##g' $NST/900.css > web/site/fonts/nst9.css
 cat $NST/400.css $NST/600.css $NST/700.css | sed 's#url(./files/#url(/fonts/nst/#g; s#, url([^)]*\.woff)[^;]*##g' > web/site/fonts/nst.css
 cp $NST/LICENSE web/site/fonts/OFL.txt
+# 徽章吊牌上的手寫字（web/badge3d/own/tag.js）：辰宇落雁體切好的小塊放在 web/hand/（改名 BadgeSign，切法在 tools/hand-font.py）、
+# 沒有的字用芫荽（Iansui）補，都是 SIL Open Font License。App 不打包這些，從網站讀，所以要開放跨網域
+mkdir -p web/site/fonts/hand
+IAN=node_modules/@fontsource/iansui
+cp web/hand/*.woff2 web/site/fonts/hand/
+cp $IAN/files/iansui-*-400-normal*.woff2 web/site/fonts/hand/
+{ cat web/hand/sign.css; sed 's#url(./files/#url(hand/#g; s#, url([^)]*\.woff)[^;]*##g' $IAN/400.css; } > web/site/fonts/hand.css
+cp web/hand/OFL.txt web/site/fonts/hand/OFL.txt
+printf '/fonts/hand/*\n  Access-Control-Allow-Origin: *\n' > web/site/_headers
 cp web/pages/app-links.js web/site/app-links.js
 cp web/pages/about.html.txt web/site/about/index.html
 cp web/pages/privacy.html.txt web/site/privacy/index.html

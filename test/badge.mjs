@@ -50,4 +50,12 @@ await put("z", { seen: "2026-12-20", loc: c, tm: "23:40", vi: 0 }, B); await cal
 eq("不公開帳號：沒追蹤的人看不到徽章、也看不到時間", ((r) => [r.user.bg, r.user.bgs, /23:40/.test(JSON.stringify(r))])(await call(A, "profile", { name: "阿哲" })), [undefined, undefined, false]);
 eq("公開帳號的時間別人也看不到", (await put("q", { seen: "2026-12-20", loc: c, tm: "23:40", vi: 0 }), /23:40|"tm"/.test(JSON.stringify([await call(B, "profile", { name: "小美" })]))), false);
 eq("看過的記起來、收藏盒打開過", ((await call(A, "badge-set", { seen: ["first", "moon", "night", "box"] })), await call(A, "badges").then((r) => [r.nu, r.box])), [[], 1]);
+// 每月限定：分享影片放不放片名（有一部別人看到是匿名就不放）、補播過立體的
+await put("jan", { seen: "2026-12-20", loc: c, vi: 0 });
+db.exec(`INSERT INTO month_got (uid, m, th, f, at) SELECT uid, '2025-01', 'ama', '[{"k":"jan","title":"jan","seen":"?","at":1}]', 1 FROM users WHERE name = '小美'`);
+const an = async () => (await call(A, "badges")).mgot.map((x) => x.an || 0);
+eq("都是公開的：可以放片名", await an(), [0]);
+eq("有一部改成只有自己看得到：不放", (await put("jan", { priv: 1 }), await an()), [1]);
+eq("改成不公開帳號：不放", (await put("jan", { priv: 0 }), await call(A, "profile-set", { name: "小美", pub: false }), await an()), [1]);
+eq("補播過立體的記起來", [(await call(A, "badges")).own3, (await call(A, "badge-set", { seen: ["own3"] })).st, (await call(A, "badges")).own3], [undefined, 200, 1]);
 console.log(bad ? `${bad} 項不對` : "全部正確"); process.exit(bad ? 1 : 0);

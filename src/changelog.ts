@@ -4,10 +4,11 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-31j",
+    id: "2026-12-31k",
     date: "2026/12/31",
     items: [
       { kind: "new", text: "1 月主題「阿嬤講的話」的片單，每部片多了海報、片長、線上哪裡看得到" },
+      { kind: "new", text: "1 月限定徽章可以轉著看，背面刻著你的暱稱，還能做成影片分享" },
       { kind: "new", text: "評分和記錄改成一頁填完：電影頁直接點分數，哪一天看的、貼文、特典都在同一頁，全部選填，按一次「儲存」就好。存好後電影頁只留一行「我的紀錄」" },
       { kind: "better", text: "改分數、選看完的感覺、取消評分，都移到「我的紀錄」" },
       { kind: "better", text: "記特典的「選配圖」改叫「選海報圖」" },

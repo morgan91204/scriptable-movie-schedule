@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-1333
+// @movie-schedule-app 電影行程 v2026.12.31-1346
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2110,6 +2110,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .bdg-s{display:block;flex:none}
 .bdg-ph{display:block;flex:none;aspect-ratio:1;background:url(/badges.webp?v=1) 0 0/500% 300% no-repeat}
 .bdg-ph.bdg-ama{background:url(/badge-ama.webp?v=2) center/contain no-repeat}
+.bdg-ph.bdg-hist{background:url(/badge-hist.webp?v=1) center/contain no-repeat}
 .bdg-dk .o{fill:#1d2750;stroke:#4b5788;stroke-width:.8}.bdg-dk .i{fill:#131b3d;stroke:#38447a;stroke-width:.8}.bdg-dk .d{fill:#070c22;stroke:#5c69a0;stroke-width:.7}.bdg-dk .l{fill:#fff;stroke:#8fb4ff;stroke-width:1.2}
 .bdg-dk.mon .d{stroke:#7f8cc4;stroke-width:.9}.bdg-dk.mon .l{fill:#ffc62e;stroke:#ffe08a;stroke-width:.9}
 .bdg-first .bg{fill:#1f4fd8}.bdg-moon .bg{fill:#5b43d6}.bdg-night .bg{fill:#14295f}
@@ -2271,7 +2272,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .bx-un.fly{background:none;pointer-events:none}
 .bx-st{position:relative;flex:none;width:min(100vw,48vh,400px);aspect-ratio:1;margin:0 -24px}
 .bx-st>.bdg-ph,.bx-st>.bdg-s{position:absolute;inset:3.5%;width:93%;height:93%}
-.bx-st.flat>.bdg-ph{animation:bxph .4s both}.bx-st:not(.flat)>.bdg-ph{animation:bxph .2s .5s both} /* 小圖放大會糊：3D 半秒內準備好就不放它，慢了才先頂著 */
+.bx-st>.bdg-ph{animation:bxph .2s .5s both} /* 小圖放大會糊：3D 半秒內準備好就不放它，慢了才先頂著 */
 .bx-st.on>.bdg-ph,.bx-st.on>.bdg-s{visibility:hidden;animation-play-state:paused;transition:visibility 0s .2s}
 @keyframes bxph{from{opacity:0}}
 .bx-cv{position:absolute;inset:0;transition:opacity .2s;width:100%!important;height:100%!important;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -2280,7 +2281,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .bx-tx>*{display:block;margin:0;line-height:1.55}
 .bx-tx span{font-size:var(--t-sub2);color:#aab4dc}
 .bx-tx b{font-size:var(--t-h1);font-weight:700;line-height:1.35}
-.bx-tx p{margin-top:4px;font-size:var(--t-sub);color:#d5dcf7}
+.bx-tx p{margin-top:4px;font-size:var(--t-sub);color:#d5dcf7;word-break:keep-all;overflow-wrap:anywhere} /* 片名不從中間斷行 */
 .bx-bt{display:grid;gap:var(--gap-s);width:100%;max-width:360px;margin-top:var(--gap-m);transition:opacity .4s}
 .bx-un.wait .bx-tx,.bx-un.wait .bx-bt{opacity:0;visibility:hidden}
 .bx-un.wait .bx-tx{transform:translateY(16px)}
@@ -2288,7 +2289,21 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .bx-bt button:first-child{background:#3566f0}
 .bx-bt button+button{background:rgba(255,255,255,.12)}
 .bx-sk{position:absolute;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:2;display:flex;align-items:center;justify-content:center;min-height:var(--h-tap);padding:0 12px;font-size:var(--t-sub);color:#c3cbea}
-@media(prefers-reduced-motion:reduce){.bx-un{animation:none}.bx-tx,.bx-bt{transition:none}}
+/* 徽章的分享影片（window.__badge 的 clip） */
+.bv{position:fixed;inset:0;z-index:3;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.4);color:var(--fg)}
+.bv-c{box-sizing:border-box;width:100%;max-width:480px;max-height:100%;overflow-y:auto;padding:0 var(--inset) calc(var(--gap-m) + env(safe-area-inset-bottom));border-radius:var(--r-dlg) var(--r-dlg) 0 0;background:var(--card);animation:bvin .25s}
+@keyframes bvin{from{transform:translateY(40px);opacity:0}}
+.bv-h{display:flex;align-items:center;justify-content:space-between;min-height:calc(52px*var(--fb))}
+.bv-h b{font-size:var(--t-body);font-weight:600}
+.bv-h button{min-width:var(--h-tap);min-height:var(--h-tap);padding:0;font-size:var(--t-body);color:var(--accent);text-align:left}.bv-h .go{font-weight:600;text-align:right}
+.bv [hidden]{display:none}
+.bv-t{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:calc(52px*var(--fb));padding:0;font-size:var(--t-body);color:var(--fg)}
+.bv .mk{display:flex;align-items:center;justify-content:center;width:100%;min-height:calc(48px*var(--fb));margin-top:var(--gap-s);border-radius:var(--r-card);background:var(--accent-bg);color:#fff;font-size:var(--t-call);font-weight:600}
+.bv-p{padding:var(--gap-m) 0;font-size:var(--t-sub);font-variant-numeric:tabular-nums}
+.bv video{display:block;height:min(62vh,560px);max-width:100%;aspect-ratio:9/16;margin:0 auto;border-radius:var(--r-card);background:#0a1130}
+.bv p{margin:var(--gap-s) 0 0;font-size:var(--t-sub);color:var(--fg2);text-align:left}.bv p:empty{display:none}
+@media(min-width:760px){.bv{align-items:center}.bv-c{border-radius:var(--r-dlg);padding-bottom:var(--gap-m)}}
+@media(prefers-reduced-motion:reduce){.bx-un,.bv-c{animation:none}.bx-tx,.bx-bt{transition:none}}
 /* 貼文、留言旁邊的小標籤 */
 .po-f1,.fc-tag{flex:none;font-weight:600;font-size:var(--t-cap2);white-space:nowrap;color:var(--accent)}
 .po-f1{margin-right:6px}
@@ -3162,20 +3177,37 @@ window.__tour=function(steps){if(document.querySelector('.tour,.bx-un'))return f
   skip.onclick=done;next.onclick=function(){if(i>=steps.length-1){done();return;}i++;show();};
   document.body.appendChild(w);show();timer=setInterval(place,120);return true;};
 // 看一枚徽章／解鎖動畫（main.tsx 的 badgeOpen、badgeDue 叫的）：蓋在整頁上面，不在 #root 裡，頁面重畫不會打斷它。3D 用到才下載（window.__b3，web/shim.ts）；還沒下載好先放照片，不支援 3D 就一直是照片。
-// o：id、date、un 播解鎖動畫、dark 還沒拿到、lit 亮幾顆珠子、pic 照片或剪影、flat 只有照片（沒有 3D）、kind／name／text 文字、btns [{t, f, cell}]（cell = 按了飛回收藏盒的那一格）、end 關掉時
+// o：id、date、who 背面刻的暱稱、un 播解鎖動畫、dark 還沒拿到、lit 亮幾顆珠子、pic 照片或剪影、kind／name／text 文字、clip 可以做分享影片（{films 片名，空的 = 不能放片名, file 檔名, use 計次}）、btns [{t, f, cell}]（cell = 按了飛回收藏盒的那一格）、end 關掉時
 window.__badge=function(o){if(document.querySelector('.bx-un'))return false;
   var calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),shut=false,c3=null,play=!!o.un,T0=0;
   var w=document.createElement('div');w.className='bx-un'+(o.un?' wait':'');w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label',(o.un?'拿到徽章：':'')+o.name);w.setAttribute('data-hold','1');
-  w.innerHTML='<button type="button" class="bx-sk">'+(o.un?'略過':'關閉')+'</button><div class="bx-st'+(o.flat?' flat':'')+'">'+o.pic+'</div><div class="bx-tx" aria-live="polite"><span></span><b></b><p></p></div><div class="bx-bt"></div>';
+  w.innerHTML='<button type="button" class="bx-sk">'+(o.un?'略過':'關閉')+'</button><div class="bx-st">'+o.pic+'</div><div class="bx-tx" aria-live="polite"><span></span><b></b><p></p></div><div class="bx-bt"></div>';
   var q=function(s){return w.querySelector(s);},st=q('.bx-st'),tx=q('.bx-tx'),bt=q('.bx-bt'),sk=q('.bx-sk'),was=document.activeElement;
   tx.children[0].textContent=o.kind;tx.children[1].textContent=o.name;if(o.text)tx.children[2].textContent=o.text;else tx.children[2].remove();
-  if(o.btns.length)o.btns.forEach(function(b){var x=document.createElement('button');x.type='button';x.textContent=b.t;x.onclick=function(){if(shut)return;if(b.cell){shut=true;b.f();home(b.cell);}else{close();b.f();}};bt.appendChild(x);});else bt.remove();
-  var gone=function(){clearTimeout(T0);if(c3)c3.close();w.remove();document.removeEventListener('keydown',key,true);if(was&&was.isConnected&&was.focus)was.focus({preventScroll:true});};
+  if(o.btns.length)o.btns.forEach(function(b){var x=document.createElement('button');x.type='button';x.textContent=b.t;x.onclick=function(){if(shut)return;if(b.cell){shut=true;b.f();home(b.cell);}else{close();b.f();}};bt.appendChild(x);});else if(!o.clip)bt.remove();
+  // 分享影片：3D 準備好、這台能做影片才留著（先佔位子，畫面不會跳一下）
+  var cb=null;if(o.clip){cb=document.createElement('button');cb.type='button';cb.textContent='分享影片';cb.style.visibility='hidden';bt.appendChild(cb);}
+  var noclip=function(){if(cb)cb.remove();cb=null;if(!bt.children.length)bt.remove();};
+  var gone=function(){clearTimeout(T0);if(pan)pan();if(c3)c3.close();w.remove();document.removeEventListener('keydown',key,true);if(was&&was.isConnected&&was.focus)was.focus({preventScroll:true});};
   var close=function(){if(shut)return;shut=true;gone();if(o.end)o.end();};
   var text=function(){w.classList.remove('wait');},done=function(){play=false;text();sk.textContent='關閉';};
   var skip=function(){if(!play)return close();if(c3)c3.skip();else done();};
-  var key=function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();skip();return;}
-    if(e.key==='Tab'){var f=[].slice.call(w.querySelectorAll('button,canvas')).filter(function(x){return getComputedStyle(x).visibility!=='hidden';}),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();}};
+  var key=function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(pan)pan();else skip();return;}
+    if(e.key==='Tab'){var f=[].slice.call((q('.bv')||w).querySelectorAll('button,canvas,video')).filter(function(x){return getComputedStyle(x).visibility!=='hidden';}),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();}};
+  // 分享影片：在這台裝置上做好、先看過再分享（使用者同意的樣子，2026-12）；片名預設不放
+  var pan=null,clip=function(m){var p=document.createElement('div'),job=0,url='',blob=null,on=false,from=document.activeElement,S=c3&&c3.film,fs=o.clip.films;p.className='bv';p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label','分享影片');
+    p.innerHTML='<div class="bv-c"><div class="bv-h"><button type="button" class="x">取消</button><b>分享影片</b><button type="button" class="go" style="visibility:hidden">分享</button></div><div class="bv-0">'+(fs?'<button type="button" class="bv-t" role="switch" aria-checked="false">放上片名<span class="tg"><i></i></span></button>':'')+'<button type="button" class="mk">製作影片</button></div><div class="bv-p" hidden><span></span><div class="pg-bar" role="progressbar" aria-label="影片進度" aria-valuemin="0" aria-valuemax="100"><i></i></div></div><video playsinline muted loop controls hidden aria-label="徽章影片預覽"></video><p role="status"></p></div>';
+    var g=function(s){return p.querySelector(s);},x=g('.x'),go=g('.go'),v=g('video'),msg=g('p'),t=g('.bv-t');
+    var step=function(k){var n=Math.round(k*100);g('.bv-p span').textContent='製作影片 '+n+'%';g('.pg-bar i').style.width=n+'%';g('.pg-bar').setAttribute('aria-valuenow',n);};
+    pan=function(){pan=null;job++;v.pause();v.removeAttribute('src');if(url)URL.revokeObjectURL(url);p.remove();if(from&&from.isConnected)from.focus({preventScroll:true});};
+    x.onclick=function(){if(pan)pan();};p.onclick=function(e){if(e.target===p&&!g('.bv-0').hidden&&pan)pan();};
+    if(t)t.onclick=function(){on=!on;t.setAttribute('aria-checked',on);t.firstElementChild.classList.toggle('on',on);};
+    g('.mk').onclick=function(){var me=++job;msg.textContent='';g('.bv-0').hidden=true;g('.bv-p').hidden=false;step(0);x.focus({preventScroll:true});if(o.clip.use)o.clip.use('bvideo');
+      m.video(S,on?fs:null,function(k){if(me===job)step(k);},function(){return me!==job;},window.__vcodec).catch(function(){return null;}).then(function(b){if(me!==job)return;g('.bv-p').hidden=true;
+        if(!b){g('.bv-0').hidden=false;msg.textContent='影片沒有做好，請再試一次。';return;}
+        blob=b;url=URL.createObjectURL(b);v.src=url;v.hidden=false;v.play().catch(function(){});go.style.visibility='';x.textContent='關閉';go.focus({preventScroll:true});});};
+    go.onclick=function(){if(!blob)return;ShareSheet.sendBlob(blob,o.clip.file).then(function(r){if(r==='fail')msg.textContent='這台裝置沒辦法分享影片。';else if(r==='saved')msg.textContent='影片存好了。';if(r!=='fail'&&r!=='cancel'&&o.clip.use)o.clip.use('bvshare');});};
+    w.appendChild(p);x.focus({preventScroll:true});};
   // 飛回收藏盒的那一格：頁面可能還在讀，等那一格出現（最多 4 秒）；等不到就直接關掉
   var home=function(sel){var n=0;(function wait(){var c=document.querySelector(sel);if(!c&&n++<40)return setTimeout(wait,100);
       var fin=function(){gone();if(o.end)o.end();};
@@ -3184,13 +3216,13 @@ window.__badge=function(o){if(document.querySelector('.bx-un'))return false;
       var s=st.getBoundingClientRect(),x=r.left+r.width/2-s.left-s.width/2,y=r.top+r.height/2-s.top-s.height/2,inn=c.firstElementChild;
       if(inn)inn.style.visibility='hidden';if(c3)c3.face();[tx,bt,sk].forEach(function(e){e.style.visibility='hidden';});w.classList.add('fly');
       st.animate([{transform:'none'},{transform:'translate('+x+'px,'+y+'px) scale('+(r.width*1.03/s.width)+')'}],{duration:560,easing:'cubic-bezier(.5,0,.2,1)',fill:'both'}).onfinish=function(){if(inn)inn.style.visibility='';if(window.__tick)window.__tick();fin();if(c.isConnected)c.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:320});};})();};
-  var start=function(m){return m.open(st,{id:o.id,date:o.date,dark:o.dark,lit:o.lit,gone:function(){st.classList.remove('on');c3=null;if(play)done();}}).then(function(c){if(shut||!w.isConnected){c.close();return;}c3=c;st.classList.add('on');if(o.un&&!calm&&play)c.unlock(text,done);else{c.show();if(play)done();}});};
+  var start=function(m){return m.open(st,{id:o.id,date:o.date,who:o.who,dark:o.dark,lit:o.lit,gone:function(){st.classList.remove('on');c3=null;noclip();if(pan)pan();if(play)done();}}).then(function(c){if(shut||!w.isConnected){c.close();return;}c3=c;st.classList.add('on');if(cb)m.canVideo(window.__vcodec).then(function(y){if(!cb)return;if(!y||!c.film)return noclip();cb.style.visibility='';cb.onclick=function(){if(!shut&&!pan&&!play&&c3)clip(m);};});if(o.un&&!calm&&play)c.unlock(text,done);else{c.show();if(play)done();}});};
   sk.onclick=skip;
   var put=function(){if(w.isConnected)return;document.addEventListener('keydown',key,true);document.body.appendChild(w);sk.focus({preventScroll:true});};
-  var load=window.__b3&&!o.flat?window.__b3():Promise.reject();
-  if(!o.un){put();load.then(start).catch(function(){});return true;}
+  var load=window.__b3?window.__b3():Promise.reject();
+  if(!o.un){put();load.then(start).catch(noclip);return true;}
   // 解鎖：先把 3D 準備好才蓋上來（最多等 6 秒，等不到就放照片）
-  st.classList.add('on');Promise.race([load,new Promise(function(r,j){setTimeout(j,6000);})]).then(function(m){if(o.ok&&!o.ok()){shut=true;return;}put();return start(m);}).catch(function(){if(shut||(o.ok&&!w.isConnected&&!o.ok()))return;st.classList.remove('on');put();done();});
+  st.classList.add('on');Promise.race([load,new Promise(function(r,j){setTimeout(j,6000);})]).then(function(m){if(o.ok&&!o.ok()){shut=true;return;}put();return start(m);}).catch(function(){if(shut||(o.ok&&!w.isConnected&&!o.ok()))return;st.classList.remove('on');noclip();put();done();});
   return true;};
 // 會員外框那一圈字：點大頭貼就順時針轉一把、慢慢減速，連點會越轉越快，照片跟著縮一下再彈回來（使用者定的，2026-12）；也可以用手撥字圈。轉過一格（12 度）震一下（window.__tick，web/shim.ts），放手有慣性，停下來後接回原本的慢慢自轉。
 // 導覽那一頁整個圓都能轉；會員頁只有外圈能轉，中間照舊可以滑動頁面
@@ -3897,10 +3929,11 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-31j",
+    id: "2026-12-31k",
     date: "2026/12/31",
     items: [
       { kind: "new", text: "1 月主題「阿嬤講的話」的片單，每部片多了海報、片長、線上哪裡看得到" },
+      { kind: "new", text: "1 月限定徽章可以轉著看，背面刻著你的暱稱，還能做成影片分享" },
       { kind: "new", text: "評分和記錄改成一頁填完：電影頁直接點分數，哪一天看的、貼文、特典都在同一頁，全部選填，按一次「儲存」就好。存好後電影頁只留一行「我的紀錄」" },
       { kind: "better", text: "改分數、選看完的感覺、取消評分，都移到「我的紀錄」" },
       { kind: "better", text: "記特典的「選配圖」改叫「選海報圖」" },
@@ -4691,7 +4724,7 @@ var NOW_MOODS = [{ id: "big", label: "想看大場面", has: [28, 878, 12], no: 
 var O = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 var THEMES = [
   { id: "ama", name: "阿嬤講的話", how: "片單上的片", c: "#0f766e", d: "#12837a", p: "", say: "小時候阿嬤講的話，你還聽得懂幾句？台語、客語、原住民族族語、台灣手語，你知道在法律上都是「國家語言」嗎？一起來認識這些被時代埋沒的語言吧。" },
-  { id: "joy", name: "賀歲團圓", how: "喜劇、家庭片", c: "#6a3f9c", d: "#8455bd", p: "M12 4v2M7 9c0-2 2-3 5-3s5 1 5 3v5c0 2-2 3-5 3s-5-1-5-3zM10 6.5v10M14 6.5v10M12 17v4" },
+  { id: "hist", name: "歷史不忘", how: "片單上的片", need: 3, list: "推薦片單", c: "#0b6f86", d: "#148aa5", p: "", say: "今年 2 月 28 日，二二八事件滿八十年。而台灣人第一次直接選總統，是 1996 年 3 月的事，到現在還不滿 31 年。台灣的民主還很年輕，能投票的我們很幸運，但這份幸運不是憑空來的。在那之前的故事，你聽過多少？台灣之外的世界，又是怎麼從威權時代一路走來的？" },
   { id: "top", name: "高分補課", how: "IMDb 7.5 分以上的片（至少 1,000 人評分）", c: "#0a4f8f", d: "#1f6fb8", p: "M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.6 9z" },
   { id: "anim", name: "畫出來的世界", how: "動畫片", c: "#0b6f86", d: "#148aa5", p: "M4 18l3-1L18 6l-2-2L5 15zM14 6l2 2M12 19c3-2 5 1 8-1" },
   { id: "home", name: "跟家人看", how: "家庭片", c: "#4b46b8", d: "#6a64d8", p: "M4 12l8-7 8 7M6 11v8h12v-8M12 17.6s-2.6-1.6-2.6-3.200c0-1.500 1.900-1.800 2.600-.5.700-1.300 2.600-1 2.600.5 0 1.600-2.600 3.200-2.600 3.200z" },
@@ -4702,6 +4735,7 @@ var THEMES = [
   { id: "real", name: "真人真事", how: "紀錄片、歷史片", c: "#0b5d6b", d: "#127d8f", p: "M4 8h11v9H4zM15 11l5-2.500v8L15 14M7 8V5M11 8V5" },
   { id: "tw", name: "台灣與影展", how: "台灣出品的片，或今年影展放過的片", c: "#3a5bb0", d: "#4f73cf", p: `M4 20L10 9l3.500 5 2-3L20 20z${O(16.5, 6, 1.5)}` },
   { id: "year", name: "年度補課", how: "今年在台灣上映的片", c: "#1b3a78", d: "#335aa8", p: "M5 5h14v15H5zM5 9h14M9 3v4M15 3v4M9 14.500l2 2 4-4" },
+  { id: "joy", name: "賀歲團圓", how: "喜劇、家庭片", c: "#6a3f9c", d: "#8455bd", p: "M12 4v2M7 9c0-2 2-3 5-3s5 1 5 3v5c0 2-2 3-5 3s-5-1-5-3zM10 6.5v10M14 6.5v10M12 17v4" },
   { id: "start", name: "新年頭兩部", how: "這個月看的片", c: "#1f4fd8", d: "#3568ee", p: "M4 17h16M7 17a5 5 0 0 1 10 0M12 5v3M5 9l2 2M19 9l-2 2M8 20h8" }
 ];
 

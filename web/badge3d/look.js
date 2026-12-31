@@ -12,9 +12,11 @@ const theme=t=>({sq:1,c:t.c,p:t.p,cut:CUT[t.id]||'rings',solid:SOLID[t.id],metal
 /** id = 徽章代號；date = 拿到的日期（刻在背面；沒有就不刻） */
 export function look(id,date=''){
   const b=badgeOf(id),m=monthBadge(id);
-  if(ownBadge(id))return null; // 有自己外形的先只有照片
+  if(ownBadge(id))return null; // 有自己外形的走 own.js
   if(m)return{...theme(m.t),name:m.t.name,how:`${m.y} 年 ${m.m} 月寫 2 部`,date};
   return b&&ROUND[id]?{...ROUND[id],name:b.name,need:b.need,how:b.how,date}:null;
 }
+/** 有自己外形的，背面刻的四行（使用者定的）：主題、暱稱、「2027 年 1 月限定款」、拿到的日期；沒有的那一行空著 */
+export const ownText=(id,date='',who='')=>{const m=monthBadge(id),d=/^(\d+)\/(\d+)\/(\d+)$/.exec(date||'');return{name:m.t.name,who:who||'',how:`${m.y} 年 ${m.m} 月限定款`,date:d?`${d[1]}/${+d[2]}/${+d[3]}`:''};};
 /** 收藏盒的小圖要拍哪幾枚（順序跟 src/badge.ts 的 PICS 一樣）；每月限定的不帶年月（管理員可以換月份） */
 export const all=()=>PICS.map(id=>ROUND[id]?look(id):theme(themeOf(id)));

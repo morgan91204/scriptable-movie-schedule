@@ -2,6 +2,8 @@
 // 整個 App 只留一個 3D 畫布，關掉就停、下次打開接著用（iPhone 能開的 3D 畫布數量有限）
 import {badge,maker,T} from './model.js';
 import {look} from './look.js';
+import {isOwn,openOwn,warmOwn} from './own.js';
+export {video,canVideo,film as filmFrame} from './film.js';
 const BACK=Math.PI,REST=-.32,calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
 let V=null;
 function stage(){
@@ -27,16 +29,18 @@ async function font(b){try{
   if(!document.getElementById('f-nst')){const l=document.createElement('link');l.id='f-nst';l.rel='stylesheet';l.href='/fonts/nst.css';const p=new Promise(r=>{l.onload=l.onerror=r;});document.head.appendChild(l);await Promise.race([p,new Promise(r=>setTimeout(r,1500))]);}
   const s='片刻'+b.name+b.how+(b.date||'');await Promise.race([Promise.all([document.fonts.load('700 40px "Noto Sans TC"',s),document.fonts.load('600 40px "Noto Sans TC"',s)]),new Promise(r=>setTimeout(r,1500))]);
 }catch(_){}}
-/** 收藏盒打開時先準備好（字型、舞台、編譯），點徽章就不用等。list = [[代號, 日期]…]；分幾段做，中間讓畫面有空反應。已經有徽章開著就不做 */
+/** 收藏盒打開時先準備好（字型、舞台、編譯），點徽章就不用等。list = [[代號, 日期, 暱稱]…]；分幾段做，中間讓畫面有空反應。已經有徽章開著就不做 */
 export async function warm(list){
   const bs=list.map(x=>look(x[0],x[1])).filter(Boolean);
   for(const b of bs)await font(b);
-  await wait(50);const v=stage();if(!bs.length)bs.push(look('first'));
+  await wait(50);const v=stage(),own=list.filter(x=>isOwn(x[0]));if(!bs.length&&!own.length)bs.push(look('first'));
   for(const b of bs){const k=b.clap?'clap':'line';if(v.kept[k])continue;await drain(v.r);await wait(50);if(v.host||V!==v)return;
     const g=badge(b);v.s.add(g);prime(v,g.userData,[n,neg,n,neg].map(x=>new T.Plane(x.clone(),0)));drop(v,b,g);}
+  for(const x of own){await drain(v.r);await wait(50);if(v.host||V!==v)return;await warmOwn(v,x[0],x[1],x[2],drain);}
 }
-/** host = 放畫布的框；o：id、date、lit 亮幾顆珠子、dark 還沒拿到的樣子、gone 3D 中斷時。回傳控制用的函式；這台裝置不支援 3D 就丟錯（呼叫的人改用照片） */
+/** host = 放畫布的框；o：id、date、who 背面刻的暱稱（有自己外形的才刻）、lit 亮幾顆珠子、dark 還沒拿到的樣子、gone 3D 中斷時。回傳控制用的函式；這台裝置不支援 3D 就丟錯（呼叫的人改用照片） */
 export async function open(host,o){
+  if(isOwn(o.id))return openOwn(stage,host,o,drain);
   const b=look(o.id,o.date);if(!b)throw new Error('no badge');
   await font(b);
   if(!host.isConnected)throw new Error("closed");

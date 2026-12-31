@@ -1073,7 +1073,7 @@ function entryFull(sql, viewer, r) {
 }
 /** ph = 自己上傳的大頭貼（ImgBB 的網址；沒有或被拿掉就照舊顯示底色＋表情符號） */
 /** 徽章（使用者定的，2026-12）：寫過貼文的不同電影滿幾部就有。id 跟 src/badge.ts 的 BADGES 一樣，改一邊要改另一邊。
- *  users.bn = 算數的片數、bt = 上次算的時間（0 = 要重算）、bd = 放在暱稱旁邊的那一枚（空的 = 最新拿到的、off = 不放）、bs = 已經跳過「解鎖」的（box = 收藏盒打開過了：以前就有徽章的人第一次打開時補播一次） */
+ *  users.bn = 算數的片數、bt = 上次算的時間（0 = 要重算）、bd = 放在暱稱旁邊的那一枚（空的 = 最新拿到的、off = 不放）、bs = 已經跳過「解鎖」的（box = 收藏盒打開過了：以前就有徽章的人第一次打開時補播一次；own3 = 看過立體的收音機） */
 const BADGES = [["first", 1], ["moon", 5]];
 const badgesGot = (n) => BADGES.filter((x) => (n || 0) >= x[1]).map((x) => x[0]);
 /** 常設的全部：寫滿幾部的＋午夜藍（ng = 拿到的時間） */
@@ -1962,7 +1962,7 @@ export async function social(hub, path, b, ip = "") {
     const u = one(sql, "SELECT bn, bd, bs, ng FROM users WHERE uid = ?", uid) || { bn: films.length, bd: "", bs: "", ng: 0 };
     const got = badgesGot(films.length).concat(u.ng ? ["night"] : []), was = String(u.bs || "").split(","), nth = {};
     films.slice(0, 2000).forEach((x, i) => { nth[x.k] = i + 1; });
-    return json({ ok: true, n: films.length, got, ...(mon ? { mon } : {}), mgot, nu: me ? got.concat(mgot.map((x) => x.id)).filter((x) => was.indexOf(x) < 0) : [] /* 還沒取暱稱的先不跳 */, gat: { ...Object.fromEntries(BADGES.filter((x) => films.length >= x[1]).map((x) => [x[0], films[x[1] - 1].at])), ...(u.ng ? { night: u.ng } : {}) }, show: u.bd || "", five: [], nth, ...(me ? { since: monthOf(me.at) } : {}), ...(was.indexOf("box") >= 0 ? { box: 1 } : {}) });
+    return json({ ok: true, n: films.length, got, ...(mon ? { mon } : {}), mgot: mgot.map((x) => (!me || !me.pub || me.hidden || x.f.some((p) => isPriv(sql, uid, p.k)) ? { ...x, an: 1 } : x)) /* an = 有一部別人看到是匿名的：分享影片不放片名 */, nu: me ? got.concat(mgot.map((x) => x.id)).filter((x) => was.indexOf(x) < 0) : [] /* 還沒取暱稱的先不跳 */, gat: { ...Object.fromEntries(BADGES.filter((x) => films.length >= x[1]).map((x) => [x[0], films[x[1] - 1].at])), ...(u.ng ? { night: u.ng } : {}) }, show: u.bd || "", five: [], nth, ...(me ? { since: monthOf(me.at) } : {}), ...(was.indexOf("box") >= 0 ? { box: 1 } : {}), ...(was.indexOf("own3") >= 0 ? { own3: 1 } : {}) });
   }
   if (op === "month") {
     // 每月主題頁：看過、這個月還沒寫的片（哪些上映中的片算，App 自己照同一份名單列）
@@ -2290,7 +2290,7 @@ export async function social(hub, path, b, ip = "") {
       if (show && show !== "off" && gotAll(me).concat(monthIds(sql, uid)).indexOf(show) < 0) return json({ error: "bad request" }, 400);
       sql.exec("UPDATE users SET bd = ? WHERE uid = ?", show, uid);
     }
-    if (Array.isArray(b.seen)) sql.exec("UPDATE users SET bs = ? WHERE uid = ?", BADGES.map((x) => x[0]).concat("night", monthIds(sql, uid), "box").filter((x) => b.seen.indexOf(x) >= 0 || String(me.bs || "").split(",").indexOf(x) >= 0).join(","), uid);
+    if (Array.isArray(b.seen)) sql.exec("UPDATE users SET bs = ? WHERE uid = ?", BADGES.map((x) => x[0]).concat("night", monthIds(sql, uid), "box", "own3").filter((x) => b.seen.indexOf(x) >= 0 || String(me.bs || "").split(",").indexOf(x) >= 0).join(","), uid);
     return json({ ok: true, user: userOut(one(sql, "SELECT * FROM users WHERE uid = ?", uid)) });
   }
   if (op === "profile-set") {

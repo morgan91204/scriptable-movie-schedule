@@ -20,19 +20,25 @@ const recAt = async (p) => { await cardAt(p); await p.locator(".cm-card .cm-log,
 const favsGo = async (p) => { await p.locator(".fav-home .hwk-more").click(); await p.locator("#root .bar .back").last().waitFor(); await p.locator("#root .fav-seg").waitFor(); await settle(p, 2000); };
 const FACES = [[3675217, "春風", "/xUqD0ClO8k1WlpP5D9osLlozRua.jpg"], [581798, "陶傳正", "/qw4uPf19lKD96CK4jRC2k8erxwv.jpg"], [1341, "甄子丹", "/hTlhrrZMj8hZVvD17j4KyAFWBHc.jpg"], [93801, "神谷浩史", "/5aAAOlQ2hW5EqEQOzk4UeroxcTN.jpg"]].map(([id, name, img], i) => ({ id, name, img, at: i + 1 }));
 // 每月主題「阿嬤講的話」：n = 這個月寫了幾部（2 = 拿到了）；un = 剛拿到，要播解鎖；old = 後面的月份拿到舊樣式的那幾枚。片單讀 tools/ama.json（示範時不管核對過沒有）
-const AMA = picksOf(JSON.parse(fs.readFileSync(new URL("./ama.json", import.meta.url), "utf8")).films.map((x) => ({ ...x, ok: "1" })), (n) => n.replace(/\s/g, ""));
-const amaData = (n, o = {}) => (d) => {
-  const x = { ...d, social: structuredClone(d.social) }, at = Date.parse("2027-01-17T12:00:00+08:00"), f = [{ k: "聽說〔2009〕", title: "聽說〔2009〕", seen: "?", at }, { k: "孤味", title: "孤味 (長片版)", seen: "?", at }].slice(0, n), mon = { m: "2027-01", th: "ama", need: 2, n, left: 15, f };
-  const mgot = n > 1 ? [{ id: "m2027-01:ama", at, f }, ...(o.old ? ["02:joy", "03:top", "04:anim"].map((m) => ({ id: "m2027-" + m, at, f })) : [])] : [];
-  x.social.badges = { n: 6, got: ["first", "moon"], nu: o.un ? ["m2027-01:ama"] : [], show: o.show || "", nth: {}, gat: { first: at, moon: at }, box: 1, since: "2026-11", mgot, mon };
-  x.social.month = { mon, todo: [{ k: "大佛普拉斯", title: "大佛普拉斯", seen: "?" }] };
-  if (n > 1) for (const u of [x.social.me.user, ...x.social.feed.list.map((e) => e.by)]) if (u) u.bg = "m2027-01:ama";
+const PICKS = Object.fromEntries(["ama", "hist"].map((id) => [id, picksOf(JSON.parse(fs.readFileSync(new URL(`./${id}.json`, import.meta.url), "utf8")).films.map((x) => ({ ...x, ok: "1" })), (n) => n.replace(/\s/g, ""))]));
+const THEME = { ama: { m: "2027-01", name: "阿嬤講的話", need: 2, f: ["聽說〔2009〕", "孤味"], t: ["聽說〔2009〕", "孤味 (長片版)"], more: "大佛普拉斯" }, hist: { m: "2027-02", name: "歷史不忘", need: 3, f: ["悲情城市", "超級大國民", "天馬茶房"], t: ["悲情城市", "超級大國民", "天馬茶房"], more: "返校" } };
+const themeData = (id, n, o = {}) => (d) => {
+  const T = THEME[id], bid = `m${T.m}:${id}`;
+  const x = { ...d, social: structuredClone(d.social) }, at = Date.parse(T.m + "-17T12:00:00+08:00"), f = T.f.map((k, i) => ({ k, title: T.t[i], seen: "?", at })).slice(0, n), mon = { m: T.m, th: id, need: T.need, n, left: 15, f };
+  const mgot = n >= T.need ? [{ id: bid, at, f }, ...(o.old ? ["02:joy", "03:top", "04:anim"].map((m) => ({ id: "m2027-" + m, at, f })) : [])] : [];
+  x.social.badges = { n: 6, got: ["first", "moon"], nu: o.un ? [bid] : [], show: o.show || "", nth: {}, gat: { first: at, moon: at }, box: 1, ...(o.again ? {} : { own3: 1 }), since: "2026-11", mgot, mon };
+  x.social.month = { mon, todo: [{ k: T.more, title: T.more, seen: "?" }] };
+  if (n >= T.need) for (const u of [x.social.me.user, ...x.social.feed.list.map((e) => e.by)]) if (u) u.bg = bid;
   return x;
 };
+const amaData = (n, o) => themeData("ama", n, o);
 // 海報、片長、平台：THEME_X = 放 theme-<代號>-x.json 的資料夾（tools/month-extra.mjs 輸出的），沒給就讀正式的
 const extra = async (p, id) => { const f = process.env.THEME_X && path.join(process.env.THEME_X, `theme-${id}-x.json`); if (f && fs.existsSync(f)) await p.route((u) => decodeURIComponent(u.href).includes(`/theme-${id}-x.json`), (r) => r.fulfill({ contentType: "application/json", body: fs.readFileSync(f) })); };
-const amaBox = async (p, list = true) => { await extra(p, "ama"); await p.route((u) => decodeURIComponent(u.href).includes("/theme-ama.json"), (r) => (list ? r.fulfill({ json: { id: "ama", ...AMA } }) : r.fulfill({ status: 404, body: "" }))); await tab(p, "個人頁"); await p.locator(".bx.mini").click(); await p.locator(".bx-all").waitFor(); await settle(p, 900); };
-const amaPage = (list) => async (p) => { await amaBox(p, list); await p.locator(".bx-all .bx-s", { hasText: "阿嬤講的話" }).click(); await p.locator(".mp-say").waitFor(); await settle(p, 900); };
+const themeBox = async (p, id, list = true) => { await extra(p, id); await p.route((u) => decodeURIComponent(u.href).includes(`/theme-${id}.json`), (r) => (list ? r.fulfill({ json: { id, ...PICKS[id] } }) : r.fulfill({ status: 404, body: "" }))); await tab(p, "個人頁"); await p.locator(".bx.mini").click(); await p.locator(".bx-all").waitFor(); await settle(p, 900); };
+const amaBox = (p, list) => themeBox(p, "ama", list), cell = (p, id) => p.locator(".bx-all .bx-s", { hasText: THEME[id].name }).click();
+const openOne = (id) => async (p) => { await themeBox(p, id); await cell(p, id); await p.locator(".bx-st.on").waitFor({ timeout: 25000 }); await settle(p, 2500); };
+const clipAt = (id) => async (p) => { await p.evaluate(() => { window.__vcodec = "vp09.00.40.08"; }); await openOne(id)(p); await p.locator(".bx-bt button", { hasText: "分享影片" }).click({ timeout: 8000 }); await p.locator(".bv").waitFor(); await settle(p, 500); };
+const themePage = (id, list) => async (p) => { await themeBox(p, id, list); await cell(p, id); await p.locator(".mp-say").waitFor(); await settle(p, 900); };
 // 新增頁面時加在這裡：u＝網址、inn＝要登入、go＝怎麼走到
 const PAGES = {
   home: SHOTS.home, movies: { go: async (p) => { await tab(p, "電影"); await settle(p, 1500); } }, soon: { go: sub("即將上映") }, old: { go: sub("歷年電影") }, fest: { go: sub("影展") },
@@ -56,7 +62,8 @@ const PAGES = {
   // 我的收藏的另外三種：影城、影人、發行商（有收藏時）
   favsCinema: { inn: true, set: { favTab: "c" }, go: favsGo }, favsPeople: { inn: true, set: { favTab: "p", favPeople: FACES }, go: favsGo }, favsFirm: { inn: true, set: { favTab: "i", favIssuers: ["車庫娛樂", "天馬行空數位"] }, go: favsGo },
   favPeople: { inn: true, set: { favTab: "p", favPeople: FACES }, go: async (p) => { await p.locator(".fv-p img").first().waitFor(); await p.locator(".fv-p").first().scrollIntoViewIfNeeded(); await settle(p, 1500); } },
-  amaBox: { inn: true, data: amaData(1), go: (p) => amaBox(p) }, amaBoxOn: { inn: true, data: amaData(2, { old: 1 }), go: (p) => amaBox(p) }, ama: { inn: true, data: amaData(1), go: amaPage(true) }, amaNone: { inn: true, data: amaData(0), go: amaPage(false) }, amaOne: { inn: true, data: amaData(2), go: async (p) => { await amaBox(p); await p.locator(".bx-all .bx-s", { hasText: "阿嬤講的話" }).click(); await p.locator(".bx-un").waitFor(); await settle(p, 700); } },
+  amaBox: { inn: true, data: amaData(1), go: (p) => amaBox(p) }, amaBoxOn: { inn: true, data: amaData(2, { old: 1 }), go: (p) => amaBox(p) }, ama: { inn: true, data: amaData(1), go: themePage("ama", true) }, amaNone: { inn: true, data: amaData(0), go: themePage("ama", false) }, amaOne: { inn: true, data: amaData(2), go: openOne("ama") }, amaAgain: { inn: true, data: amaData(2, { again: 1 }), go: async (p) => { await themeBox(p, "ama"); await p.locator(".bx-un:not(.wait)").waitFor(); await settle(p, 900); } }, amaClip: { inn: true, data: amaData(2), go: clipAt("ama") },
+  histBox: { inn: true, data: themeData("hist", 2), go: (p) => themeBox(p, "hist") }, hist: { inn: true, data: themeData("hist", 1), go: themePage("hist", true) }, histOne: { inn: true, data: themeData("hist", 3), go: openOne("hist") }, histUn: { inn: true, data: themeData("hist", 3, { un: 1, show: "moon" }), go: async (p) => { await tab(p, "個人頁"); await p.locator(".bx-un:not(.wait)").waitFor(); await settle(p, 900); } }, histName: { inn: true, data: themeData("hist", 3), go: SHOTS.social.go },
   amaUn: { inn: true, data: amaData(2, { un: 1, show: "moon" }), go: async (p) => { await tab(p, "個人頁"); await p.locator(".bx-un:not(.wait)").waitFor(); await settle(p, 900); } }, amaName: { inn: true, data: amaData(2), go: SHOTS.social.go }, amaTour: { inn: true, data: amaData(0), set: { monthTourSeen: 0 }, go: async (p) => { await amaBox(p); await p.locator(".tour").waitFor(); await settle(p, 500); } },
   pick: SHOTS.pick, pickNone: SHOTS.pickNone, pickOne: SHOTS.pickOne, now: SHOTS.now, nowLuck: SHOTS.nowLuck, nowLuckOne: SHOTS.nowLuckOne, filmLuck: SHOTS.filmLuck, filmLuckAt: SHOTS.filmLuckAt, filmLuckMany: SHOTS.filmLuckMany, filmLuckTwo: SHOTS.filmLuckTwo, filmLuckDay: SHOTS.filmLuckDay,
 };
@@ -71,7 +78,7 @@ async function one(n, w) { // 載入一次，淺色、深色各量一次（顏�
   const s = PAGES[n]; let pg;
   try {
     // 首頁和程式本體換成本機這一份，其他（字型、圖、資料）用正式網站的
-    const bb = { newContext: async (o) => { const c = await b.newContext(o); await c.route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js" || u.pathname === "/badge-ama.webp"), (r) => { const u = new URL(r.request().url()).pathname, f = ROOT + (u === "/" ? "/index.html" : u); return r.fulfill({ body: fs.readFileSync(f), contentType: TYPE[path.extname(f)] }); }); return c; } };
+    const bb = { newContext: async (o) => { const c = await b.newContext(o); await c.route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js" || /^\/(badge-(ama|hist)\.webp|badge3d\.js|fonts\/hand)/.test(u.pathname)), (r) => { const u = new URL(r.request().url()).pathname, f = ROOT + (u === "/" ? "/index.html" : u); return r.fulfill({ body: fs.readFileSync(f), contentType: TYPE[path.extname(f)] }); }); return c; } };
     pg = await open(bb, s.data ? s.data(d) : d, { site, url: s.url ? s.url(d) : "/", inn: s.inn, set: { ...(process.env.DESIGN_FS ? { textSize: Number(process.env.DESIGN_FS) } : {}), ...(typeof s.set === "function" ? s.set(d) : s.set || {}), textTourSeen: 1, qrTourSeen: 1, qrPcTourSeen: 1 }, scheme: schemes[0], scale: 1, w, h: w >= 768 ? 900 : 790 });
     await s.go(pg, d); await settle(pg, 700); await ready(pg);
     const got = [];

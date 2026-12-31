@@ -222,7 +222,7 @@ const USE_GROUPS: [string, [string, string][]][] = [
   ["評分與社群", [["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"], ["block", "封鎖片友"], ["bell", "開片友發文通知"]]],
   ["分享", [["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["nshare", "分享貼文圖卡"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["plink", "個人頁連結被打開"], ["ylink", "年度回顧 QR Code 被打開"], ["nlink", "貼文圖卡 QR Code 被打開"], ["spage", "從搜尋頁打開片刻"]]],
   ["邀請與會員", [["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcopy", "複製邀請連結"], ["ivqr", "分享邀請圖卡"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"]]],
-  ["回顧、徽章與紀念票", [["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["badge", "打開徽章頁"], ["badgeone", "點開一枚徽章"], ["badgeun", "拿到徽章（解鎖動畫）"], ["badgeset", "換暱稱旁邊的徽章"], ["tone", "換圖卡配色"], ["month", "打開每月主題"], ["stub", "下載觀影紀念票"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["stubrep", "回報票根樣式"]]],
+  ["回顧、徽章與紀念票", [["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["badge", "打開徽章頁"], ["badgeone", "點開一枚徽章"], ["badgeun", "拿到徽章（解鎖動畫）"], ["badgeset", "換暱稱旁邊的徽章"], ["bvideo", "製作徽章影片"], ["bvshare", "分享徽章影片"], ["tone", "換圖卡配色"], ["month", "打開每月主題"], ["stub", "下載觀影紀念票"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["stubrep", "回報票根樣式"]]],
   ["其他", [["festlog", "看電影參加過哪些影展"], ["festabr", "看國外影展的紀錄"], ["apptest", "跳出測試邀請"], ["apptestgo", "按「看怎麼安裝」"], ["apptestin", "首頁提醒：按「去安裝」"], ["textsize", "換文字大小"]]],
 ];
 /** 從連結進來的（每天的明細裡另外列一行） */
@@ -403,7 +403,7 @@ const TIME_TOUR = [
   { sel: ".pw-time", tap: 1, title: "可以記場次時間", text: "選填。在影城看 23:00 到隔天 05:00 前開演的場次，會拿到徽章「午夜藍」。" },
 ];
 /** 伺服器回的自己的徽章（web/social.js 的 badges） */
-interface BadgeData { n: number; got: string[]; nu: string[]; show: string; nth: Record<string, number>; gat: Record<string, number>; mon?: MonthNow; mgot?: { id: string; at: number; f: MonthFilm[] }[]; since?: string /* 哪個月加入的（YYYY-MM） */; box?: number /* 收藏盒打開過了 */ }
+interface BadgeData { n: number; got: string[]; nu: string[]; show: string; nth: Record<string, number>; gat: Record<string, number>; mon?: MonthNow; mgot?: { id: string; at: number; f: MonthFilm[]; an?: number /* 有一部別人看到是匿名 */ }[]; since?: string /* 哪個月加入的（YYYY-MM） */; box?: number /* 收藏盒打開過了 */; own3?: number /* 看過立體的收音機了 */ }
 interface MonthFilm { k: string; title: string; seen: string; at: number }
 /** 徽章主題活動的企劃（web/month-plan.js，只有管理員讀得到） */
 interface ThemePlan { m?: string; id?: string; from?: string; to?: string; when?: string; name: string; st: string; need: number; say?: string; pick: string; badge: string; todo?: string; f?: string[] }
@@ -416,8 +416,8 @@ const MONTH_TOUR = [
   { sel: ".bx-all .bx-h.now", tap: 1, title: "點開看哪些片算", text: "上映中的可以直接看場次，看過還沒寫的可以直接寫。" },
 ];
 /** 人工挑片單的月份（沒有雙片票）；名單讀不到時第二步換成怎麼拿 */
-const PICKS_TOUR = (list: boolean) => [
-  { sel: ".bx-all .bx-h.now", title: "每個月有一個主題", text: "這個月為片單上的 2 部片寫貼文，就拿到當月限定的徽章。" },
+const PICKS_TOUR = (list: boolean, need: number) => [
+  { sel: ".bx-all .bx-h.now", title: "每個月有一個主題", text: `這個月為片單上的 ${need} 部片寫貼文，就拿到當月限定的徽章。` },
   { sel: ".bx-all .bx-h.now", tap: 1, ...(list ? { title: "點開看片單", text: "看過的可以直接寫，還沒看的挑一部開始。" } : { title: "點開看怎麼拿", text: "什麼時候看的都算，貼文至少 10 個字。" }) },
 ];
 /** 片單上的片在各處用的片名：同名已有別部片的帶〔年份〕 */
@@ -4416,7 +4416,7 @@ class App {
             </div>
           </Section>
         ) : null}
-        {u.bgs && u.bgs.length ? <section class="sec"><h2 class="sec-title">徽章（{u.bgs.length}）</h2><div class="bx"><div class="bx-f"><div class="bx-g">{u.bgs.filter((id) => badgeOf(id)).reverse().map((id) => { const b = badgeOf(id)!, m = monthBadge(id); return this.badgeCell({ id, name: b.name, sub: m ? `${m.y}・${m.m} 月` : "", tap: () => this.badgeOpen({ id, kind: b.how, btns: [] }) }); })}</div></div></div></section> : null}
+        {u.bgs && u.bgs.length ? <section class="sec"><h2 class="sec-title">徽章（{u.bgs.length}）</h2><div class="bx"><div class="bx-f"><div class="bx-g">{u.bgs.filter((id) => badgeOf(id)).reverse().map((id) => { const b = badgeOf(id)!, m = monthBadge(id); return this.badgeCell({ id, name: b.name, sub: m ? `${m.y}・${m.m} 月` : "", tap: () => this.badgeOpen({ id, who: u.name, kind: b.how, btns: [] }) }); })}</div></div></div></section> : null}
         {favSec}
         {rated ? (
           <Section title={`評分分布（${rated} 部）`}>
@@ -12758,15 +12758,17 @@ class App {
     return o.tap ? <button class={cls + " tap"} aria-label={`${o.name}${o.sub ? `，${o.sub}` : ""}${o.id ? "" : "，還沒拿到"}`} onTap={o.tap}>{hole}{words}</button> : <div class={cls}>{hole}{words}</div>;
   }
   /** 看一枚徽章（滿版，3D；window.__badge 在 src/ui.ts）。dark = 還沒拿到、n = 珠子亮幾顆 */
-  badgeOpen(o: { id: string; kind: string; text?: string; at?: number; dark?: boolean; n?: number; btns: { t: string; f: () => unknown }[] }): void {
+  badgeOpen(o: { id: string; kind: string; text?: string; at?: number; who?: string /* 背面刻的暱稱 */; clip?: { f: MonthFilm[]; an?: number } /* 自己的：可以做分享影片 */; dark?: boolean; n?: number; btns: { t: string; f: () => unknown }[] }): void {
     const b = badgeOf(o.id), open = (globalThis as any).__badge;
     if (!b || typeof open !== "function") return;
     useEvent("badgeone");
     open({
       id: o.id, name: b.name, kind: o.kind, text: o.text || "", dark: !!o.dark, lit: o.n || 0, date: o.at ? new Date(o.at + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "/") : "",
-      flat: ownBadge(o.id), pic: o.dark ? badgeDark(b.need, o.n || 0) : badgePic(o.id), btns: o.btns.map((x) => ({ t: x.t, f: () => { x.f(); this.redrawSoon().catch(() => undefined); } })),
+      who: o.who || "", clip: o.clip ? this.badgeClip(o.id, o.clip) : null, pic: o.dark ? badgeDark(b.need, o.n || 0) : badgePic(o.id), btns: o.btns.map((x) => ({ t: x.t, f: () => { x.f(); this.redrawSoon().catch(() => undefined); } })),
     });
   }
+  /** 分享影片要的：有一部是匿名的就整支都不放片名 */
+  badgeClip(id: string, g: { f: MonthFilm[]; an?: number }): object { return { films: g.f.length && !g.an ? g.f.map((x) => x.title) : null, file: `movietimetw-${monthBadge(id)!.t.id}.mp4`, use: useEvent }; }
   /** 常設的那一枚：拿到的看日期、換到什麼；沒拿到的看怎麼拿、還差幾部 */
   badgeShow(id: string, d: BadgeData): void {
     const b = badgeOf(id)!, on = d.got.indexOf(id) >= 0, left = b.need - Math.min(d.n, b.need - 1);
@@ -12778,8 +12780,8 @@ class App {
     });
   }
   /** 每月限定拿到的那一枚 */
-  monthShow(g: { id: string; at: number; f: MonthFilm[] }): void {
-    if (ownBadge(g.id)) return this.badgeOpen({ id: g.id, at: g.at, kind: `${badgeOf(g.id)!.how}・${this.dayShort(g.at)} 拿到`, text: g.f.length ? `你為${quoteFilms(g.f)}寫了貼文。` : "", btns: [] });
+  monthShow(g: { id: string; at: number; f: MonthFilm[]; an?: number }): void {
+    if (ownBadge(g.id)) return this.badgeOpen({ id: g.id, at: g.at, who: this.meNow()?.user?.name, clip: g, kind: `${badgeOf(g.id)!.how}・${this.dayShort(g.at)} 拿到`, text: g.f.length ? `你為${quoteFilms(g.f)}寫了貼文。` : "", btns: [] });
     this.badgeOpen({ id: g.id, at: g.at, kind: `${badgeOf(g.id)!.how}・${this.dayShort(g.at)} 拿到`, text: g.f.map((x) => `《${x.title}》`).join(""), btns: g.f.length === 2 ? [{ t: "看雙片票", f: () => this.go(() => this.duoView(g.id), "產生雙片票…") }] : [] });
   }
   /** 這個月正在進行、還沒拿到的那一枚 */
@@ -12837,9 +12839,12 @@ class App {
     const x = d, me = this.meNow(), named = !!(me && me.user), all = this.badgeGot(x);
     // 立體徽章先在背景準備，點開就不用等
     const b3 = (globalThis as any).__b3warm, ymd = (at: number) => new Date(at + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "/");
-    if (IS_WEB && typeof b3 === "function") b3(all.map((g) => { const m = (x.mgot || []).find((y) => y.id === g.id), at = m ? m.at : x.gat[g.id]; return [g.id, at ? ymd(at) : ""]; }));
+    if (IS_WEB && typeof b3 === "function") b3(all.map((g) => { const m = (x.mgot || []).find((y) => y.id === g.id), at = m ? m.at : x.gat[g.id]; return [g.id, at ? ymd(at) : "", me?.user?.name || ""]; }));
     // 收藏盒上線前就有徽章的人：第一次打開補播最新的那一枚
     if (!x.box && !this.badgeUp && !x.nu.length && all.length && named) this.badgeUp = all[0].id;
+    // 1 月的收音機剛開辦時只有照片：那時候拿到的人補播一次會轉的
+    const ama = x.own3 ? null : (x.mgot || []).find((g) => /:ama$/.test(g.id));
+    if (ama && !this.badgeUp && !x.nu.length && named) this.badgeUp = ama.id;
     const set = (show: string) => async () => {
       if (x.show === show) return;
       useEvent("badgeset");
@@ -12879,7 +12884,7 @@ class App {
       const own = ownBadge(id), day = at ? `・${this.dayShort(at)} 拿到` : "";
       const text = own ? (g && g.f.length ? `你為${quoteFilms(g.f)}寫了貼文。` : "") : g ? `${g.f.map((x) => `《${x.title}》`).join("")}讓你拿到這一枚，還多了一張雙片票。` : id === "moon" ? "多了兩樣東西可以用：分享時的深藍圖卡、紀念票的海報票。" : id === "night" ? "你記下了一場午夜場。" : "你寫下了第一則貼文。";
       const ok = w.__badge({
-        un: true, id, flat: own, name: b.name, kind: own ? b.how + day : mon ? `拿到 ${mon.m} 月限定` : "拿到徽章", text, pic: badgePic(id), date: at ? new Date(at + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "/") : "",
+        un: true, id, who: this.meNow()?.user?.name || "", clip: own && g ? this.badgeClip(id, g) : null, name: b.name, kind: own ? b.how + day : mon ? `拿到 ${mon.m} 月限定` : "拿到徽章", text, pic: badgePic(id), date: at ? new Date(at + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "/") : "",
         ok: () => { const y = clear() && this.badgeUp === id; if (y) useEvent("badgeun"); else this.badgeBusy = false; return y; },
         btns: [
           { t: inBox() ? "收進收藏盒" : "看我的收藏盒", cell, f: () => { if (!inBox()) { this.go(() => this.badgesView(), "讀取徽章…"); this.redrawSoon().catch(() => undefined); } } },
@@ -12888,8 +12893,8 @@ class App {
           ...(!own && g && g.f.length === 2 ? [{ t: "看雙片票", f: () => { this.go(() => this.duoView(id), "產生雙片票…"); this.redrawSoon().catch(() => undefined); } }] : []),
         ],
         end: () => {
-          this.badgeUp = ""; this.badgeBusy = false; d.nu = []; d.box = 1;
-          social("badge-set", { seen: [...d.got, ...(d.mgot || []).map((x) => x.id), "box"] }).catch(() => undefined);
+          this.badgeUp = ""; this.badgeBusy = false; d.nu = []; d.box = d.own3 = 1;
+          social("badge-set", { seen: [...d.got, ...(d.mgot || []).map((x) => x.id), "box", "own3"] }).catch(() => undefined);
         },
       });
       if (!ok) this.badgeBusy = false;
@@ -12912,7 +12917,7 @@ class App {
       if (D?.querySelector(".dlg-wrap,.sh,.bx-un")) return;
       const start = (globalThis as any).__tour;
       const now = mon && this.badgeMem ? this.badgeMem.data.mon : null, own = !!(now && themeOf(now.th)?.say);
-      if (typeof start !== "function" || !start(own ? PICKS_TOUR(!!(this.themeSet && this.themeSet.id === now!.th + now!.m.slice(0, 4) && this.themeSet.s.f.length)) : mon ? MONTH_TOUR : BADGE_TOUR)) return;
+      if (typeof start !== "function" || !start(own ? PICKS_TOUR(!!(this.themeSet && this.themeSet.id === now!.th + now!.m.slice(0, 4) && this.themeSet.s.f.length), now!.need) : mon ? MONTH_TOUR : BADGE_TOUR)) return;
       this.tourRan = true;
       if (mon) this.settings.monthTourSeen = Date.now(); else this.settings.boxTourSeen = Date.now();
       saveSettings(this.settings);
@@ -13044,7 +13049,7 @@ class App {
           <button class="item tap disc-row mon-m" aria-expanded={this.monthRules ? "true" : "false"} onTap={() => { this.monthRules = !this.monthRules; }}><div class="body"><div class="title">完整規則</div></div><i class={"cv " + (this.monthRules ? "u" : "d")} aria-hidden="true" /></button>
         </Section>
         {this.monthRules ? <p class="hint">{"什麼時候看的都可以，在家看的也算。" + MONTH_RULE}</p> : null}
-        {m.soon ? null : <Section title={list.length ? `片單（${list.length} 部）` : "片單"}>
+        {m.soon ? null : <Section title={(themeOf(m.th)?.list || "片單") + (list.length ? `（${list.length} 部）` : "")}>
           {list.length ? <ul class={"mp-l" + (more ? " pic" : "")}>{list.map((f) => {
             const x = more && more.get(f.t), th = thumb ? thumb("mp|" + f.t) : undefined, open = async () => { try { await this.pickFilm(f); } catch (_) {} return this.openCatalog(this.pickCand(f)); };
             return (
