@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>徽章光影對照</title>
+<meta name="claude:search" content="片刻 App 立體徽章的前後對照頁：同一枚徽章左邊是現在的樣子，右邊加上淡淡的反光和景深，可以拖動中線比較、換徽章、換動作，也可以量這台裝置跑得順不順。深藍底的 3D 展示。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:#080d24;color:#eef1ff;font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:24px}
+h1{margin:0 0 4px;font-size:28px;line-height:1.2}h2{margin:0 0 8px;font-size:17px;line-height:1.35}p{margin:0}
+.sub,small{color:#aab4dc}
+#st{position:relative;width:100%;max-width:480px;aspect-ratio:1;margin:0 auto;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 50% 46%,#22357f,#0c1438 58%,#080d24);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+#st[data-mode=split]{cursor:ew-resize}
+#cv{display:block;width:100%;height:100%}
+#line{position:absolute;inset:0 auto 0 50%;width:2px;margin-left:-1px;background:#fff;opacity:.85}
+#line::after{content:"";position:absolute;left:50%;bottom:16px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:#fff}
+#line:focus-visible{outline:2px solid #8fb0ff;outline-offset:4px}
+#line svg{position:absolute;z-index:1;left:50%;bottom:16px;width:28px;height:28px;margin-left:-14px}
+.tag{position:absolute;top:12px;padding:2px 8px;border-radius:6px;background:rgba(6,10,30,.72);font-size:14px}
+.tag.l{left:12px}.tag.r{right:12px}
+[data-mode=raw] .r,[data-mode=fx] .l,[data-mode=raw] #line,[data-mode=fx] #line{display:none}
+.ctl{display:grid;gap:16px;align-content:start}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 4px;border:0;border-radius:12px;background:#1a244f;color:#d5dcf8;cursor:pointer}
+button[aria-pressed=true]{background:#2f62f0;color:#fff;font-weight:600}
+button:focus-visible{outline:2px solid #8fb0ff;outline-offset:2px}
+#go{width:100%;border-radius:14px;background:#eef1ff;color:#101a40;font-weight:600}#go:disabled{background:#aab4dc}
+table{width:100%;margin-top:12px;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+td{padding:8px 0;border-top:1px solid #25305f}td:nth-child(2){text-align:right;white-space:nowrap;padding-left:8px}td:last-child{text-align:right;white-space:nowrap;padding-left:12px}
+small{display:block;margin-top:8px;font-size:14px}
+@media(min-width:820px){main{grid-template-columns:480px minmax(0,1fr);column-gap:32px}header{grid-column:1/-1}}
+</style></head><body><main>
+<header><h1>徽章光影對照</h1><p class="sub">同一枚徽章、同一個時間點。這是原型，App 沒有改。</p></header>
+<div id="st" data-mode="split"><canvas id="cv" role="img" aria-label="立體徽章"></canvas>
+<span class="tag l">現在</span><span class="tag r">加上效果</span>
+<div id="line" role="slider" tabindex="0" aria-label="對照的位置" aria-valuemin="4" aria-valuemax="96" aria-valuenow="50"><svg viewBox="0 0 28 28" fill="none" stroke="#101a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 10l-4 4 4 4M17 10l4 4-4 4"/></svg></div></div>
+<div class="ctl">
+<p id="err" hidden>3D 畫面中斷了，重新整理就會回來。</p>
+<section><h2>怎麼看</h2><div class="row"><button data-k="mode" data-v="raw">現在</button><button data-k="mode" data-v="split">左右對照</button><button data-k="mode" data-v="fx">加上效果</button></div></section>
+<section><h2>動作</h2><div class="row"><button data-k="act" data-v="spin">轉一圈</button><button data-k="act" data-v="unlock">解鎖</button><button data-k="act" data-v="near">鏡頭走近</button></div><small>景深只用在「鏡頭走近」，也就是還沒做的分享影片。</small></section>
+<section><h2>光的強度</h2><div class="row"><button data-k="lv" data-v="a">一點點</button><button data-k="lv" data-v="b">多一點</button></div></section>
+<section><h2>徽章</h2><div class="row"><button data-k="id" data-v="first">第一個片刻</button><button data-k="id" data-v="moon">第五場</button><button data-k="id" data-v="night">午夜藍</button></div></section>
+<section><h2>這台裝置跑得順嗎</h2><button id="go">量量看</button><div id="out" hidden><table><tbody></tbody></table><small>數字是畫一格要多久，16 毫秒以內才跟得上每秒 60 格。</small></div></section>
+</div></main>
+<script type="module" src="fx.js"></script></body></html>
