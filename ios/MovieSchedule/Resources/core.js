@@ -7060,7 +7060,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     "too many follows": "追蹤的人數到上限了",
     "bad date": "日期不對（不能是未來的日期）",
     "bad emoji": "頭像只能放一個表情符號",
-    "too many gifts": "特典記錄到上限了（一部片 20 張、總共 500 張）",
+    "too many gifts": "特典記到上限了（一部片 20 張、總共 500 張）",
     "no links": "名稱和影城不能放網址或帳號",
     "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）",
     "bad week": "年份、週次或版本不對",
@@ -9051,7 +9051,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.31-1226",
+    version: "2026.12.31-1228",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

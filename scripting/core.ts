@@ -72,12 +72,12 @@ export interface Settings {
   logTourSeen?: number; // 看過評分卡四顆按鈕的示範了（每台裝置一次）
   giftKind?: string; // 記特典：上次選的類型（第一次沒有預設）
   favorites: string[];
-  plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒記錄用）；跟著帳號同步
+  plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒記下來用）；跟著帳號同步
   fbOsOff?: boolean; // 意見回饋不自動帶入系統版本
   fbrTourSeen?: number; // 看過意見回饋「回覆」的示範了（每台裝置一次）
   evTourSeen?: number; // 看過通知設定「特別場算哪些影城」的示範了（每台裝置一次）
   osTourSeen?: number; // 看過意見回饋「系統版本」的示範了（每台裝置一次）
-  afterOff?: boolean; // 關掉「看完後提醒我記錄」
+  afterOff?: boolean; // 關掉「看完後提醒我記下來」
   calPlain?: boolean; // 行事曆的行程名稱不加《》（預設加：《片名》）
   safariOpen?: boolean; // 網頁版（加到主畫面的）：外部連結直接用 Safari 開，不用內建瀏覽器（只存在這台裝置；預設關）
   recentCinemas?: string[]; // 最近查看的影城（最多 6 間，新的在前；只存在這台裝置）
@@ -6764,7 +6764,7 @@ export async function socialCall(op: string, body: Record<string, unknown> = {})
 }
 const SOCIAL_ERR: Record<string, string> = {
   "not signed in": "登入已經失效，請重新登入", "need name": "先取一個暱稱，朋友才知道是誰邀請的", busy: "伺服器暫時忙不過來，請稍後再試", "too many": "操作太頻繁，請稍後再試", "bad handle": "社群帳號只要填帳號名稱（英文、數字、底線、句點）", "bad name": "暱稱要 2～16 個字，只能用中英文、數字和底線", "name taken": "這個暱稱有人用了，換一個",
-  "rename later": "暱稱 14 天內只能改一次", "too many avatars": "今天換太多次頭像了（每天 5 次）", "too many stubs": "今天回報太多次了，明天再回報", "in use": "現在用的這張不能移除，先換一張再移除", "avatar gone": "這張照片已經不在了", "bad photo": "這張照片不能用，請重新上傳", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "too many gifts": "特典記錄到上限了（一部片 20 張、總共 500 張）", "no links": "名稱和影城不能放網址或帳號", "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
+  "rename later": "暱稱 14 天內只能改一次", "too many avatars": "今天換太多次頭像了（每天 5 次）", "too many stubs": "今天回報太多次了，明天再回報", "in use": "現在用的這張不能移除，先換一張再移除", "avatar gone": "這張照片已經不在了", "bad photo": "這張照片不能用，請重新上傳", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "too many gifts": "特典記到上限了（一部片 20 張、總共 500 張）", "no links": "名稱和影城不能放網址或帳號", "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
 };
 /** 帳號功能：做不成就丟出看得懂的錯誤 */
 export async function social<T = any>(op: string, body: Record<string, unknown> = {}): Promise<T> {
@@ -7255,7 +7255,7 @@ export async function filmStreams(title: string, release?: string, fid = "" /* �
   const list = (r.data.list as string[][]).map(([name, logo, ...how]): StreamAt => ({ name: STREAM_NAME[name] || name, logo, how, url: streamUrl(STREAM_NAME[name] || name, tm, title, ids) }));
   return { tm, list: tw ? [...list, ...streamsLocal(tw, tm)] : list, local: !!tw };
 }
-/** 這部片在 TMDB 上的海報（由伺服器代查）：記錄特典時挑圖用 */
+/** 這部片在 TMDB 上的海報（由伺服器代查）：記下特典時挑圖用 */
 /** 海報牆上的一張：p = TMDB 路徑，l = 海報上的文字是什麼語言（空的 = 沒有字），r = 哪個地區的版本 */
 export interface WallPoster { p: string; l: string; r?: string; b?: 1 /* 背景圖（橫的） */ }
 /** 海報語言的分組（挑圖時的選單）：中文分「臺灣」和其他地區，其餘常見的各一組，剩下的歸「其他語言」 */
