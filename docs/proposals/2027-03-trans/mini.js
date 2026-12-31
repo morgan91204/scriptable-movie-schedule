@@ -1,7 +1,8 @@
-// 暱稱旁邊的小旗子：單獨畫的平面圖。條數、顏色都從 colors 來，跨性別旗五條、彩虹旗六條共用
+// 暱稱旁邊的小旗子：單獨畫的平面圖，旗桿跟旗子連成一片（使用者選的，2026-12-31）。條數、顏色都從 colors 來，跨性別旗五條、彩虹旗六條共用
 window.FLAG_COLORS={trans:["#5bcefa","#f59db3","#ffffff","#f59db3","#5bcefa"],rainbow:["#e40303","#ff8c00","#ffdd00","#008026","#1f4fc4","#7a2a98"]};
-window.FLAG_MINI=(c=FLAG_COLORS.trans)=>{const n=c.length,T=11,H=65,X=[17,98.500],f=v=>v.toFixed(2);
-  // 上緣一條波浪，往下平移就是每一條的邊；旗子從桿子往右上斜一點
-  const top=(y,m)=>`${m}${X[0]} ${f(y+7)}C${X[0]+27} ${f(y-10)} ${X[1]-29} ${f(y+13)} ${X[1]} ${f(y-4)}`,back=y=>`L${X[1]} ${f(y-4)}C${X[1]-29} ${f(y+13)} ${X[0]+27} ${f(y-10)} ${X[0]} ${f(y+7)}Z`;
-  const s=c.map((q,i)=>`<path d="${top(T+H*i/n,"M")}${back(T+H*(i+1)/n+(i<n-1?.6:0))}" fill="${q}"/>`).join("");
-  return `<svg viewBox="0 0 104 104" aria-hidden="true">${s}<path d="${top(T,"M")}${back(T+H)}" fill="none" stroke="#b07f22" stroke-width="4.6" stroke-linejoin="round"/><path d="M12.500 14 19 99" stroke="#b07f22" stroke-width="7.500" stroke-linecap="round"/><circle cx="11.500" cy="10.500" r="8.300" fill="#ffc62e" stroke="#b07f22" stroke-width="3"/></svg>`;};
+window.FLAG_MINI=(c=FLAG_COLORS.trans)=>{const G="#b07f22",f=v=>v.toFixed(1),n=c.length,k="fm"+(FLAG_MINI.id=(FLAG_MINI.id||0)+1),x0=19,x1=98,y0=20,h=59,w=x1-x0,a=5,b=-5,r=5; // 左邊低一點、右邊高一點
+  const go=(y,m)=>`${m}${x0} ${f(y+a)}C${f(x0+w*.32)} ${f(y-14)} ${f(x1-w*.34)} ${f(y+15)} ${x1} ${f(y+b)}`,back=y=>`L${x1} ${f(y+b)}C${f(x1-w*.34)} ${f(y+15)} ${f(x0+w*.32)} ${f(y-14)} ${x0} ${f(y+a)}Z`;
+  // 外形：四個角收圓，顏色超出去的用它裁掉（每張圖的裁切代號不一樣，同一頁放好幾張才不會互相影響）
+  const box=`M${x0+r} ${f(y0+a-r*.5)}C${f(x0+w*.34)} ${f(y0-12)} ${f(x1-w*.36)} ${f(y0+15)} ${x1-r} ${f(y0+b+r*.1)}Q${x1} ${f(y0+b-r*.2)} ${x1} ${f(y0+b+r)}L${x1} ${f(y0+h+b-r)}Q${x1} ${f(y0+h+b)} ${x1-r} ${f(y0+h+b+r*.45)}C${f(x1-w*.36)} ${f(y0+h+15)} ${f(x0+w*.34)} ${f(y0+h-14)} ${x0+r} ${f(y0+h+a-r*.25)}Q${f(x0+r*.15)} ${f(y0+h+a+r*.42)} ${x0} ${f(y0+h+a-r*.8)}L${x0} ${f(y0+a+r*.7)}Q${x0} ${f(y0+a)} ${x0+r} ${f(y0+a-r*.5)}Z`;
+  const s=c.map((q,i)=>`<path d="${go(y0+h*i/n-(i?0:9),"M")}${back(y0+h*(i+1)/n+(i<n-1?.8:9))}" fill="${q}"/>`).join("");
+  return `<svg viewBox="0 0 104 104" aria-hidden="true"><clipPath id="${k}"><path d="${box}"/></clipPath><g clip-path="url(#${k})">${s}</g><path d="${box}" fill="none" stroke="${G}" stroke-width="5" stroke-linejoin="round"/><path d="M13.500 16 20.500 96" stroke="${G}" stroke-width="11" stroke-linecap="round"/><circle cx="13" cy="14" r="9.500" fill="#ffc62e" stroke="${G}" stroke-width="4.500"/></svg>`;};
