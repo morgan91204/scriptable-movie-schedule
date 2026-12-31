@@ -66,6 +66,12 @@ jobs:
             echo "$p $code"
             [ "$code" = "200" ] || exit 1
           done
+          # 安全標頭：靜態檔（_headers）和程式回的（worker.js 的 SAFE）都要有
+          for p in / /app.js /s /api/version; do
+            n=$(curl -s -o /dev/null -D - "https://movietimetw.com$p" | grep -ciE '^(x-frame-options|content-security-policy|strict-transport-security|x-content-type-options):') || n=0
+            echo "$p 安全標頭 $n 項"
+            [ "$n" = "4" ] || exit 1
+          done
           # app.js 在 Cloudflare 邊緣可能還留著舊的幾秒：帶不同的參數重試，最多等 1 分鐘
           ok=""
           for i in 1 2 3 4 5 6; do

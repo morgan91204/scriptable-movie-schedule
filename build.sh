@@ -86,6 +86,8 @@ cp $IAN/files/iansui-*-400-normal*.woff2 web/site/fonts/hand/
 { cat web/hand/sign.css; sed 's#url(./files/#url(hand/#g; s#, url([^)]*\.woff)[^;]*##g' $IAN/400.css; } > web/site/fonts/hand.css
 cp web/hand/OFL.txt web/site/fonts/hand/OFL.txt
 printf '/fonts/hand/*\n  Access-Control-Allow-Origin: *\n' > web/site/_headers
+# 安全標頭：跟 web/worker.js 的 SAFE 同一份內容，要改一起改（test/headers.mjs 會比對）
+printf "/*\n  X-Frame-Options: SAMEORIGIN\n  Content-Security-Policy: frame-ancestors 'self'\n  Strict-Transport-Security: max-age=604800\n  X-Content-Type-Options: nosniff\n" >> web/site/_headers
 cp web/pages/app-links.js web/site/app-links.js
 cp web/pages/about.html.txt web/site/about/index.html
 cp web/pages/privacy.html.txt web/site/privacy/index.html
