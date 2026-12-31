@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-2317
+// @movie-schedule-app 電影行程 v2026.12.31-2323
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1762,7 +1762,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .av.big{width:88px;height:88px;font-size:40px}
 .av.big.emo{font-size:48px}
 .pf-body{min-width:0;flex:1}
-.pf-name{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px 8px;font-size:var(--t-h3);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.pf-name{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font-size:var(--t-h3);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .pf-nums{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:12px}.pf-nums .pf-stat{gap:2px;padding:8px 0}/* 上下各多 8：一格五十幾點高才好按 */
 .pf-stat{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:0;text-align:center;color:var(--fg)}
 .pf-stat b{max-width:100%;font-size:var(--t-body);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2561,8 +2561,9 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .pf-pill{position:relative;width:var(--h-s);border:1px solid var(--line);color:var(--fg)}.pf-pill::after{content:"";position:absolute;inset:-6px -4px}.pf-pill:active{opacity:.6}
 .pf-pill .so{width:16px;height:16px;color:var(--fg)}
 .pf-mb{padding:0 12px;border:1px solid var(--gold-t);font-size:var(--t-foot);font-weight:600;color:var(--gold-t);white-space:nowrap}button.pf-mb{position:relative;gap:6px;padding-right:10px}.pf-mb .cv{display:flex;align-items:center;justify-content:center;width:8px;height:10px}.pf-mb .cv::before{width:6px;height:6px;border-width:1.6px}button.pf-mb::after{content:"";position:absolute;inset:-6px -4px}button.pf-mb:active{opacity:.6}/* 會員：金色細框（使用者定的，2026-12-31）；自己的可以點、有箭頭，別人的只是標籤 */
-/* 照基準線對齊再往上移字級差的一半：直接置中的話，Android 的字型會比暱稱高 1.5 點 */
-.pf-tag{position:relative;top:-.25em;flex:none;padding:2px 8px;line-height:1.3;border-radius:var(--r-xs);font-size:var(--t-cap2);font-weight:600;background:var(--chip);color:var(--fg2)}.pf-tag.bad{color:var(--red-t)}
+/* 框的中心對齊徽章的中心：::before 是看不見的量尺，底邊當基準線，框的位置就不受字型影響（直接置中的話 Android 會偏高） */
+.pf-tag::before{content:"";width:0;height:calc(var(--t-h3)*.69)}
+.pf-tag{display:inline-flex;align-items:center;flex:none;height:var(--t-h3);padding:0 8px;line-height:1.3;white-space:nowrap;border-radius:var(--r-xs);font-size:var(--t-cap2);font-weight:600;background:var(--chip);color:var(--fg2)}.pf-tag.bad{color:var(--red-t)}
 .pf-name .nw{white-space:nowrap}
 .fd-meta{margin-top:2px;font-size:var(--t-foot);color:var(--fg2)}
 .fd-note{display:flex;align-items:flex-end;gap:var(--gap-s);width:100%;margin-top:8px;padding:9px 12px;border-radius:var(--r-box);background:var(--chip);color:var(--fg);font-size:var(--t-sub);line-height:1.45;text-align:left;overflow-wrap:anywhere}
