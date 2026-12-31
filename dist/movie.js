@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-2215
+// @movie-schedule-app 電影行程 v2026.12.31-2217
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1845,7 +1845,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .ac-acts .ac-btn{flex:1 1 0;max-width:150px;text-align:center}
 .us-lock{margin-left:5px;font-style:normal;font-size:var(--t-cap2)}
 /* 粉絲、追蹤中：暱稱下面一行小字；點擊範圍 44px 高，排版上不多佔高度 */
-.pf-fol{display:flex;flex-wrap:wrap;gap:0 32px;margin-top:4px}
+.pf-fol{display:flex;flex-wrap:wrap;gap:0 32px;margin-top:6px}
 .pf-fol>*{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:44px;padding:4px 0;text-align:left;color:var(--fg)}
 .pf-fol b{font-size:var(--t-body);font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}.pf-fol>*>span{font-size:var(--t-foot);line-height:1.3;color:var(--fg2);white-space:nowrap}
 /* 片單：清單上的一份（海報疊著、名稱、幾部・幾人喜歡、介紹兩行） */
@@ -2556,10 +2556,11 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .fd-film-row .nt-score{flex:none;margin-top:1px;white-space:nowrap}
 /* 社群圖示和頭像、暱稱同一條水平中線；右緣對齊卡片內距（和下面「追蹤中」那格、最右邊的按鈕同一條線） */
 .pf-pills{display:flex;flex-wrap:wrap;gap:var(--gap-s);margin-top:12px}
-.pf-pill,.pf-mk{height:var(--h-s);border-radius:var(--r-full);display:inline-flex;align-items:center;justify-content:center}
+.pf-pill,.pf-mb{height:var(--h-s);border-radius:var(--r-full);display:inline-flex;align-items:center;justify-content:center}
 .pf-pill{position:relative;width:var(--h-s);border:1px solid var(--line);color:var(--fg)}.pf-pill::after{content:"";position:absolute;inset:-6px -4px}.pf-pill:active{opacity:.6}
 .pf-pill .so{width:16px;height:16px;color:var(--fg)}
-.pf-mk{padding:0 12px;font-size:var(--t-foot);font-weight:600;background:var(--chip);color:var(--fg2);white-space:nowrap}.pf-mk.mb{background:none;border:1px solid var(--gold-t);color:var(--gold-t)}/* 會員：金色細框（使用者定的，2026-12-31） */.pf-mk.bad{color:var(--red-t)}/* 不能按的標籤是實心、沒有框；能按的社群圖示有框 */
+.pf-mb{padding:0 12px;border:1px solid var(--gold-t);font-size:var(--t-foot);font-weight:600;color:var(--gold-t);white-space:nowrap}/* 會員：金色細框（使用者定的，2026-12-31） */
+.pf-tag{flex:none;padding:2px 8px;line-height:1.3;border-radius:var(--r-xs);font-size:var(--t-cap2);font-weight:600;background:var(--chip);color:var(--fg2)}.pf-tag.bad{color:var(--red-t)}
 .pf-name .nw{white-space:nowrap}
 .fd-meta{margin-top:2px;font-size:var(--t-foot);color:var(--fg2)}
 .fd-note{display:flex;align-items:flex-end;gap:var(--gap-s);width:100%;margin-top:8px;padding:9px 12px;border-radius:var(--r-box);background:var(--chip);color:var(--fg);font-size:var(--t-sub);line-height:1.45;text-align:left;overflow-wrap:anywhere}

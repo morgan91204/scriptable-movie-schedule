@@ -3222,25 +3222,24 @@ class App {
    *  tag = 暱稱旁邊的小標（公開／不公開…）；sub = 暱稱下面的一行小字（設定頁放登入的 Gmail） */
   profileCard(u: { name: string; color: string; emoji?: string; ph?: string; mb?: number; bg?: string; bio?: string }, c: SocialCounts | null, note = "", onNum?: (kind: NumKind) => void, extra = "", tag?: { text: string; tone: string } | { text: string; tone: string }[], sub = ""): string {
     const tags = Array.isArray(tag) ? tag : tag ? [tag] : [];
-    // 排法照 Instagram（使用者定的，2026-12-31）：不裝在卡片裡；頭像右邊是暱稱和粉絲、追蹤中，下面依序是五個數字（profileNums）、自我介紹、標籤（追蹤了你、片刻會員…）和社群帳號（同一排，帳號只放圖示、不寫出來）、按鈕
+    // 排法照 Instagram（使用者定的，2026-12-31）：不裝在卡片裡；頭像右邊是暱稱和粉絲、追蹤中，下面依序是五個數字（profileNums）、自我介紹、片刻會員 N 和社群帳號（同一排，帳號只放圖示、不寫出來）、按鈕
     const fol = (kind: "followers" | "following", n: number, label: string) => { const t = <><b>{numShort(n)}</b><span>{label}</span></>; return onNum ? <button onTap={() => onNum(kind)} aria-label={`${n} ${label}`}>{t}</button> : <span>{t}</span>; };
     const who = u as { th?: string; ig?: string; tw?: string } & typeof u;
     const socials = SOCIALS.filter((x) => who[x.id]);
-    const marks = tags.filter((t) => t.tone !== "lock"); // 「追蹤了你」「不公開」這類標籤不放暱稱旁邊：暱稱長一點、有徽章就會擠到下一行
     const nm = u.name, tail = /[\p{L}\p{N}]$/u.test(nm) ? Array.from(nm).slice(-1).join("") : ""; // 徽章黏著最後一個字，換行時不會自己掉到下一行
     return (
       <div class="pf">
         <div class="pf-top">
           {this.avatar(u, true)}
           <div class="pf-body">
-            <div class="pf-name"><span>{esc(nm.slice(0, nm.length - tail.length))}<span class="nw">{esc(tail)}{this.badgeMark(u)}{tags.filter((t) => t.tone === "lock").map((t) => <i class="ic-em pf-lk" role="img" aria-label={t.text}>{lucide("lock", 15)}</i>)}</span></span></div>
+            <div class="pf-name"><span>{esc(nm.slice(0, nm.length - tail.length))}<span class="nw">{esc(tail)}{this.badgeMark(u)}{tags.filter((t) => t.tone === "lock").map((t) => <i class="ic-em pf-lk" role="img" aria-label={t.text}>{lucide("lock", 15)}</i>)}</span></span>{tags.filter((t) => t.tone !== "lock").map((t) => <span class={"pf-tag " + t.tone}>{esc(t.text)}</span>)}</div>
             {sub ? <div class="pf-sub">{esc(sub)}</div> : null}
             {c ? <div class="pf-fol">{fol("followers", c.followers, "粉絲")}{fol("following", c.following, "追蹤中")}</div> : null}
           </div>
         </div>
         {this.profileNums(c, onNum)}
         {u.bio ? <div class="pf-bio">{esc(u.bio)}</div> : null}
-        {socials.length || u.mb || marks.length ? <div class="pf-pills">{marks.map((t) => <span class={"pf-mk " + t.tone}>{esc(t.text)}</span>)}{u.mb ? <span class="pf-mk mb">片刻會員 {u.mb}</span> : null}{socials.map((x) => <button class="pf-pill" aria-label={`${x.name}：@${who[x.id]}`} onTap={() => Safari.open(x.url(who[x.id]!))}>{socialIcon(x.id)}</button>)}</div> : null}
+        {socials.length || u.mb ? <div class="pf-pills">{u.mb ? <span class="pf-mb">片刻會員 {u.mb}</span> : null}{socials.map((x) => <button class="pf-pill" aria-label={`${x.name}：@${who[x.id]}`} onTap={() => Safari.open(x.url(who[x.id]!))}>{socialIcon(x.id)}</button>)}</div> : null}
         {note ? <div class="pf-note">{esc(note)}</div> : null}
         {extra}
       </div>
