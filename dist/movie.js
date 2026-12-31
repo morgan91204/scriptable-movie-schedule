@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-2214
+// @movie-schedule-app 電影行程 v2026.12.31-2215
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2559,7 +2559,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .pf-pill,.pf-mk{height:var(--h-s);border-radius:var(--r-full);display:inline-flex;align-items:center;justify-content:center}
 .pf-pill{position:relative;width:var(--h-s);border:1px solid var(--line);color:var(--fg)}.pf-pill::after{content:"";position:absolute;inset:-6px -4px}.pf-pill:active{opacity:.6}
 .pf-pill .so{width:16px;height:16px;color:var(--fg)}
-.pf-mk{padding:0 12px;font-size:var(--t-foot);font-weight:600;background:var(--chip);color:var(--fg2);white-space:nowrap}.pf-mk.mb{color:var(--orange-t)}.pf-mk.bad{color:var(--red-t)}/* 不能按的標籤是實心、沒有框；能按的社群圖示有框 */
+.pf-mk{padding:0 12px;font-size:var(--t-foot);font-weight:600;background:var(--chip);color:var(--fg2);white-space:nowrap}.pf-mk.mb{background:none;border:1px solid var(--gold-t);color:var(--gold-t)}/* 會員：金色細框（使用者定的，2026-12-31） */.pf-mk.bad{color:var(--red-t)}/* 不能按的標籤是實心、沒有框；能按的社群圖示有框 */
 .pf-name .nw{white-space:nowrap}
 .fd-meta{margin-top:2px;font-size:var(--t-foot);color:var(--fg2)}
 .fd-note{display:flex;align-items:flex-end;gap:var(--gap-s);width:100%;margin-top:8px;padding:9px 12px;border-radius:var(--r-box);background:var(--chip);color:var(--fg);font-size:var(--t-sub);line-height:1.45;text-align:left;overflow-wrap:anywhere}
