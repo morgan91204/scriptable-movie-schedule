@@ -105,6 +105,43 @@ const bk = async (table) => (await sync("站長", "/sync/users", { body: { op: "
 await call("阿哲", "follow", { name: "me", on: true });
 eq("備份：揪人看的通知不匯出，其他的照舊", [(await bk("activity")).map((r) => r.kind), sql.exec("SELECT COUNT(*) AS c FROM activity WHERE kind LIKE 'meet%'").toArray()[0].c], [["follow"], 2]);
 
+// ── 分享的特典照片：那部片設成只有自己看得到就不列、不能選用 ──
+now += H; sql.exec("DELETE FROM write_quota");
+{ const pic = "https://i.ibb.co/abc/p1.jpg", up = (w, m, url) => sql.exec("INSERT INTO uploads (uid, url, del, at, m, share, h, kind) VALUES (?, ?, '', ?, ?, 1, ?, '')", uid(w), url, now, m, url);
+  up("小美", "G1", pic); await call("小美", "entry", { m: "G1", title: "G1片", seen: "?" });
+  const seen = async (w, m = "G1") => (await call(w, "gift-shared", { m })).list.map((x) => x.name), add = async (w, op = "gift-add", more = {}) => (await call(w, op, { m: "G1", title: "G1片", kind: "card", img: pic, ...more }));
+  eq("公開的片：別人看得到照片和暱稱", await seen("阿哲"), ["小美"]);
+  const used = await add("阿哲"); eq("可以選用", used.st, 200);
+  const plain = await call("me", "gift-add", { m: "G1", title: "G1片", kind: "card" });
+  await call("小美", "entry", { m: "G1", title: "G1片", priv: true });
+  eq("設成只有自己看得到：別人的清單沒有這張", [await seen("阿哲"), await seen("me")], [[], []]);
+  eq("新增、修改都不能再選這張", [(await add("me")).st, (await add("me", "gift-set", { id: plain.gifts[0].id })).st], [400, 400]);
+  eq("管理員換圖也一樣", (await call("站長", "gift-admin-img", { id: plain.gifts[0].id, img: pic })).st, 400);
+  eq("已經選用的不動，改其他欄位照常", [(await add("阿哲", "gift-set", { id: used.gifts[0].id, name: "改名" })).st, sql.exec("SELECT img, name FROM gifts WHERE id = ?", used.gifts[0].id).toArray()[0]], [200, { img: pic, name: "改名" }]);
+  eq("自己的照樣看得到、選得到", [(await call("小美", "gift-shared", { m: "G1" })).own, (await add("小美")).st], [{ [pic]: true }, 200]);
+  await call("小美", "entry", { m: "G1", title: "G1片", priv: false });
+  eq("改回公開：又出現、又能選", [await seen("me"), (await add("me")).st], [["小美"], 200]);
+  sql.exec("UPDATE entries SET k = 'G1b', priv = 1 WHERE uid = ? AND k = 'G1'", uid("小美")); sql.exec("UPDATE gifts SET k = 'G1b' WHERE uid = ? AND k = 'G1'", uid("小美"));
+  eq("同名的片分開之後（紀錄搬到新的鍵）照樣不列", await seen("阿哲"), []);
+  up("密友", "G2", "https://i.ibb.co/abc/p2.jpg"); eq("不公開帳號照舊寫片友（空的暱稱）", await seen("阿哲", "G2"), [""]);
+  sql.exec("DELETE FROM gifts"); sql.exec("DELETE FROM uploads"); }
+
+// ── 把我拿掉：沒標到我的，不管對方是誰、有沒有紀錄，回應都一樣 ──
+now += H; sql.exec("DELETE FROM write_quota");
+{ const ask = async (name, m) => { const r = await social(hub, "/social/entry-untag", { token: tok("me"), name, m }); return [r.status, await r.text()]; };
+  sql.exec("INSERT INTO users (uid, name, color, pub, at, bn, code) VALUES (?, '封鎖我的', 'blue', 1, 1, 0, 'fffffff')", uid("封鎖我的"));
+  const row = (w, k, priv = 0, wth = "", more = "") => sql.exec("INSERT INTO entries (uid, k, title, seen, priv, wth, more, at) VALUES (?, ?, ?, '2026-12-01', ?, ?, ?, ?)", uid(w), k, k, priv, wth, more, now);
+  row("小美", "H1"); row("密友", "H1"); row("阿哲", "H1", 1); row("封鎖我的", "H1"); row("小美", "H2", 0, uid("阿哲"), JSON.stringify([{ seen: "2026-11-01", wth: uid("阿哲") }]));
+  sql.exec("INSERT INTO blocks (a, b, at) VALUES (?, ?, 1)", uid("封鎖我的"), uid("me"));
+  const base = await ask("沒有這個人", "H1");
+  for (const [n, w] of [["公開", "小美"], ["不公開", "密友"], ["只有自己看得到", "阿哲"], ["已封鎖", "封鎖我的"]]) eq(`${n}：有紀錄、沒紀錄、沒這個人的回應相同`, [await ask(w, "H1"), await ask(w, "沒看過的片")], [base, base]);
+  eq("標的是別人：一樣的回應，別人的標記不動", [await ask("小美", "H2"), sql.exec("SELECT wth FROM entries WHERE uid = ? AND k = 'H2'", uid("小美")).toArray()[0].wth], [base, uid("阿哲")]);
+  row("小美", "H3", 0, uid("阿哲") + "," + uid("me"), JSON.stringify([{ seen: "2026-11-01", wth: uid("me") }])); const get = () => sql.exec("SELECT wth, more FROM entries WHERE uid = ? AND k = 'H3'", uid("小美")).toArray()[0];
+  sql.exec("INSERT INTO activity (\"to\", kind, actor, k, at) VALUES (?, 'tag', ?, 'H3', ?)", to40("me"), uid("小美"), now);
+  eq("真的標到我：先拿掉最近那一次，通知一起拿掉", [(await ask("小美", "H3"))[0], get().wth, get().more.includes(uid("me")), sql.exec("SELECT COUNT(*) AS c FROM activity WHERE kind = 'tag'").toArray()[0].c], [200, uid("阿哲"), true, 0]);
+  eq("再按一次：拿掉較早那一次", [(await ask("小美", "H3"))[0], get().more.includes(uid("me"))], [200, false]);
+  sql.exec("DELETE FROM entries WHERE k IN ('H1', 'H2', 'H3')"); sql.exec("DELETE FROM blocks"); sql.exec("DELETE FROM users WHERE name = '封鎖我的'"); }
+
 // ── 刪除帳號 ──
 const onlyReply = await post("me", "E1", "我的貼文"); const rid = await reply("小美", "E1", onlyReply, "只留過言的片"); await reply("阿哲", "E1", rid, "回小美");
 await RATE.noteAdd("E2", "u_" + to40("小美"), "沒評分、片單上也沒有的貼文", 0);
@@ -112,11 +149,35 @@ for (let i = 0; i < 90; i++) { const k = "Z" + String(i).padStart(3, "0"); await
 await call("小美", "entry", { m: "壞鍵".repeat(200), title: "鍵太長的舊紀錄", seen: "?" });
 sql.exec("DELETE FROM write_quota"); await sub("小美", "bb"); const idB = (await storage.get("pu:" + to40("小美")))[0].slice(2);
 kv.set("nl:" + idB, [{ at: now, title: "你的意見回饋：已處理", tag: "fb:other" }, { at: now, title: "你有 2 則新通知", tag: "digest" }, { at: now, title: "公告", tag: "news:1" }]);
+// 意見回饋：登入時送的（兩種登入方式都有）、沒登入時送的、別人送的
+const alt = uid("小美的 Apple"), alt40 = alt.slice(0, 40), D = (c) => ("fbdev" + c).padEnd(20, "0"), fb = async (path, b, w) => (await hub.feedback("/feedback/" + path, { ...(w ? { token: tok(w) } : {}), ...b })).json();
+kv.set("t:" + sha(tok("alt")), { uid: alt, at: now }); await fb("send", { d: D("1"), cat: "bug", text: "連結之前用 Apple 送的" }, "alt"); kv.delete("t:" + sha(tok("alt")));
+kv.set("lk:" + alt, uid("小美")); kv.set("lm:" + uid("小美"), { main: "google", alt }); kv.set("s:applesub", { endpoint: "https://api.push.apple.com/3/device/" + "cc".repeat(32), u: alt40, prefs: {} }); kv.set("pu:" + alt40, ["s:applesub"]);
+sql.exec("INSERT INTO write_quota (uid, start, n) VALUES (?, 1, 1)", alt);
+now += MIN; await fb("send", { d: D("1"), cat: "bug", text: "小美登入後送的" }, "小美"); now += MIN; await fb("send", { d: D("1"), cat: "bug", text: "同一台、沒登入送的" }); now += MIN; await fb("send", { d: D("2"), cat: "idea", text: "阿哲送的回饋" }, "阿哲");
+const mineFb = [...kv].find(([k, v]) => k.startsWith("f:") && v.text === "小美登入後送的")[1].id;
+kv.set("pd:" + D("1"), ["s:out"]); kv.set("pq:s:out", [{ title: "你的意見回饋", body: "回覆的內容", tag: "fb:" + mineFb }, { title: "公告", tag: "news:2" }]);
+await hub.adminSeen(uid("小美"), "a@b.co"); hub.usageAccount(uid("小美")); await hub.useEvent({ es: ["share"], token: tok("小美") }, "").catch(() => 0);
+await call("小美", "upload-report", { url: "x" }); sql.exec("INSERT INTO upload_reports (url, by, at) VALUES ('x', ?, 1)", uid("小美"));
+const day = sql.exec("SELECT COUNT(DISTINCT id) AS c FROM usage_ids").toArray()[0].c;
 const dev = "u_" + to40("小美"), left = () => Object.entries(renv.MOVIE.live).filter(([, m]) => m.sql.exec("SELECT 1 FROM notes WHERE dev = ? UNION SELECT 1 FROM votes WHERE dev = ?", dev, dev).toArray().length).map(([k]) => k);
 eq("準備：刪除前有東西", left().length > 5, true);
 let turns = 0; for (; turns < 20; turns++) if (!(await call("小美", "wipe")).left) break;
 await sync("小美", "/sync/wipe");
 eq("分數、貼文、留言、代號都沒有了（只留過言的、排在很後面的也是）", [left(), turns < 20], [[], true]);
+const find = (x) => [...[...kv].filter(([k, v]) => (k + JSON.stringify(v)).includes(x)).map(([k]) => k), ...sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").toArray().map((r) => r.name).filter((n) => JSON.stringify(sql.exec(`SELECT * FROM "${n}"`).toArray()).includes(x))];
+eq("儲存空間和每一張資料表都找不到帳號識別碼（兩種登入方式）", [find(to40("小美")), find(alt40)], [[], []]);
+eq("回饋：他登入時送的整則刪掉，沒登入送的、別人的都在", [...kv].filter(([k]) => k.startsWith("f:")).map(([, f]) => f.text), ["同一台、沒登入送的", "阿哲送的回饋"]);
+eq("那台裝置的清單、總數、等著送的處理通知一起清", [kv.get("fd:" + D("1")).length, kv.get("fn"), kv.get("pq:s:out").map((n) => n.title)], [1, 2, ["公告"]]);
+eq("別人照樣看得到自己的回饋", (await fb("mine", { d: D("3") }, "阿哲")).list.map((f) => f.text), ["阿哲送的回饋"]);
+eq("今天的帳號人數不變", sql.exec("SELECT COUNT(DISTINCT id) AS c FROM usage_ids").toArray()[0].c, day);
+// 以前刪掉的帳號留下的回饋：先算筆數，go 才刪
+{ const F = (id, u) => { kv.set("f:" + id, { id, d: D("9"), cat: "bug", text: id, at: 1, status: "new", ...(u ? { u } : {}) }); kv.set("fd:" + D("9"), [...(kv.get("fd:" + D("9")) || []), id]); };
+  F("1-old", to40("早就刪掉的")); F("1-old2", to40("早就刪掉的")); F("1-anon"); F("1-back", to40("me"));
+  const gone = async (go) => { const { ok, ...r } = await (await hub.adminFeedback({ op: "gone", go })).json(); return r; };
+  eq("只算不刪", [await gone(), kv.has("f:1-old")], [{ gone: 2, accounts: 1, back: 1, deleted: 0 }, true]);
+  eq("真的刪", [await gone(true), kv.get("fd:" + D("9"))], [{ gone: 2, accounts: 1, back: 1, deleted: 2 }, ["1-anon", "1-back"]]);
+  eq("再跑一次沒有了", (await gone(true)).gone, 0); }
 eq("底下還有別人回覆的留下空殼，別人的都在", (await RATE.notes("E1", "")).notes.map((n) => [n.x, n.del || 0]).sort(), [["", 1], ["回小美", 0], ["我的貼文", 0]]);
 eq("找到哪裡的記號清掉", [...kv.keys()].filter((k) => k.startsWith("wn:")), []);
 eq("揪的人的通知：不再有他的名字，人數也對", (await acts()).filter((a) => a.kind === "meet").map((a) => [a.x, a.n]), [["王小明", 1]]);

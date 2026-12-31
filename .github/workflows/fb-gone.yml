@@ -1,0 +1,26 @@
+# 清理已刪除帳號的意見回饋（只能手動執行）：以前刪掉的帳號留下的回饋，先選 count 看筆數，確認後再選 delete。
+# 執行紀錄是公開的：只印筆數。
+name: 清理已刪除帳號的意見回饋
+on:
+  workflow_dispatch:
+    inputs:
+      op:
+        description: count 只算筆數／delete 真的刪除（刪了不能復原）
+        type: choice
+        default: count
+        options: [count, delete]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/fb-gone.mjs "$OP"
+        env:
+          OP: ${{ inputs.op }}
+          HUB_ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
