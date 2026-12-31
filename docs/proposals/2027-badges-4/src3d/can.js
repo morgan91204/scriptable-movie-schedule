@@ -1,8 +1,8 @@
 // 鳳梨到期日：鳳梨罐頭。跟其他枚不同，這一枚是真的圓柱（浮雕的罐頭一側轉，蓋子就會歪）：標籤先攤平畫好再捲到罐身上。主題、暱稱、片名、日期刻在罐底（像真的罐頭打在底部的到期日），紙標包一整圈。
-// 銀色罐身、捲邊的蓋子、包在外面的深綠紙標（使用者定的，2026-12-31；自己畫的，不描電影的紀念商品）：兩側各一顆鳳梨，中間米白圓牌寫到期日，下緣三片鳳梨，最前面那片＝寫的那一部片
+// 銀色罐身、捲邊的蓋子、包在外面的深綠紙標（使用者定的，2026-12-31；自己畫的，不描電影的紀念商品）：兩側各一顆鳳梨，中間米白牌子寫 CANNED PINEAPPLE（到期日印在蓋子上），下緣三片鳳梨，最前面那片＝寫的那一部片
 import {T,cell,raised,curve,each,enamel,frame,back,wire,even,round,patch,mix,clamp,grow,outward} from './kit.js';
 import {G as GL} from './glyphs.js';
-export const label='徽章：一個鳳梨罐頭。銀色罐身和壓紋的平蓋，深綠色的紙標上，左右各一顆鳳梨、下面三片鳳梨，中間寫著 EXP MAY 01；蓋子上噴印 EXP: 2027.05.01';
+export const label='徽章：一個鳳梨罐頭。銀色罐身和壓紋的平蓋，深綠色的紙標上，左右各一顆鳳梨、下面三片鳳梨，中間寫著 CANNED PINEAPPLE；蓋子上噴印 EXP: 2027.05.01';
 export function make(t,m){const g=new T.Group(),PI=Math.PI;let add=(a,b)=>{const x=new T.Mesh(a,b);g.add(x);return x;};
   const R=.625,DY=.175,zero=()=>0,at=(u,v)=>[u,v],zc=zero,nz=zero,up=h=>()=>h,flat=[];
   const add0=add;add=(a,b)=>{const x=add0(a,b);flat.push(x);return x;};
@@ -38,11 +38,11 @@ export function make(t,m){const g=new T.Group(),PI=Math.PI;let add=(a,b)=>{const
     const inB=(x,y)=>Math.pow(Math.abs((x-cx)/bx),N)+Math.pow(Math.abs((y-cy)/by),N)<.93;
     for(const s of[1,-1])for(let n=-4;n<=4;n++){const p=[];for(let i=0;i<=40;i++){const f=i/20-1,y=cy+by*f,x=cx+s*K*(f*.172+n*.100);if(inB(x,y))p.push([x,y]);}if(p.length>5){const d=v=>{const u=clamp(1-Math.sqrt(Math.max(0,1-Math.hypot((v[0]-cx)/bx,(v[1]-cy)/by)**2)));return .034*(1-u*u*u)+.038;};const q=even(p,.02,false),z=(X,Y)=>{let b=0,bd=9;q.forEach((v,i)=>{const e=(v[0]-X)**2+(v[1]-Y)**2;if(e<bd){bd=e;b=i;}});return d(q[b])+.001;};add(wire(q,z,.0055),m.gold);}}};
   pine(-.560,-.270,.158,.215,-.10);pine(.560,-.270,.158,.215,.10);
-  // 中間的圓牌和到期日
+  // 中間的牌子
   const ink=enamel('#8c1f16',SH,{envMapIntensity:.22,clearcoat:.35}),oval=(rx,ry)=>each(110,(i,f)=>{const c=Math.cos(f*2*PI),s=Math.sin(f*2*PI),n=2/2.9;return[rx*Math.sign(c)*Math.pow(Math.abs(c),n),PY+ry*Math.sign(s)*Math.pow(Math.abs(s),n)];}),PY=.010;
   art([oval(.362,.212)],cre,.050,{h:.014,r:.04,s:.035,line:.0120});add(wire(even(oval(.335,.185),.02),up(.0585),.0048,{closed:1}),m.gold);
   const text=(tx,S,y)=>{const gap=S*.06,wd=c=>(c===' '?.26:GL[c].w)*S+gap,W=[...tx].reduce((a,c)=>a+wd(c),-gap);let x=-W/2;for(const c of tx){if(c!==' ')add(raised(GL[c].r.map(r=>r.map(v=>[x+v[0]*S,y-.367*S+v[1]*S])),up(.058),.007,nz,.003),ink);x+=wd(c);}};
-  text('EXP',.105,PY+.092);text('MAY 01',.142,PY-.052);
+  text('CANNED',.124,PY+.062);text('PINEAPPLE',.090,PY-.064);
   // 鳳梨片：中間有洞、外緣一瓣一瓣；兩片在後面，最前面那一片是寫的那部片
   const slice1=(sx,sy,sr,h,t)=>{const k=sr/.186,ring=(r,q0,n=11)=>each(110,(i,f)=>{const a=f*2*PI+t,q=r*(1-q0*Math.pow(Math.abs(Math.cos(a*n/2)),6));return[sx+q*Math.cos(a),sy+q*Math.sin(a)];});
     art([ring(sr,.075),ring(.058*k,0).reverse()],enamel('#ffd23d',SH+`{float d=distance(vP.xy,vec2(${sx.toFixed(4)},${sy.toFixed(4)}));diffuseColor.rgb*=mix(vec3(1.,.80,.50),vec3(1.),smoothstep(.045,.10,d));}`),h,{h:.020,r:.04,s:.025,line:.0105});
