@@ -262,7 +262,7 @@ export function Item(props: {
   tone?: "pick" | "on";
   kv?: boolean; // 「標題：內容」的資料列：左邊標題只佔自己的寬度，右邊內容用掉剩下的整行（不受 40% 寬度限制，放得下就不換行）
   /** 最右邊另外一顆小按鈕（例如收合這一組），跟整列的點擊分開 */
-  action?: { label: string; hint?: string; onTap: Handler };
+  action?: { label: string; icon?: string /* 換成圖示，label 給讀螢幕的人 */; hint?: string; onTap: Handler };
   /** 狀態標籤：上映中（綠底）／已下檔（紅底）。一般的列放在片名後面；kv 的資料列放在右邊 */
   tag?: { text: string; tone: string };
   /** 右邊的重點欄：目前排序依據的那個數字（評分、日期、影城數、票房），大字顯示；評分依高低變色，樣式跟電影頁的評分徽章同一套 */
@@ -320,7 +320,7 @@ export function Item(props: {
         </span>
       ) : null}
       {props.onTap && props.chevron !== false && !props.action ? <i class="cv r chev" aria-hidden="true" /> : null}
-      {props.action ? <button class="act" aria-label={props.action.hint || props.action.label} onTap={props.action.onTap}>{toggleIcon(props.action.label) || esc(props.action.label)}</button> : null}
+      {props.action ? <button class="act" aria-label={props.action.hint || props.action.label} onTap={props.action.onTap}>{(props.action.icon && lucide(props.action.icon, 20)) || toggleIcon(props.action.label) || esc(props.action.label)}</button> : null}
     </Tag>
   );
 }

@@ -11017,19 +11017,19 @@ class App {
       </div>
     );
   }
-  /** 地址列：點一下導航、長按複製 */
+  /** 地址列：整列點了導航，右邊的圖示複製地址（不寫教操作的字，使用者定的，2026-12-31） */
   addressItem(name: string, address: string, title?: string): string {
     return (
       <Item
         icon="📍"
         title={title || address}
-        subtitle={title ? address + "\n點一下導航・長按複製地址" : "點一下導航・長按複製地址"}
+        subtitle={title ? address : undefined}
         chevron={false}
         onTap={() => Safari.open(mapsUrl(name, address, this.settings.maps))}
-        onLongPress={async () => {
+        action={{ label: "複製地址", icon: "copy", onTap: async () => {
           Pasteboard.copy(address);
           await this.ui.toast("已複製地址");
-        }}
+        } }}
       />
     );
   }
@@ -17226,7 +17226,7 @@ class App {
               head
               thumb={thumbOf(g.title)}
               title={g.title}
-              subtitle={picks ? `${g.hits.length + lostOf(g).length} 場${g.runtime ? `｜${g.runtime} 分鐘` : ""}` : nowGroupLine(g) + (g.movie && !picking ? "\n點片名看電影介紹與所有場次" : "")}
+              subtitle={picks ? `${g.hits.length + lostOf(g).length} 場${g.runtime ? `｜${g.runtime} 分鐘` : ""}` : nowGroupLine(g)}
               onTap={g.movie && !picking ? () => this.go(() => this.movieView(g.movie as TwMovie, ""), `讀取《${g.title}》…`) : undefined}
               action={picks || meet ? undefined : picking ? { label: allOn(g) ? "取消全選" : "全選這部", hint: allOn(g) ? "取消勾這部片的場次" : "勾這部片的全部場次", onTap: () => flipAll(g) } : { label: folded(g.title) ? "▸" : "▾", hint: folded(g.title) ? "展開這部片的場次" : "收合這部片的場次", onTap: () => { this.nowFolded = folded(g.title) ? this.nowFolded.filter((t) => t !== g.title) : [...this.nowFolded, g.title]; } }}
             />
