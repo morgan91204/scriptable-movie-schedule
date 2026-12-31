@@ -132,8 +132,8 @@ final class TabBarTests: XCTestCase {
         wait(120, "意見回饋：打開 App") { clearIntro(); return bar.exists && tab("個人頁").isHittable }
         tab("個人頁").tap(); sleep(4); clearIntro()
         let any = { (t: String) in self.web.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", t)).allElementsBoundByIndex.first { $0.isHittable } }
-        if let set = any("設定") { set.tap(); sleep(3) }
-        for _ in 0..<6 where any("意見回饋") == nil { app.swipeUp(); sleep(1) }
+        if let set = any("設定") { set.tap(); sleep(3); clearIntro() } // 第一次進設定頁有「文字大小」的示範，蓋著就捲不動
+        for _ in 0..<6 where any("意見回饋") == nil { app.swipeUp(); sleep(1); clearIntro() }
         guard let fb = any("意見回饋") else { shot("fail-feedback"); return XCTFail("找不到「意見回饋」") }
         fb.tap(); sleep(4); clearIntro()
         let area = web.textViews.firstMatch
