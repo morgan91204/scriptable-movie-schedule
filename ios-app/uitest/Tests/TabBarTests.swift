@@ -98,6 +98,13 @@ final class TabBarTests: XCTestCase {
         return min(kb.frame.minY, bars.min() ?? .greatestFiniteMagnitude)
     }
 
+    /// 打字時標題列要留在手機的時間下面，不可以被推上去
+    func barStays(_ what: String) {
+        let back = web.buttons.matching(NSPredicate(format: "label BEGINSWITH '返回'")).firstMatch
+        print("頁籤：\(what)的返回", back.exists ? "\(back.frame)" : "沒有")
+        wait(5, "\(what)：打字時標題列沒有跑到時間後面") { back.exists && back.frame.minY >= 60 }
+    }
+
     /// 打字的地方不可以被真的鍵盤（連同上面那條「︿﹀✓」）蓋住：寫貼文、意見回饋。電腦版的模擬在 test/kb.mjs
     func testTyping() {
         app.launch()
@@ -107,11 +114,11 @@ final class TabBarTests: XCTestCase {
         let film = web.staticTexts.matching(NSPredicate(format: "label CONTAINS '分鐘'")).allElementsBoundByIndex.prefix(8).first { $0.isHittable && $0.frame.minY > 300 && $0.frame.maxY < 760 }
         if let film = film { film.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.59)).tap() }
         sleep(8); clearIntro(); shot("19-film")
-        let write = web.buttons["不評分，直接記"].firstMatch
-        wait(20, "電影頁有「不評分，直接記」") { clearIntro(); return write.exists && write.isHittable }
+        let write = web.buttons["8 分"].firstMatch
+        wait(20, "電影頁有評分的十格") { clearIntro(); return write.exists && write.isHittable }
         guard write.exists else { return }
         write.tap(); sleep(3); shot("20-write")
-        XCTAssertFalse(kb.exists, "進到記一筆，還沒點輸入框就跳出鍵盤")
+        XCTAssertFalse(kb.exists, "進到新增紀錄，還沒點輸入框就跳出鍵盤")
         let box = web.textViews["貼文"].firstMatch
         wait(10, "有貼文的輸入框") { box.exists }
         guard box.exists else { return }
@@ -121,7 +128,7 @@ final class TabBarTests: XCTestCase {
         print("頁籤：鍵盤", kb.frame, "看得到的到", edge(), "輸入框", box.frame, "工具列", tool.exists ? "\(tool.frame)" : "沒有")
         wait(5, "貼文輸入框在鍵盤上面") { kb.exists && box.frame.minY > 80 && box.frame.minY + 48 <= edge() }
         wait(5, "格式工具列在鍵盤上面") { tool.exists && tool.frame.maxY <= edge() + 1 }
-        app.typeText("one\ntwo\nthree\nfour\nfive\nsix"); sleep(1); shot("22-typed")
+        app.typeText("one\ntwo\nthree\nfour\nfive\nsix"); sleep(1); shot("22-typed"); barStays("新增紀錄")
         print("頁籤：寫滿六行", box.frame, "看得到的到", edge())
         wait(5, "寫滿六行，最後一行還看得到") { box.frame.maxY <= edge() + 1 }
     }
@@ -132,14 +139,14 @@ final class TabBarTests: XCTestCase {
         wait(120, "意見回饋：打開 App") { clearIntro(); return bar.exists && tab("個人頁").isHittable }
         tab("個人頁").tap(); sleep(4); clearIntro()
         let any = { (t: String) in self.web.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", t)).allElementsBoundByIndex.first { $0.isHittable } }
-        if let set = any("設定") { set.tap(); sleep(3) }
-        for _ in 0..<6 where any("意見回饋") == nil { app.swipeUp(); sleep(1) }
+        if let set = any("設定") { set.tap(); sleep(3); clearIntro() } // 第一次進設定頁有「文字大小」的示範，蓋著就捲不動
+        for _ in 0..<6 where any("意見回饋") == nil { app.swipeUp(); sleep(1); clearIntro() }
         guard let fb = any("意見回饋") else { shot("fail-feedback"); return XCTFail("找不到「意見回饋」") }
         fb.tap(); sleep(4); clearIntro()
         let area = web.textViews.firstMatch
         wait(10, "意見回饋有輸入框") { area.exists }
         guard area.exists else { return }
-        area.tap(); sleep(3); app.typeText("one\ntwo\nthree\nfour\nfive\nsix"); sleep(1); shot("23-feedback")
+        area.tap(); sleep(3); app.typeText("one\ntwo\nthree\nfour\nfive\nsix"); sleep(1); shot("23-feedback"); barStays("意見回饋")
         print("頁籤：意見回饋", area.frame, "看得到的到", edge())
         wait(5, "意見回饋：寫滿六行，最後一行還看得到") { kb.exists && area.frame.minY > 60 && area.frame.minY + 150 <= edge() }
     }

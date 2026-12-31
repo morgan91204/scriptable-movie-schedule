@@ -7060,7 +7060,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     "too many follows": "追蹤的人數到上限了",
     "bad date": "日期不對（不能是未來的日期）",
     "bad emoji": "頭像只能放一個表情符號",
-    "too many gifts": "特典記錄到上限了（一部片 20 張、總共 500 張）",
+    "too many gifts": "特典記到上限了（一部片 20 張、總共 500 張）",
     "no links": "名稱和影城不能放網址或帳號",
     "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）",
     "bad week": "年份、週次或版本不對",
@@ -8535,8 +8535,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), t: tags.slice(0, REVIEW_TAGS_MAX) }) }
     );
     if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
-    if (r.status === 409) throw new Error("要先評分才能選心得標籤");
-    if (r.status !== 200) throw new Error("心得標籤沒有送出，請稍後再試");
+    if (r.status === 409) throw new Error("要先評分才能選「看完的感覺」");
+    if (r.status !== 200) throw new Error("「看完的感覺」沒有送出，請稍後再試");
     const c = JSON.parse(r.body);
     communityMem[k] = { ...c, at: Date.now() };
     saveMyVote(k, c, true);
@@ -8650,7 +8650,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var feedbackMem = null;
   async function feedbackPost(path, body) {
     const r = await sendText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...signedIn() ? { token: accountToken() } : {}, ...body }) });
-    if (r.status === 429) throw new Error("今天送出的回饋已經到上限，明天再試");
+    if (r.status === 429) throw new Error(/too fast/.test(r.body) ? "送出太多次了，過 10 分鐘再試" : "今天送出的回饋已經到上限，明天再試");
     if (r.status !== 200 && path === "reply") {
       let m = "";
       try {
@@ -9051,7 +9051,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.31-0203",
+    version: "2026.12.31-1228",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

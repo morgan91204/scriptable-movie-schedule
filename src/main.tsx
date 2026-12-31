@@ -73,7 +73,7 @@ type FavPubOn = Partial<Record<FavPubKind, boolean>>;
 type FavPubData = { m?: { k: string; t: string; p?: string; y?: number; i?: string /* 同名的兩部都收了才有：哪一年、電影編號 */ }[]; c?: { id: string; n: string }[]; i?: string[]; p?: { id: number; n: string; img?: string }[] };
 /** 沒登入的個人頁：登入後能做的事（圖示、標題、一句說明） */
 const ME_PERKS: [string, string, string][] = [
-  ["notebook-pen", "記錄看過的片", "分數、貼文、哪天在哪看、跟誰一起看"],
+  ["notebook-pen", "記下看過的片", "分數、貼文、哪天在哪看、跟誰一起看"],
   ["chart-column", "年度回顧", "一年看了幾部、最喜歡哪幾部，做成圖卡分享"],
   ["users", "追蹤片友", "看看大家最近在看什麼、給幾分"],
   ["smartphone", "換手機也在", "收藏、待看清單和設定跟著帳號走"],
@@ -354,7 +354,7 @@ const OV_SAMPLE: Overview = { films: 128, years: [["2022", 14], ["2023", 21], ["
 /** 朋友打開邀請連結時看到的三個重點 */
 const INVITE_WHY: [string, string, string][] = [
   ["search", "查全台影城的場次", "選好直接加到行事曆"],
-  ["notebook-pen", "記下看過的電影", "分數、心得、特典、跟誰看"],
+  ["notebook-pen", "記下看過的電影", "分數、貼文、特典、跟誰看"],
   ["message-circle", "看片友怎麼說", "有雷的會先蓋住"],
 ];
 const INVITE_TOUR = [
@@ -433,7 +433,7 @@ const MEET_FILM_TOUR = [
 /** 電影頁：收藏和待看差在哪裡（還沒用過待看清單的人） */
 const WATCH_TOUR = [
   { sel: ".hero-acts .fav:not(.watch):not(.share)", tap: 1, title: "喜歡的電影按收藏", text: "愛心放你喜歡的片，看過、沒看過都可以。" },
-  { sel: ".hero-acts .fav.watch", tap: 1, title: "還沒看的放待看", text: "書籤放想看、還沒看的片，記過後會自動拿掉。開了通知，還沒上映的片有場次或上映時，收藏和待看都會通知你。" },
+  { sel: ".hero-acts .fav.watch", tap: 1, title: "還沒看的放待看", text: "書籤放想看、還沒看的片，記過後會自動移除。開了通知，還沒上映的片有場次或上映時，收藏和待看都會通知你。" },
   { sel: ".hero-acts .fav.watch", title: "不知道看哪部，就從待看裡挑", text: "放進待看的片，之後可以到首頁的「待看清單」按「幫我挑一部」。" },
 ];
 /** 待看清單的「幫我挑一部」 */
@@ -476,15 +476,15 @@ const GIFT_TOUR = [
   { sel: ".gw-l[data-g=bg]", tap: 1, x: 1, title: "橫的在這一區", text: "橫式海報、橫幅都在「背景圖（橫的）」。" },
   { sel: ".gw-up", title: "真的找不到再上傳", text: "先從下面的海報挑，點一張就選好。沒有你拿到的那一款，再自己拍一張。" },
 ];
-/** 記一筆的示範 */
+/** 新增紀錄的示範 */
 const RECORD_TOUR = [
   { sel: ".lg-score", title: "四樣都選填", text: "分數、觀影紀錄、貼文、特典，可以只記一樣。" },
   { sel: ".lg-seen", title: "觀影紀錄", text: "哪一天、在哪裡、跟誰看。同一部片可以記很多次。" },
   { sel: ".bar-save", title: "填好按這裡，一次存好", text: "有寫貼文會變成「發佈」，貼文會出現在討論區。" },
 ];
-/** 評分卡的示範：沒記過的看十格，記過的看「記一筆」和「我的紀錄」（不在畫面上的跳過） */
+/** 評分卡的示範：沒記過的看十格，記過的看「新增紀錄」和「我的紀錄」（不在畫面上的跳過） */
 const LOG_TOUR = [
-  { sel: ".cm-card .cm-ask", title: "看過就給個分數", text: "點了會打開「記一筆」。哪一天看的、貼文、特典都在同一頁，填好按右上角才會存。" },
+  { sel: ".cm-card .cm-ask", title: "看過就給個分數", text: "點了會打開「新增紀錄」。哪一天看的、貼文、特典都在同一頁，填好按右上角才會存。" },
   { sel: ".cm-card .cm-log", tap: 1, title: "還想再記", text: "又看了一次、想寫貼文、拿到特典，都從這裡。" },
   { sel: ".cm-card .cm-mine", title: "記過的都在這裡", text: "點這一列看這部片的全部紀錄，要改、要刪也從這裡進去。" },
 ];
@@ -512,7 +512,7 @@ const SHOW_REP_WHY: { id: string; label: string; hint: string; need?: string }[]
 ];
 /** 片單、貼文清單的排法：結尾的 - 是反過來排。第一個是預設（伺服器給的順序：最近記錄的在前） */
 const DIARY_SORTS: { id: string; label: string }[] = [
-  { id: "add-", label: "記錄時間：新到舊" }, { id: "add+", label: "記錄時間：舊到新" },
+  { id: "add-", label: "新增時間：新到舊" }, { id: "add+", label: "新增時間：舊到新" },
   { id: "seen-", label: "看過日期：新到舊" }, { id: "seen+", label: "看過日期：舊到新" },
   { id: "score-", label: "分數：高到低" }, { id: "score+", label: "分數：低到高" },
   { id: "title+", label: "片名：順序" }, { id: "title-", label: "片名：倒序" },
@@ -542,7 +542,7 @@ interface MeetRow { id: string; own?: number; by?: string; f: string; sn: number
 const LOGIN = (): string => "登入";
 interface LoginWays { main: "apple" | "google"; google: boolean; apple: boolean }
 
-/** 記一筆裡還沒送出的一件特典：b 送給伺服器的內容、label／sub 清單上的字、src 小圖。ids／ok 見 PostDraft */
+/** 新增紀錄裡還沒送出的一件特典：b 送給伺服器的內容、label／sub 清單上的字、src 小圖。ids／ok 見 PostDraft */
 /** 改某一次觀影：from 原本的樣子、to 改後的樣子（刪除時沒有），nf／nt = 送出前各有幾筆一樣的。
  *  伺服器改完會重新排序，回應沒收到時不能照「第幾次」重送（會改到別次），要靠這個認 */
 type SeenOne = { seen: string; loc: string; w: string[]; tm?: string };
@@ -550,7 +550,7 @@ type SeenOne = { seen: string; loc: string; w: string[]; tm?: string };
 const tmOf = (x: { loc?: string; tm?: string }): string => (/^c\|/.test(x.loc || "") ? x.tm || "" : "");
 type SeenFix = { from: SeenOne; to?: SeenOne; nf: number; nt: number; label: string; tv?: string };
 type JoinGift = { b: Record<string, unknown>; label: string; sub: string; src: string; ids?: Gift["id"][]; ok?: 1 };
-/** 記一筆（和編輯貼文）正在寫的內容；存成草稿的也是這個格式（前面那幾個欄位跟舊草稿一樣） */
+/** 新增紀錄（和編輯貼文）正在寫的內容；存成草稿的也是這個格式（前面那幾個欄位跟舊草稿一樣） */
 interface PostDraft {
   title: string; release?: string;
   s: number; had: number; // 現在選的分數、原本的分數
@@ -577,7 +577,7 @@ interface PostDraft {
   s0?: number; // 從電影頁點了幾分進來的
   fail?: { at: "v" | "s" | "t" | "priv" | "g" | "p"; msg: string; pre?: boolean /* 送出前就檢查到的 */ };
 }
-/** 這部片原本的紀錄（記一筆用） */
+/** 這部片原本的紀錄（新增紀錄用） */
 interface RecMine { e: DiaryEntry | null; had: number; gifts: number; posts: number; full: boolean; tags: string[] | null /* null = 讀不到，不能改 */; pub: boolean; named: boolean }
 const BLANK_DRAFT = (): PostDraft => ({ title: "", s: 0, had: 0, x: "", sent: "", sentId: 0, sp: false, loc: "", seen: "", w: [], ph: [], gifts: [] });
 /** 送給伺服器的一件（或好幾件）特典 */
@@ -588,7 +588,7 @@ interface GiftDraft { key: string; imdb: string; wall: WallPoster[]; err: string
 const formVals = (): Record<string, string> | null => {
   try { const out: Record<string, string> = {}; (globalThis as any).document.querySelectorAll("#root input[name],#root select[name],#root textarea[name]").forEach((x: any) => { out[x.name] = x.value; }); return out; } catch (_) { return null; }
 };
-/** 特典表單怎麼開：join = 從記一筆進來（右上角是「加入」，只帶回去、按那一頁的按鈕才一起存），cinema／seen 帶好領取影城、日期，noSeen = 看過由記一筆決定，不寫「也會記成看過」 */
+/** 特典表單怎麼開：join = 從新增紀錄進來（右上角是「加入」，只帶回去、按那一頁的按鈕才一起存），cinema／seen 帶好領取影城、日期，noSeen = 看過由新增紀錄決定，不寫「也會記成看過」 */
 interface GiftOpts { seen?: string; release?: string; edit?: Gift; detail?: boolean; cinema?: string; noSeen?: boolean; join?: (g: JoinGift) => void }
 /** 觀影表單正在改的那一次：b 是原本的內容 */
 interface ViewDraft { i: number; seen: string; loc: string; w: string[]; tm: string; b?: { seen: string; loc: string; w: string[]; tm: string; only: boolean; label: string }; sure?: boolean; err?: string; tried?: SeenFix }
@@ -1115,7 +1115,7 @@ class App {
     if (!list.length) return (
       <>
         {fromFav}
-        <Section hint="在電影頁海報旁按「待看」就會加進來；評分、記觀影或發貼文之後會自動拿掉。收藏是喜歡的片，待看是有興趣、還沒看的片，兩邊分開記。">
+        <Section hint="在電影頁海報旁按「待看」就會加進來；評分或新增紀錄之後會自動移除。收藏是喜歡的片，待看是有興趣、還沒看的片，兩邊分開記。">
           <Item icon="🔖" title="待看清單還是空的" subtitle="用上面的搜尋找電影，點右邊的書籤" full />
         </Section>
       </>
@@ -1163,8 +1163,8 @@ class App {
     const cut = (n: number) => !on && n > 6; // 篩選後的片全部列出來；只多一部的不收
     const shown = (g: { id: string; rows: FavRow[] }) => g.rows.slice(0, tools.shut(g.id) ? 0 : cut(g.rows.length) ? tools.lim(g.id) : undefined);
     const thumb = await this.listThumbs(list0.reduce((l, g) => l.concat(shown(g)), [] as FavRow[]).map((r) => ({ key: "watch|" + r.fav.key, job: this.posterJobOf.fav(r) })), 200);
-    const drop = (r: FavRow) => ({ label: "🔖", hint: "從待看拿掉", onTap: () => { const old = (this.settings.watch || []).slice(); toggleWatch(this.settings, r.fav); saveSettings(this.settings); this.pushSync();
-      const tw = favTwin(old, r.fav); this.ui.toastAct(`「${r.fav.title}」${tw ? `（${tw}）` : ""}已從待看拿掉`, "復原", () => { this.watchBack(old); }); } });
+    const drop = (r: FavRow) => ({ label: "🔖", hint: "從待看移除", onTap: () => { const old = (this.settings.watch || []).slice(); toggleWatch(this.settings, r.fav); saveSettings(this.settings); this.pushSync();
+      const tw = favTwin(old, r.fav); this.ui.toastAct(`「${r.fav.title}」${tw ? `（${tw}）` : ""}已從待看移除`, "復原", () => { this.watchBack(old); }); } });
     const twin = (r: FavRow) => favTwin(this.settings.watch, r.fav); // 同名的兩部都在：前面多寫哪一年的片
     if (got.length > 1) this.pickTip();
     return (
@@ -1178,14 +1178,14 @@ class App {
         ) : null}
         {on ? err : null}
         {list0.map((g) => (
-          <Section hint={g.id === "other" && !on && !tools.shut(g.id) ? "點右邊的電視查哪裡可以線上看；不想看了到電影頁按書籤拿掉。" : ""}>
+          <Section hint={g.id === "other" && !on && !tools.shut(g.id) ? "點右邊的電視查哪裡可以線上看；不想看了到電影頁按書籤移除。" : ""}>
             {tools.head(g.id, `${g.title}（${g.rows.length}）`)}
             {shown(g).map((r) => <Item thumb={thumb("watch|" + r.fav.key)} title={r.fav.title} subtitle={!on ? [twin(r), r.line].filter(Boolean).join("｜") : g.id === "other" ? [twin(r), why(r)].filter(Boolean).join("｜") : undefined} segs={on && g.id !== "other" ? [twin(r), why(r), ...r.line.split("｜")].filter(Boolean) : undefined} onTap={() => this.openFavRow(r)} action={g.id === "other" ? { label: "📺", hint: "查哪裡可以線上看", onTap: () => this.openStream(r.fav.title, undefined, r.fav.fid) } : drop(r)} />)}
             {cut(g.rows.length) ? tools.more(g.id, g.rows.length, "部") : null}
           </Section>
         ))}
         {on && !hits ? <Section><Note text="沒有符合的片。" /></Section> : null}
-        {on ? <>{none && set && !set.twFail ? <p class="hint">{`另外 ${none} 部查不到訂閱或免費就能看的平台。`}</p> : null}<p class="hint">{src}</p></> : <p class="hint">評分、記觀影或發貼文之後會自動拿掉。</p>}
+        {on ? <>{none && set && !set.twFail ? <p class="hint">{`另外 ${none} 部查不到訂閱或免費就能看的平台。`}</p> : null}<p class="hint">{src}</p></> : <p class="hint">評分或新增紀錄之後會自動移除。</p>}
         {sheet}
         {this.streamSheet()}
       </>
@@ -1372,13 +1372,13 @@ class App {
       if (!dirty) { done(); return; }
       for (const f of [...add, ...drop]) if (isWatch(this.settings, f) !== pick.has(f.key)) toggleWatch(this.settings, f); // 同一部收了兩種片名的，第二筆不可以又切回去
       saveSettings(this.settings); this.pushSync(); done();
-      await this.ui.toast("待看清單：" + [add.length ? `加入 ${add.length} 部` : "", drop.length ? `拿掉 ${drop.length} 部` : ""].filter(Boolean).join("・"));
+      await this.ui.toast("待看清單：" + [add.length ? `加入 ${add.length} 部` : "", drop.length ? `移除 ${drop.length} 部` : ""].filter(Boolean).join("・"));
     };
     this.holdFor(() => this.watchPick === pick && favs.some((f) => pick.has(f.key) !== isWatch(this.settings, f)));
     const leave = () => { if (dirty) { this.leaveAsk = "watchfav"; return; } done(); };
     const label = add.length && !drop.length ? `加入${add.length > 1 ? ` ${add.length} 部` : ""}` : "完成";
     return (
-      <Page noTabs ask={!!dirty} title="從收藏挑" subtitle={`收藏電影 ${favs.length} 部${dirty ? `・加入 ${add.length}・拿掉 ${drop.length}` : ""}`} onBack={leave} right={<button class={"bar-save" + (dirty ? "" : " off")} onTap={save}>{label}</button>}>
+      <Page noTabs ask={!!dirty} title="從收藏挑" subtitle={`收藏電影 ${favs.length} 部${dirty ? `・加入 ${add.length}・移除 ${drop.length}` : ""}`} onBack={leave} right={<button class={"bar-save" + (dirty ? "" : " off")} onTap={save}>{label}</button>}>
         {this.leaveDlg("watchfav", { title: "要更新待看清單嗎？", text: "現在離開的話，這次勾的片不會加進待看清單。", ok: "更新", onOk: save, no: "不用了", onNo: done, stay: "繼續挑" })}
         <Section hint="勾好按右上角的按鈕，勾起來的片會加進待看清單；收藏不會動。">
           {favs.map((f) => <Item check={pick.has(f.key)} chevron={false} thumb={thumb("ff|" + f.key)} title={f.title} subtitle={[favTwin(favs, f), isWatch(this.settings, f) ? "已經在待看清單" : ""].filter(Boolean).join("｜") || undefined} onTap={() => { if (pick.has(f.key)) pick.delete(f.key); else pick.add(f.key); }} />)}
@@ -1441,7 +1441,7 @@ class App {
     // 待看清單頁共用這一頁的搜尋：右邊那顆換成「＋ 待看／✓ 待看」
     const heart = mode === "watch" ? (title: string, extra?: Partial<FavMovie> & { release?: string }) => {
       const m = { title, ...(extra || {}) }, on = isWatch(this.settings, m);
-      return { label: on ? "🔖" : "📑", hint: on ? "從待看拿掉" : "加入待看", onTap: () => { toggleWatch(this.settings, m); saveSettings(this.settings); this.pushSync(); } };
+      return { label: on ? "🔖" : "📑", hint: on ? "從待看移除" : "加入待看", onTap: () => { toggleWatch(this.settings, m); saveSettings(this.settings); this.pushSync(); } };
     } : (title: string, extra?: Partial<FavMovie> & { release?: string }) => {
       const m = { title, ...(extra || {}) }, on = isFavMovie(this.settings, m);
       return { label: on ? "♥" : "♡", hint: on ? "取消收藏" : "收藏這部電影", onTap: () => { toggleFavMovie(this.settings, m); saveSettings(this.settings); this.pushSync(); } };
@@ -1569,7 +1569,7 @@ class App {
           <>
             <Section title={`已收藏（${ids.length}）`} hint={ids.length ? "" : "還沒有收藏。用上面的搜尋找影城，或展開下面的縣市點 ♡。"}>
               {favs.map(row)}
-              {gone.map((id) => <Item icon="⚠️" title={id} subtitle="這間影城已經不在清單上（可能歇業或改名）" chevron={false} action={{ label: "移除", hint: "從收藏拿掉", onTap: () => { this.settings.favorites = this.settings.favorites.filter((z) => z !== id); saveSettings(this.settings); this.pushSync(); } }} />)}
+              {gone.map((id) => <Item icon="⚠️" title={id} subtitle="這間影城已經不在清單上（可能歇業或改名）" chevron={false} action={{ label: "移除", hint: "從收藏移除", onTap: () => { this.settings.favorites = this.settings.favorites.filter((z) => z !== id); saveSettings(this.settings); this.pushSync(); } }} />)}
             </Section>
             <Section title="全台影城">
               {cities.map((city) => {
@@ -2014,7 +2014,7 @@ class App {
     const installCard = IS_WEB && !testBar && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed && !this.storeHere(); // App 上架後，手機上改成「下載 App」
     const homeAskNotify = IS_WEB && this.pushSt === "off" && !installCard && !(Date.now() - (this.settings.notifyCardOff || 0) < 30 * 864e5);
     return (
-      <Page title="🎬 片刻" ptr="root" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次`} left={this.sync() ? <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined} right={this.bell()}>
+      <Page title="🎬 片刻" ptr="root" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次`} left={this.sync() ? <button class="bell" aria-label="新增紀錄" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined} right={this.bell()}>
         {this.logBar()}
         {srcDown ? <div class="warnbar"><span>{lucide("triangle-alert", 16, "lead")}{IS_WEB ? "場次資料暫時讀不到，收藏、看過的片、社群照常可用。" : "場次資料暫時讀不到，稍後再試。收藏、看過的片和社群不受影響。"}</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
         {testBar}
@@ -2418,7 +2418,7 @@ class App {
     if (!sy) return "";
     if (!sy.on())
       return (
-        <Section title="帳號" hint="登入後可以同步收藏、記錄看過的片、追蹤片友；不登入也能查場次。登入即表示同意服務條款（在下面的「關於片刻」）。">
+        <Section title="帳號" hint="登入後可以同步收藏、記下看過的片、追蹤片友；不登入也能查場次。登入即表示同意服務條款（在下面的「關於片刻」）。">
           <Item icon="👤" title={LOGIN()} accent onTap={() => sy.login()} />
         </Section>
       );
@@ -2600,7 +2600,7 @@ class App {
   }
   inviteLink(code: string): string { return `${SITE_URL}/s?iv=${code}`; }
   /** 邀請頁、會員頁共用：打開手機內建的分享選單傳邀請連結 */
-  async inviteShare(link: string): Promise<void> { useEvent("ivshare"); await (ShareSheet as any).present(["我在片刻幫你留了一個位子，一起記錄看過的電影：", link], "已複製邀請連結"); }
+  async inviteShare(link: string): Promise<void> { useEvent("ivshare"); await (ShareSheet as any).present(["我在片刻幫你留了一個位子，一起記下看過的電影：", link], "已複製邀請連結"); }
   async inviteCopy(link: string): Promise<void> { useEvent("ivcopy"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }
   /** 會員頁的邀請連結膠囊：看得到自己的連結，點一下就複製（邀請頁是「複製連結」按鈕） */
   invitePill(link: string): string {
@@ -2816,7 +2816,7 @@ class App {
         {rank("最常去的影城", o.places)}
         {rank("最常一起看的人", o.people)}
         {o.days.some((n) => n) ? <Section title="星期幾看的">{<div class="ov-l">{[1, 2, 3, 4, 5, 6, 0].map((d) => <div class="item"><span>星期{"日一二三四五六"[d]}</span><b>{o.days[d]} 次</b></div>)}</div>}</Section> : null}
-        {o.avg ? <Section hint="同一年看好幾次的片算一部；影城、片友、星期照每一次算。"><div class="ov-l"><div class="item"><span>平均給分</span><b>{o.avg} 分</b></div></div></Section> : null}
+        {o.avg ? <Section hint="同一年看好幾次的片算一部；影城、片友、星期照每一次算。"><div class="ov-l"><div class="item"><span>平均分數</span><b>{o.avg} 分</b></div></div></Section> : null}
       </Page>
     );
   }
@@ -2857,7 +2857,7 @@ class App {
     return (
       <Page title="典藏紀念票" still subtitle="選一場" onBack={() => this.back()}>
         {vs.length ? <Section hint="在影城看過、有填日期的每一場都可以做。">{vs.map((v) => <Item title={v.title} subtitle={`${mdY(v.day)}・${cinemaLabel(v.cinema)}`} onTap={() => { this.openStub({ ...v, ver: "", rating: "", seat: "", edit: true }); this.stubPick = "gold"; }} />)}</Section>
-          : <Section><Note text="還沒有在影城看過的紀錄。記一筆時填上日期和影城，就能做成紀念票。" /></Section>}
+          : <Section><Note text="還沒有在影城看過的紀錄。新增紀錄時填上日期和影城，就能做成紀念票。" /></Section>}
       </Page>
     );
   }
@@ -2994,7 +2994,7 @@ class App {
     const url = code ? `${SITE_URL}/s?p=${code}` : `${SITE_URL}/s?u=${encodeURIComponent(name)}`;
     useEvent(mine ? "pshare" : "oshare");
     if (!IS_WEB) { Pasteboard.copy(url); await this.ui.toast("已複製個人頁連結"); return; }
-    const items = [mine ? `我在片刻記錄看過的電影，來追蹤我：${name}` : `${name} 在片刻的個人頁`, url];
+    const items = [mine ? `我在片刻記下看過的電影，來追蹤我：${name}` : `${name} 在片刻的個人頁`, url];
     const sheet = ShareSheet as any;
     // 附上一張名片圖（頭像、暱稱、數字、自介、社群帳號）；這台裝置不能分享圖片時只分享文字和連結
     if (card && sheet.presentCard) {
@@ -3083,7 +3083,7 @@ class App {
     const who = name || (r && r.user ? r.user.name : "我");
     if (!r) return <Page title={TITLE[kind]} subtitle={who} onBack={() => this.back()}><Section><Note kind="warn" text={failed} /></Section></Page>;
     const people = r.people || [];
-    // 排序：記錄時間、看過日期（沒填的用記錄那一天）、分數（沒評分的排最後）、片名，各有正反兩個方向。選的排法記在這台，片單和貼文共用
+    // 排序：新增時間、看過日期（沒填的用記下那一天）、分數（沒評分的排最後）、片名，各有正反兩個方向。選的排法記在這台，片單和貼文共用
     const sort = DIARY_SORTS.find((o) => o.id === this.settings.diarySort) || DIARY_SORTS[0], dir = sort.id.endsWith("-") ? -1 : 1, by = sort.id.slice(0, -1);
     const seenDay = (e: DiaryEntry) => (/^\d{4}-\d{2}-\d{2}/.test(e.seen || "") ? e.seen.slice(0, 10) : new Date(e.at + 8 * 3600e3).toISOString().slice(0, 10));
     const f = this.listFOf("films:" + name);
@@ -3109,7 +3109,7 @@ class App {
           </Section>
         )}
         {kind === "films" ? this.listSheet([
-          { id: "sc", title: "分數", opts: [{ id: "hi", label: "8–10 分" }, { id: "mid", label: "5–7 分" }, { id: "lo", label: "1–4 分" }, { id: "none", label: "沒評分" }] },
+          { id: "sc", title: "分數", opts: [{ id: "hi", label: "8–10 分" }, { id: "mid", label: "5–7 分" }, { id: "lo", label: "1–4 分" }, { id: "none", label: "未評分" }] },
           { id: "yr", title: "看過的年份", opts: years.map((y) => ({ id: y, label: y })) },
           { id: "x", title: "其他", opts: [{ id: "post", label: "有貼文" }, { id: "gift", label: "有特典" }, { id: "cinema", label: "在電影院看" }, { id: "nodate", label: "沒有日期" }] },
         ], () => undefined) : null}
@@ -3213,7 +3213,7 @@ class App {
     const shareNote = { id: 0, x: e.x || "", sp: 0, s: e.s, at: e.at, mine: own ? 1 : 0, by: own ? undefined : by } as ReviewNote;
     const day = this.dayShort(e.seen), withWho = withLabel(e);
     const parts = [day || (own ? "沒有日期" : ""), placeLabel(e), withWho].filter(Boolean);
-    if (!parts.length) parts.push(`${noteDate(e.at)} 記錄`);
+    if (!parts.length) parts.push(`${noteDate(e.at)} 新增`);
     const pn = e.x ? Math.max(1, e.pn || 0) : 0;
     const marks = [(e.vn || 0) > 1 ? `看過 ${e.vn} 次` : "", pn ? `${BUBBLE}${pn}` : "", e.gn ? `🎁 ${e.gn}` : "", e.priv ? "\u0001" : ""].filter(Boolean);
     const say = `《${e.title}》${e.s ? `，${e.s} 分` : ""}${pn ? `，${pn} 則貼文` : ""}${e.gn ? `，${e.gn} 件特典` : ""}`;
@@ -3263,7 +3263,7 @@ class App {
     });
   }
   postsMem: { name: string; posts: PostRow[]; next: number; more: boolean; total: number; all: number; years: string[]; exact: boolean; q: string; self: boolean; pub: boolean; user: Profile | null; at: number } | null = null; // 貼文清單讀到哪裡（按「更多」接著讀）
-  /** 一份片單依月份分組（有觀影日期的照那一天，沒有的照記錄的時間）；新的月份在前 */
+  /** 一份片單依月份分組（有觀影日期的照那一天，沒有的照記下的時間）；新的月份在前 */
   diaryGroups(list: DiaryEntry[]): { label: string; rows: DiaryEntry[] }[] {
     const when = (e: DiaryEntry): string => (/^\d{4}-\d{2}-\d{2}$/.test(e.seen) ? e.seen : new Date(e.at + 8 * 3600e3).toISOString().slice(0, 10));
     const sorted = list.slice().sort((a, b) => when(b).localeCompare(when(a)) || b.at - a.at);
@@ -3290,7 +3290,7 @@ class App {
   async diaryView(embed = false, root = false): Promise<string> {
     const sy = this.sync();
     const gear = root ? <button class={"bell gear" + (this.setTodo() ? " dot" : "")} aria-label={this.setTodo() ? `設定，${this.setTodo()}` : "設定"} onTap={() => this.go(() => this.settingsView())}>{lucide("settings", 22)}</button> : undefined;
-    const plus = root ? <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined;
+    const plus = root ? <button class="bell" aria-label="新增紀錄" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined;
     const wrap = (inner: string, name = "") => (embed ? inner : <Page title={name || "我的個人頁"} subtitle={name ? "我的個人頁" : undefined} ptr={sy && sy.on() ? "root" : undefined} onBack={root ? undefined : () => this.back()} left={plus} right={gear}>{inner}</Page>);
     if (!sy || !sy.on())
       return wrap(
@@ -3349,7 +3349,7 @@ class App {
           ))}
           {this.diaryMore && !this.diaryUndated && me.counts && me.counts.films > list.length ? <Section><Item title="看更多看過的片" right={`共 ${me.counts.films} 部`} onTap={() => this.go(() => this.profileListView("", "films"), "讀取中…")} /></Section> : null}
         </>
-      ) : <Section><Note text="還沒有看過的片。到任何一部電影的頁面評分或標記看過，就會記在這裡。" /></Section>;
+      ) : <Section><Note text="還沒有看過的片。到任何一部電影的頁面評分或新增紀錄，就會列在這裡。" /></Section>;
     }
     return wrap(
       <>
@@ -3791,7 +3791,7 @@ class App {
         <button class="us-main" onTap={() => this.go(() => this.profileView(u.name), "讀取個人頁…")}>
           {this.avatar(u)}
           <span class="us-name">{esc(u.name)}{this.badgeMark(u)}{u.priv ? <i class="us-lock" aria-label="不公開帳號">{lucide("lock", 13)}</i> : null}</span>
-          {u.films !== undefined ? <span class="us-sub">已記錄 {u.films} 部</span> : null}
+          {u.films !== undefined ? <span class="us-sub">已記下 {u.films} 部</span> : null}
         </button>
         {signedIn() ? <button class={"us-follow" + (state ? " on" : "")} onTap={async () => {
           const on = !state;
@@ -4443,7 +4443,7 @@ class App {
     if (!IS_WEB || !sy || signedIn()) return "";
     const canInstall = !this.isStandalone() && !(globalThis as any).__installed;
     return (
-      <Section title="你也可以用片刻" hint="片刻是查台灣電影場次、記錄看過電影的網站，不用下載，不登入也能查場次。">
+      <Section title="你也可以用片刻" hint="片刻是查台灣電影場次、記下看過的片的網站，不用下載，不登入也能查場次。">
         <Item icon="🎞" title="登入，建立自己的個人頁" onTap={() => sy.login()} />
         <Item icon="🎬" title="查電影場次" onTap={() => this.switchTab("movies")} />
         {canInstall ? <Item icon="📲" title="加到主畫面" onTap={() => this.go(() => this.installView())} /> : null}
@@ -4799,7 +4799,7 @@ class App {
     const kind = this.yearKind, url: string = sheet.topImage ? await sheet.topImage(spec, kind).catch(() => "") : "";
     this.makeEnd();
     const file = `movietimetw-${year}-top-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
-    const text = `我的${title} 🎬\n` + items.map((e, i) => `${i + 1}. 《${e.title}》`).join("\n") + `\n\n${shareable ? "我的個人頁" : "用片刻記錄你看的電影"} 👉 ${spec.link}\n#片刻 #${year}年度前十`;
+    const text = `我的${title} 🎬\n` + items.map((e, i) => `${i + 1}. 《${e.title}》`).join("\n") + `\n\n${shareable ? "我的個人頁" : "用片刻記下你看的電影"} 👉 ${spec.link}\n#片刻 #${year}年度前十`;
     const send = (save: boolean) => async () => {
       if (!save) Pasteboard.copy(text);
       const r = await sheet.sendImage(url, file, save, save ? "" : text);
@@ -4862,7 +4862,7 @@ class App {
     return (
       <Page noTabs ask={d.base !== undefined && d.keys.join("\n") !== d.base} title="調整名單" subtitle={`${year} 年度前十`} onBack={leave}>
         {this.leaveDlg("top", { title: "要儲存排名嗎？", text: "現在離開的話，這次調整的名單和順序不會存。", ok: "儲存", onOk: save, no: "不存了", onNo: discard, stay: "繼續修改" })}
-        <Section hint="第 1 名在最上面。名次由你決定，不必照分數；看過但沒評分的片也可以選（圖上不寫分數）。">
+        <Section hint="第 1 名在最上面。名次由你決定，不必照分數；看過但未評分的片也可以選（圖上不寫分數）。">
           {d.keys.length ? d.keys.map((k, i) => {
             const e = byK[k], gone = e ? null : anyK[k];
             const sub = e ? [e.s ? `${e.s} 分` : "未評分", this.dayShort(e.seen) ? `${this.dayShort(e.seen)} 看的` : "", e.priv ? "只有自己看得到・會出現在圖上" : ""].filter(Boolean).join("・") : "不算在這一年了：補觀影日期，或換一部";
@@ -4961,7 +4961,7 @@ class App {
     const kind = this.yearKind, url: string = filled.length && sheet.gridImage ? await sheet.gridImage(spec, kind).catch(() => "") : "";
     this.makeEnd();
     const file = `movietimetw-${year}-16-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
-    const text = `${title} 🎬\n` + cells.filter((x) => x.k && byK[x.k]).map((x) => `${x.t}：《${byK[x.k].title}》`).join("\n") + `\n\n${shareable ? "我的個人頁" : "用片刻記錄你看的電影"} 👉 ${spec.link}\n#片刻 #${year}電影16格`;
+    const text = `${title} 🎬\n` + cells.filter((x) => x.k && byK[x.k]).map((x) => `${x.t}：《${byK[x.k].title}》`).join("\n") + `\n\n${shareable ? "我的個人頁" : "用片刻記下你看的電影"} 👉 ${spec.link}\n#片刻 #${year}電影16格`;
     const send = (save: boolean) => async () => {
       if (!save) Pasteboard.copy(text);
       const r = await sheet.sendImage(url, file, save, save ? "" : text);
@@ -5164,7 +5164,7 @@ class App {
       genre ? `🎞 最常看的類型：${genre}片` : "",
       giftN ? `🎁 收了 ${giftN} 件特典` : "",
       top.length ? `🏆 年度最愛：《${top[0].title}》` : "",
-    ].filter(Boolean).join("\n") + `\n\n${shareable ? "我的個人頁" : "用片刻記錄你看的電影"} 👉 ${spec.link}\n#片刻 #${year}年度回顧`;
+    ].filter(Boolean).join("\n") + `\n\n${shareable ? "我的個人頁" : "用片刻記下你看的電影"} 👉 ${spec.link}\n#片刻 #${year}年度回顧`;
     const text0 = this.yearText[year] !== undefined ? this.yearText[year] : autoText;
     const textOf = (v: Record<string, string>) => { const t = String(v && v.yt !== undefined ? v.yt : text0).trim(); if (t !== autoText) this.yearText[year] = t; return t; };
     const send = (save: boolean) => async (v: Record<string, string>) => {
@@ -5279,7 +5279,7 @@ class App {
       if (r) { d.shared = r.list || []; d.own = { ...(r.own || {}), ...d.own }; }
       d.load = "ok";
     };
-    // 預先帶好的值：編輯就是原本那件；新增時照這次看過的（從記一筆來）、不然照最近一次觀影的日期和影城
+    // 預先帶好的值：編輯就是原本那件；新增時照這次看過的（從新增紀錄來）、不然照最近一次觀影的日期和影城
     const entry = g ? null : await this.myEntry(k), last = viewingsOf(entry)[0];
     const day = (x: string) => (/^\d{4}-/.test(x) ? x : ""), cinOf = (l?: string) => (l && /^c\|/.test(l) ? l.slice(2) : "");
     const lastKind = GIFT_KINDS.some((x) => x.id === this.settings.giftKind) ? this.settings.giftKind! : "";
@@ -5477,7 +5477,7 @@ class App {
       </Page>
     );
   }
-  /** 我的紀錄：一部片的全部（使用者定的，2026-12）。片子列＋「記一筆」→ 分數 → 每一次觀影（同一天領的特典縮排在下面）→ 貼文 → 特典 → 誰看得到 */
+  /** 我的紀錄：一部片的全部（使用者定的，2026-12）。片子列＋「新增紀錄」→ 分數 → 每一次觀影（同一天領的特典縮排在下面）→ 貼文 → 特典 → 誰看得到 */
   async entryView(title: string, known?: DiaryEntry): Promise<string> {
     await dataReady();
     const k = known ? known.k : dataKey(title);
@@ -5512,7 +5512,7 @@ class App {
     };
     const thumb = await this.diaryThumbs([{ k, title } as DiaryEntry]);
     const vs = viewingsOf(e);
-    // 第二行跟記一筆同一套找法（postFilmInfo），兩邊看到的年份、類別、片長才會一樣
+    // 第二行跟新增紀錄同一套找法（postFilmInfo），兩邊看到的年份、類別、片長才會一樣
     const info = await Promise.race([this.postFilmInfo(title).catch(() => null), sleep(4000).then(() => null)]);
     const meta = info ? this.filmMeta(title, info) : "", release = info ? info.release : "";
     // 特典照領取日期放到同一天的那一次下面（只是顯示）；一天看兩場的放在比較近的那一次
@@ -5540,7 +5540,7 @@ class App {
             <i class="cv r chev" aria-hidden="true" />
           </div>
           <div class="cm">
-            <button class="cm-log go" onTap={() => this.openPost(title, { from: "watch", release })}>記一筆</button>
+            <button class="cm-log go" onTap={() => this.openPost(title, { from: "watch", release })}>新增紀錄</button>
           </div>
         </div>
         {this.scoreSec(title, { c: cm, e, s: score, posts: posts.length, unrate })}
@@ -6295,15 +6295,15 @@ class App {
     });
   }
   /** 「取消評分？」的確認框（評分卡、我的紀錄共用）：照實寫會一起不見的東西。
-   *  posts 自己在這部片的貼文數、tags 選了幾個心得標籤、keep 看過那一列會不會留著（有記哪一天、在哪裡看、記了特典才會；null = 沒登入，沒有「看過」）、gifts 特典件數 */
+   *  posts 自己在這部片的貼文數、tags 選了幾個「看完的感覺」、keep 看過那一列會不會留著（有記哪一天、在哪裡看、記了特典才會；null = 沒登入，沒有「看過」）、gifts 特典件數 */
   unrateDlg(o: { posts: number; tags: number; keep: boolean | null; gifts: number; onOk: () => void | Promise<void>; onCancel: () => void }): string {
     const lines = [
-      o.posts ? `你這部片的 ${o.posts} 則貼文（連同照片、推噓）和心得標籤會一起刪掉，不能復原。別人的留言會留著。` : o.tags ? "你選的心得標籤會一起拿掉。" : "",
+      o.posts ? `你這部片的 ${o.posts} 則貼文（連同照片、推噓）和「看完的感覺」會一起刪掉，不能復原。別人的留言會留著。` : o.tags ? "你選的「看完的感覺」會一起刪掉。" : "",
       o.keep === null ? (o.posts || o.tags ? "" : "分數拿掉之後，可以再評一次。") : o.keep ? "看過的紀錄會留著。" : o.gifts ? `這部片會留在看過裡（沒有日期），特典 ${o.gifts} 件會留著。` : "這部片會從看過裡消失。",
     ].filter(Boolean);
     return this.askDlg({ title: "取消評分？", text: lines.join(""), ok: "取消評分", onOk: o.onOk, onCancel: o.onCancel });
   }
-  /** 分數十格（評分卡、我的紀錄、記一筆、編輯貼文共用）：一排 1～10，下面一行「1 不推薦・10 必看」。再點一次同一格沒有事發生（取消評分是另外一顆明寫的按鈕） */
+  /** 分數十格（評分卡、我的紀錄、新增紀錄、編輯貼文共用）：一排 1～10，下面一行「1 不推薦・10 必看」。再點一次同一格沒有事發生（取消評分是另外一顆明寫的按鈕） */
   scoreCells(s: number, onPick: (n: number, v?: Record<string, string>) => unknown): string {
     return (
       <>
@@ -6710,7 +6710,7 @@ class App {
       const job = social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number; dev?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); }, () => undefined);
       await Promise.race([job, sleep(900)]); this.late.push(job);
     }
-    const head = { left: <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button>, right: <><button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button></> };
+    const head = { left: <button class="bell" aria-label="新增紀錄" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button>, right: <><button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button></> };
     if (this.feedTab === "me")
       return (
         <Page title="社群" ptr="root" left={head.left} right={head.right}>
@@ -6781,19 +6781,19 @@ class App {
     }
   }
 
-  // ── 記一筆（使用者定的，2026-12）：分數、觀影紀錄、貼文、特典四塊都選填，填哪幾塊存哪幾塊。這一頁只管新增；已經記的在「我的紀錄」改 ──
-  postDraft: PostDraft | null = null; // 編輯貼文正在改的那一則、記一筆正在寫的那一筆
+  // ── 新增紀錄（使用者定的，2026-12）：分數、觀影紀錄、貼文、特典四塊都選填，填哪幾塊存哪幾塊。這一頁只管新增；已經記的在「我的紀錄」改 ──
+  postDraft: PostDraft | null = null; // 編輯貼文正在改的那一則、新增紀錄正在寫的那一筆
   postUp = 0; // 還有幾張照片在上傳
   postBusy = false;
   postQ = ""; // 選片的搜尋字
   placeQ = ""; // 選地點的搜尋字
   placeTab = "c"; // 選地點：c 影城／s 串流
   streamIcons: Record<string, string> | null = null; // 串流平台的圖示（TMDB 的平台圖）
-  recMenu = false; // 記一筆：「不是新的一次？」的小選單開著
-  recPriv = false; // 記一筆：「誰看得到」的面板開著
-  recUnrate = false; // 記一筆：正在問「取消評分？」
-  recMine: { d: PostDraft; r?: RecMine; err?: boolean; job?: Promise<unknown>; dm?: unknown; gm?: unknown } | null = null; // 記一筆：這部片原本的紀錄
-  /** 開「記一筆」。title 是哪一部片（一定要先選好；沒有片名的走 openPicker）；from 從哪裡進來，決定標題和哪幾塊先打開 */
+  recMenu = false; // 新增紀錄：「不是新的一次？」的小選單開著
+  recPriv = false; // 新增紀錄：「誰看得到」的面板開著
+  recUnrate = false; // 新增紀錄：正在問「取消評分？」
+  recMine: { d: PostDraft; r?: RecMine; err?: boolean; job?: Promise<unknown>; dm?: unknown; gm?: unknown } | null = null; // 新增紀錄：這部片原本的紀錄
+  /** 開「新增紀錄」。title 是哪一部片（一定要先選好；沒有片名的走 openPicker）；from 從哪裡進來，決定標題和哪幾塊先打開 */
   openPost(title: string, o: { from?: PostDraft["from"]; s?: number; seen?: string; loc?: string; release?: string; plan?: WatchPlan; pops?: number } = {}): void {
     const from = o.from || "post";
     if (from === "post") { // 從「寫貼文」進來：這部片剛好有一篇草稿就直接帶入
@@ -6823,9 +6823,9 @@ class App {
     const x = this.postDrafts().find((y) => y.title === title && y.x.trim());
     if (x) this.openDraft(x); else this.openPost(title);
   }
-  postLeaveAsk = false; // 記一筆、編輯貼文按返回：正在問要不要存
+  postLeaveAsk = false; // 新增紀錄、編輯貼文按返回：正在問要不要存
   /** 現在的內容（比對有沒有動過用）。分數只看有沒有改：原本的分數是背景讀回來的 */
-  /** 有還沒存的內容的頁面（記一筆、觀影表單）：連同從它打開的子頁，都先不換新版（web/shim.ts 的 pageBusy） */
+  /** 有還沒存的內容的頁面（新增紀錄、觀影表單）：連同從它打開的子頁，都先不換新版（web/shim.ts 的 pageBusy） */
   holds: { page: View; on: () => boolean }[] = [];
   holdFor(on: () => boolean): void { const page = this.stack[this.stack.length - 1]; this.holds = [...this.holds.filter((h) => h.page !== page && this.stack.indexOf(h.page) >= 0), { page, on }]; }
   postSig(d: PostDraft): string { return JSON.stringify([d.title, d.s !== d.had ? d.s : "", d.tg || "", d.x.trim(), d.sp, d.loc, d.seen, d.w, tmOf(d), d.ph, d.tv || "", d.priv, d.gifts.map((g) => g.b)]); }
@@ -6873,7 +6873,7 @@ class App {
       <Page title="草稿" subtitle={list.length ? `${list.length} 篇・只存在這台裝置` : undefined} noTabs onBack={() => this.back()}>
         <Section>
           {list.map((x) => <Item title={x.title ? `《${x.title}》${x.s ? `・${x.s} 分` : ""}` : "還沒選電影"} subtitle={`${this.draftLine(x)}\n${when(x.at)}`} onTap={() => pick(x)} action={{ label: "刪除", hint: "刪除這篇草稿", onTap: () => { this.draftDelAsk = x.did || ""; } }} />)}
-          {!list.length ? <Note text="還沒有草稿。寫到一半離開「記一筆」時，可以存成草稿。" /> : null}
+          {!list.length ? <Note text="還沒有草稿。寫到一半離開「新增紀錄」時，可以存成草稿。" /> : null}
         </Section>
         {list.length ? <p class="hint">最多存 {POST_DRAFTS} 篇；再存新的，最舊的那篇會被拿掉。</p> : null}
         {ask ? this.askDlg({
@@ -6895,7 +6895,7 @@ class App {
     this.postSpoilAsk = ""; this.postLeaveAsk = false; this.postDelSure = false;
     this.go(() => this.postEditView(), "讀取中…");
   }
-  postWhyAt = 0; // 記一筆、編輯貼文：按了變淡的按鈕（捲到缺的那一欄、閃一下）的時間
+  postWhyAt = 0; // 新增紀錄、編輯貼文：按了變淡的按鈕（捲到缺的那一欄、閃一下）的時間
   /** 編輯自己的一則貼文（使用者定的，2026-12）：左上角返回、右上角固定「儲存」（沒改、還不能存時變淡），缺什麼寫在那一欄正下方。
    *  只改這一則的內文、照片、有沒有雷和這部片的分數；觀影紀錄、特典在「我的紀錄」改 */
   async postEditView(): Promise<string> {
@@ -7083,7 +7083,7 @@ class App {
     if (tm !== tmOf({ loc: loc1, tm: v.tm })) body.tm = tm;
     return { kind, vi: i, seen: d.seen || v.seen, loc: d.loc || loc0, locLabel: d.loc ? locText(d.loc) : i === 0 && e ? placeLabel(e) : v.loc ? locText(v.loc) : "", w: d.w.length ? d.w : w0, tm, body: Object.keys(body).length ? body : null };
   }
-  /** 日期的四顆膠囊（記一筆、觀影表單、電影頁評分卡共用）：今天／昨天／選日期／不記得日期。再點一次亮著的就取消 */
+  /** 日期的四顆膠囊（新增紀錄、觀影表單、電影頁評分卡共用）：今天／昨天／選日期／不記得日期。再點一次亮著的就取消 */
   dayChips(seen: string, on: (seen: string) => unknown, pre: (v?: Record<string, string>) => void = () => undefined): string {
     const has = /^\d{4}-/.test(seen), today = todayTPE(), yday = new Date(Date.parse(today + "T00:00:00Z") - 86400e3).toISOString().slice(0, 10), other = has && seen !== today && seen !== yday;
     const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
@@ -7100,7 +7100,7 @@ class App {
       </>
     );
   }
-  /** 場次時間那一顆（記一筆、觀影表單共用）：手機原生的時間選單，選好、離開欄位才算（iPhone 轉一格就會通知一次，不能每次都重畫）。有填的旁邊可以拿掉 */
+  /** 場次時間那一顆（新增紀錄、觀影表單共用）：手機原生的時間選單，選好、離開欄位才算（iPhone 轉一格就會通知一次，不能每次都重畫）。有填的旁邊可以拿掉 */
   timePill(tm: string, on: (tm: string) => unknown, pre: (v?: Record<string, string>) => void = () => undefined): string {
     this.timeTip();
     return (
@@ -7123,7 +7123,7 @@ class App {
     for (const v of vs) for (const u of v.w) if (still[u.name] && mates.indexOf(u.name) < 0) mates.push(u.name);
     return { places: places.slice(0, 2), mates: mates.slice(0, 2) };
   }
-  /** 沒登入的人在記一筆按「用 Google 登入」：會離開這一頁，寫到一半的先存成草稿 */
+  /** 沒登入的人在新增紀錄按「用 Google 登入」：會離開這一頁，寫到一半的先存成草稿 */
   recLogin(d?: PostDraft): void { if (d && this.postSig(d) !== d.base) this.postDraftStash(d); const sy = this.sync(); if (sy) sy.login(); }
   async postView(d: PostDraft): Promise<string> {
     this.postDraft = d;
@@ -7494,7 +7494,7 @@ class App {
       <div class={"page nw rec" + (tNow ? " hx" : "")} >
         <header class="bar">
           <button class="back" onTap={leave}><i class="cv l bk" aria-hidden="true"></i>返回</button>
-          <div class="bar-title"><div class="t">記一筆</div></div>
+          <div class="bar-title"><div class="t">新增紀錄</div></div>
           <span class="bar-right"><button class="bar-save" onTap={(v: Record<string, string>) => save(v)}>{two(btn(false), btn(true))}</button></span>
         </header>
         <div class="cmp nw-cmp">
@@ -7528,7 +7528,7 @@ class App {
   }
   /** 「補在 12/19 那一次」的日期部分：沒有日期的寫「沒有日期的」 */
   viewDay(seen: string): string { return /^\d{4}-/.test(seen) ? `${this.dayShort(seen)} ` : "沒有日期的"; }
-  /** 片子列的第二行：年份・類別・片長（記一筆、我的紀錄、連映面板同一種寫法） */
+  /** 片子列的第二行：年份・類別・片長（新增紀錄、我的紀錄、連映面板同一種寫法） */
   filmMeta(title: string, info: { release: string; runtime: number; genres: string[] } | null, release = ""): string {
     const rel = info ? info.release : release;
     return [/^\d{4}/.test(rel) ? rel.slice(0, 4) : "", info ? info.genres.slice(0, 2).join("、") : "", runtimeLabel(title, rel, info ? info.runtime : 0)].filter(Boolean).join("・");
@@ -7679,7 +7679,7 @@ class App {
   }
   postCatJob: { q: string; job: Promise<CatalogCandidate[]> } | null = null; // 選片：同一個字在所有電影（TMDB）裡找到的
   postInfoMem: Record<string, Promise<{ release: string; runtime: number; genres: string[] }>> = {};
-  /** 記一筆選的這部片是哪一部：跟 openTitle 同一套找法（片單上記的電影編號 → 現在認定成那個編號的片；沒有編號才用片名找），
+  /** 新增紀錄選的這部片是哪一部：跟 openTitle 同一套找法（片單上記的電影編號 → 現在認定成那個編號的片；沒有編號才用片名找），
    *  回傳那一部的上映日、片長、類別。都照這個認定去查，結果就跟點進電影頁看到的一樣 */
   postFilmInfo(title: string, release?: string): Promise<{ release: string; runtime: number; genres: string[] }> {
     return (this.postInfoMem[title + "|" + (release || "")] ||= (async () => {
@@ -7716,7 +7716,7 @@ class App {
       return { release: rel, runtime: ro ? ro.rt : mins, genres };
     })());
   }
-  /** 選一部電影：社群頁、首頁、電影頁左上角的「＋」（選完開記一筆）、「我的特典」的「記特典」（gift）、記一筆的「換一部」（pick）共用這一頁。
+  /** 選一部電影：社群頁、首頁、電影頁左上角的「＋」（選完開新增紀錄）、「我的特典」的「記特典」（gift）、新增紀錄的「換一部」（pick）共用這一頁。
    *  沒打字時依序列：看完了嗎（行程裡演完、還沒記的場次）、草稿、最近看過 */
   async postFilmView(o: { title?: string; gift?: boolean; pick?: (r: { title: string; release?: string }) => unknown; from?: PostDraft["from"]; seen?: string; loc?: string; plan?: WatchPlan } = {}): Promise<string> {
     const q = this.postQ.trim(), acct = signedIn(), main = !o.gift && !o.pick;
@@ -7876,7 +7876,7 @@ class App {
       </>
     );
   }
-  /** 選在哪裡看（影城、串流平台，或自己填）：記一筆、觀影表單、電影頁評分卡共用 */
+  /** 選在哪裡看（影城、串流平台，或自己填）：新增紀錄、觀影表單、電影頁評分卡共用 */
   async postPlaceView(): Promise<string> {
     const cur = this.placeCur;
     if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
@@ -7909,7 +7909,7 @@ class App {
             <Item icon="🎦" title="電影院（不指定哪一間）" check={cur === "h|cinema"} chevron={false} onTap={() => set("h|cinema")} />
             <Item icon="🎟️" title="二輪電影院" check={cur === "h|second"} chevron={false} onTap={() => set("h|second")} />
           </Section> : null}
-          {cin.length ? <Section title={q ? "電影院" : "收藏的影城"}>{cin.map(cRow)}</Section> : !q ? <Section><Note text="輸入影城名稱、品牌或地區來找（例如：信義、秀泰、台南）。" /></Section> : null}
+          {cin.length ? <Section title={q ? "影城" : "收藏的影城"}>{cin.map(cRow)}</Section> : !q ? <Section><Note text="輸入影城名稱、品牌或地區來找（例如：信義、秀泰、台南）。" /></Section> : null}
           {q && !exact && Array.from(q).length <= 30 ? <Section title="其他"><Item icon="📍" title={`用「${q}」`} subtitle="清單上沒有的地方（影展、朋友家…）" chevron={false} onTap={() => set("o|" + q)} /></Section> : null}
         </>}
       </Page>
@@ -8563,7 +8563,7 @@ class App {
       if (totals && totals.fav) { out.push("", `【收藏】（同步過設定的 ${num(totals.fav.synced)} 個帳號）`); for (const [k, label, unit] of FAV_STATS) { const g = totals.fav[k]; out.push(`收藏${label} ${num(g.users)} 個帳號｜共 ${num(g.total)} ${unit}`); } const wt = totals.fav.watch; if (wt && wt.top) out.push("", `【最多人待看的電影】（前 ${wt.top.length}）`, ...wt.top.map((x, i) => `${i + 1}. ${x.label} ${num(x.n)} 人`)); }
       if (grow) {
         const v = grow.invite, b = grow.badge;
-        out.push("", "【邀請朋友】", `送出邀請 ${num(sumAll(INV_SENT.map(([k]) => k)))} 次（${INV_SENT.map(([k, l]) => `${l} ${num(all[k] || 0)}`).join("、")}）`, `邀請連結被打開 ${num(all["ev-ivlink"] || 0)} 次`, `成功加入 ${num(v.n)} 位，加入後有記錄的 ${num(v.use)} 位`, `邀請成功過的 ${num(v.by)} 人，成為會員 ${num(v.mem)} 人`);
+        out.push("", "【邀請朋友】", `送出邀請 ${num(sumAll(INV_SENT.map(([k]) => k)))} 次（${INV_SENT.map(([k, l]) => `${l} ${num(all[k] || 0)}`).join("、")}）`, `邀請連結被打開 ${num(all["ev-ivlink"] || 0)} 次`, `成功加入 ${num(v.n)} 位，加入後有紀錄的 ${num(v.use)} 位`, `邀請成功過的 ${num(v.by)} 人，成為會員 ${num(v.mem)} 人`);
         out.push("", "【徽章】", `有徽章的 ${num(b.any)} 人`, ...BADGES.map((x) => `${x.name} ${num(b.got[x.id] || 0)} 人`), ...b.months.map((x) => `${monthName(x.id)} ${num(x.n)} 人`));
         out.push("", "【紀錄】", ...recs().map(([l, u, n, unit]) => `${l} ${num(u)} 個帳號｜共 ${num(n)} ${unit}`));
       }
@@ -8709,9 +8709,9 @@ class App {
       const whoPage = (title: string, l: typeof v.top): string => <Page title={title} subtitle="邀請朋友" onBack={back}><Section title="邀請了幾位">{whoRows(l)}</Section></Page>;
       const page = (): string => (
         <Page title="邀請朋友" subtitle="用量" onBack={back}>
-          <Section hint="加入後有記錄的：至少評過一部片、寫過一則貼文或記過一次看過。">
+          <Section hint="加入後有紀錄的：至少評過一部片、寫過一則貼文或記過一次看過。">
             <Item kv title="成功加入" right={`${num(v.n)} 位`} onTap={() => this.go(() => this.adminJoinedView(false), "讀取中…")} />
-            <Item kv title="加入後有記錄的" right={`${num(v.use)} 位`} onTap={() => this.go(() => this.adminJoinedView(true), "讀取中…")} />
+            <Item kv title="加入後有紀錄的" right={`${num(v.use)} 位`} onTap={() => this.go(() => this.adminJoinedView(true), "讀取中…")} />
             <Item kv title="邀請成功過的人" right={`${num(v.by)} 位`} onTap={() => this.go(() => whoPage("邀請成功過的人", v.top))} />
             <Item kv title="滿 3 位，有主題色" right={`${num(v.theme)} 位`} onTap={() => this.go(() => whoPage("滿 3 位，有主題色", v.top.filter((x) => x.n >= 3)))} />
             <Item kv title="成為會員" right={`${num(v.mem)} 位`} onTap={() => this.go(() => whoPage("成為會員", v.top.filter((x) => x.mem)))} />
@@ -8895,14 +8895,14 @@ class App {
       </Page>
     );
   }
-  /** 用量：受邀加入的帳號（最近 200 位）；used = 只看加入後有記錄的 */
+  /** 用量：受邀加入的帳號（最近 200 位）；used = 只看加入後有紀錄的 */
   async adminJoinedView(used: boolean): Promise<string> {
     let l: [string, number, { at: number; by: string; gone?: 1; used?: 1 }][] = [], failed = "";
     try { l = ((await this.usageMore("invite")) as { l: typeof l }[])[0].l; } catch (e) { failed = String((e as Error)?.message || e); }
     if (used) l = l.filter((x) => x[2].used);
     return (
-      <Page title={used ? "加入後有記錄的" : "成功加入"} subtitle="邀請朋友" onBack={() => this.back()}>
-        {failed ? <Note kind="warn" text={failed} /> : <Section hint={l.length >= 200 ? "只列最近的 200 位。" : undefined}>{l.length ? l.map(([name, , x]) => <Item title={name || (x.gone ? "已刪除的帳號" : "沒取暱稱的帳號")} subtitle={`${twWhen(x.at, false)} 加入・${x.by || "已刪除的帳號"} 邀請`} right={x.used && !used ? "有記錄" : ""} chevron={!!name} onTap={name ? () => this.go(() => this.profileView(name), "讀取個人頁…") : undefined} />) : <Note text="還沒有人。" />}</Section>}
+      <Page title={used ? "加入後有紀錄的" : "成功加入"} subtitle="邀請朋友" onBack={() => this.back()}>
+        {failed ? <Note kind="warn" text={failed} /> : <Section hint={l.length >= 200 ? "只列最近的 200 位。" : undefined}>{l.length ? l.map(([name, , x]) => <Item title={name || (x.gone ? "已刪除的帳號" : "沒取暱稱的帳號")} subtitle={`${twWhen(x.at, false)} 加入・${x.by || "已刪除的帳號"} 邀請`} right={x.used && !used ? "有紀錄" : ""} chevron={!!name} onTap={name ? () => this.go(() => this.profileView(name), "讀取個人頁…") : undefined} />) : <Note text="還沒有人。" />}</Section>}
       </Page>
     );
   }
@@ -8972,7 +8972,7 @@ class App {
                 <i aria-hidden="true">›</i>
               </button>
             );
-          }).join("")}</div> : <Empty icon="🎁" text={q ? "找不到這部片的特典紀錄" : "還沒有人記錄特典"} />}
+          }).join("")}</div> : <Empty icon="🎁" text={q ? "找不到這部片的特典紀錄" : "還沒有人記下特典"} />}
         </Section>
       </Page>
     );
@@ -10285,7 +10285,7 @@ class App {
           {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}
           <Item sw={!this.settings.calPlain} icon="🏷" title="行程名稱加《》" chevron={false} onTap={() => { this.settings.calPlain = !this.settings.calPlain; saveSettings(this.settings); }} />
           <Item icon="⏱" title="片前預留時間" right={`${this.settings.ads} 分鐘`} onTap={() => this.go(() => this.adsView())} />
-          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒記一筆" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
+          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒我記下來" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
           <Item icon="🗺" title="導航地圖" right={MAPS_LABEL[this.settings.maps || "apple"]} onTap={() => this.go(() => this.mapsView())} />
           {/* 只有加到主畫面的網頁版（iPhone／iPad）才有這個問題：開別的網站會蓋一層內建瀏覽器，回來要按 ✕。先做成開關讓人試，預設關 */}
           {IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? (
@@ -11109,7 +11109,7 @@ class App {
     } catch (err) { const msg = String((err as Error)?.message || err); if (onErr) onErr(msg); else await this.ui.toast(msg); }
   }
   placeCur = ""; // 選地點：現在選的是哪一個
-  placeSet: (loc: string) => unknown = () => undefined; // 選地點：選好之後要做什麼（記一筆、觀影表單改草稿，電影頁評分卡直接存）
+  placeSet: (loc: string) => unknown = () => undefined; // 選地點：選好之後要做什麼（新增紀錄、觀影表單改草稿，電影頁評分卡直接存）
   withSel: { w: string[] } = { w: [] }; // 選片友：勾了哪些人
   withDone: (w: string[]) => unknown = () => undefined;
   /** 觀影紀錄三列：在哪裡看、哪一天看的、跟誰一起看。觀影表單、電影頁評分卡共用同一組；
@@ -11267,7 +11267,7 @@ class App {
     for (const x of Object.keys(this.voteSt)) if (this.voteSt[x].st === "ok") delete this.voteSt[x];
   }
   rateIsOpen(title: string): boolean { return this.rateOpenFor === communityKey(title) && this.rateDepth === this.stack.length; }
-  /** 「看完的感覺」：先列 7 個，其他按「更多」。on 拿到換好的整組；pre 是重畫前先記下打到一半的字（記一筆、我的紀錄共用） */
+  /** 「看完的感覺」：先列 7 個，其他按「更多」。on 拿到換好的整組；pre 是重畫前先記下打到一半的字（新增紀錄、我的紀錄共用） */
   feelBox(cur: string[], on: (next: string[], v?: Record<string, string>) => unknown, pre: (v?: Record<string, string>) => void = () => undefined): string {
     const mine = cur.filter((id) => reviewTagLabel(id));
     const tag = (id: string, label: string) => { const has = mine.indexOf(id) >= 0; return <button class={"cm-tag" + (has ? " on" : "")} aria-pressed={has ? "true" : "false"} onTap={async (v: Record<string, string>) => {
@@ -11290,7 +11290,7 @@ class App {
             <div class="cm-tagnote">{REVIEW_TAGS_NOTE}</div>
             <div class="cm-feel-b">
               <button class="cm-more" aria-expanded="true" onTap={(v: Record<string, string>) => { pre(v); this.tagsMore = false; }}>收合<i class="cv u" aria-hidden="true" /></button>
-              <button class="cm-more" onTap={(v: Record<string, string>) => { pre(v); this.fbCat = "idea"; if (!this.fbDraft) this.fbDraft = "想要的心得標籤："; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); }}>想要的標籤沒有？告訴我們<i class="cv r" aria-hidden="true" /></button>
+              <button class="cm-more" onTap={(v: Record<string, string>) => { pre(v); this.fbCat = "idea"; if (!this.fbDraft) this.fbDraft = "想要的「看完的感覺」："; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); }}>想要的標籤沒有？告訴我們<i class="cv r" aria-hidden="true" /></button>
             </div>
           </>
         ) : <div class="cm-tagset">{first.map((id) => tag(id, reviewTagLabel(id)))}<button class="cm-more" aria-expanded="false" onTap={(v: Record<string, string>) => { pre(v); this.tagsMore = true; }}>更多<i class="cv d" aria-hidden="true" /></button></div>}
@@ -11324,14 +11324,13 @@ class App {
       </section>
     );
   }
-  /** 評分卡的入口（使用者同意的，2026-12-31）：都通往同一頁「記一筆」。沒記過的直接放十格（點了帶著分數進去，按「儲存」才存），記過的只有一顆「記一筆」 */
+  /** 評分卡的入口（使用者同意的，2026-12-31）：都通往同一頁「新增紀錄」。沒記過的直接放十格（點了帶著分數進去，按「儲存」才存；不想評分的在那一頁按「不給分」），記過的只有一顆「新增紀錄」 */
   logEntry(title: string, has: boolean, release?: string): string {
-    if (has) return <button class="cm-log" onTap={() => this.openPost(title, { from: "watch", release })}>記一筆</button>;
+    if (has) return <button class="cm-log" onTap={() => this.openPost(title, { from: "watch", release })}>新增紀錄</button>;
     return (
       <div class="cm-ask">
         <p>看過了嗎？給個分數</p>
         {this.scoreCells(0, (s) => this.openPost(title, { from: "watch", s, release }))}
-        <button class="cm-more" onTap={() => this.openPost(title, { from: "watch", release })}>不評分，直接記<i class="cv r" aria-hidden="true" /></button>
       </div>
     );
   }
@@ -11424,7 +11423,7 @@ class App {
   }
   planLoc(x: WatchPlan): string { return x.c ? "c|" + Array.from(x.c).slice(0, 30).join("") : ""; }
   planName(x: WatchPlan): string { const cb = comboOf(x.t); return cb ? comboTitle(cb) : x.t; }
-  /** 「記下這一場」：開記一筆，帶好那一場的日期和影城（隔幾天回來點也記得對）。連映場先問要記哪一部；還沒整理出是哪幾部的，改成自己找片 */
+  /** 「記下這一場」：開新增紀錄，帶好那一場的日期和影城（隔幾天回來點也記得對）。連映場先問要記哪一部；還沒整理出是哪幾部的，改成自己找片 */
   planSeen(x: WatchPlan, pops = 0): void {
     const seen = planWhen(x).day, loc = this.planLoc(x);
     if (!comboIs(x.t)) return this.openPost(x.t, { from: "card", seen, loc, plan: x, pops });
@@ -11489,7 +11488,7 @@ class App {
   diaryBad = false; // 評分卡：自己的紀錄剛才讀不到（不再自動重讀，等使用者按「再試一次」）
   /** 評分卡的「我的紀錄」一列：看過幾次、貼文幾則、特典幾件，點了看全部。只有自己看得到、不公開帳號的前面加鎖頭 */
   myRecRow(title: string, e: DiaryEntry | null, wait: boolean, s: number, posts: number, release?: string): string {
-    // 沒登入的沒有「我的紀錄」頁：寫出自己給幾分，點了開記一筆改分數
+    // 沒登入的沒有「我的紀錄」頁：寫出自己給幾分，點了開新增紀錄改分數
     if (!signedIn()) return s || posts ? <button class="cm-row cm-mine" onTap={() => this.openPost(title, { from: "watch", release })}><b>我的紀錄</b><span>{[s ? `${s} 分` : "", posts ? `貼文 ${posts} 則` : ""].filter(Boolean).join("・")}</span><i class="cv r" aria-hidden="true" /></button> : "";
     if (this.diaryBad && !this.diaryMem) return <div class="cm-row"><b>我的紀錄</b><span>暫時讀不到</span><button class="cm-retry" onTap={async () => { this.diaryBad = false; await this.myDiary(true).catch(() => { this.diaryBad = true; }); }}>再試一次</button></div>;
     if (wait) return <div class="cm-row"><b>我的紀錄</b><span>讀取中…</span></div>;
@@ -11505,7 +11504,7 @@ class App {
       </button>
     );
   }
-  /** 片刻評分卡（每一種電影頁都在按鈕列正下方；連映頁不放）：平均、分布、大家看完覺得 → 十格或「記一筆」 → 我的紀錄、草稿、看完的那一場、討論區、你追蹤的人。
+  /** 片刻評分卡（每一種電影頁都在按鈕列正下方；連映頁不放）：平均、分布、大家看完覺得 → 十格或「新增紀錄」 → 我的紀錄、草稿、看完的那一場、討論區、你追蹤的人。
    *  不另外發請求：評分、追蹤的人是電影頁本來就讀的（extras），自己的紀錄是整份看過、討論區是海報旁邊那顆按鈕要的那一份 */
   community(title: string, c0: Community | false | undefined, release?: string): string {
     const k = communityKey(title), dk = dataKey(title), me = signedIn();
@@ -11590,8 +11589,8 @@ class App {
       this.settings.watchTourSeen = this.settings.watchTourSeen || Date.now(); // 自己按過了，不用再示範
       saveSettings(this.settings);
       this.pushSync();
-      if (!on && this.favVague(m, old, this.settings.watch || [])) return this.ui.toastAct("已從待看拿掉", "復原", () => this.watchBack(old));
-      this.ui.toast(on ? "已加入待看" : "已從待看拿掉");
+      if (!on && this.favVague(m, old, this.settings.watch || [])) return this.ui.toastAct("已從待看移除", "復原", () => this.watchBack(old));
+      this.ui.toast(on ? "已加入待看" : "已從待看移除");
     }) };
   }
   /** 評分、記觀影、發文之後：這部片在待看裡就拿掉（可以復原） */
@@ -11604,7 +11603,7 @@ class App {
     saveSettings(this.settings);
     this.pushSync();
     const tw = favTwin(list, gone[0]);
-    this.ui.toastAct(`「${title || gone[0].title}」${tw ? `（${tw}）` : ""}已從待看拿掉`, "復原", () => {
+    this.ui.toastAct(`「${title || gone[0].title}」${tw ? `（${tw}）` : ""}已從待看移除`, "復原", () => {
       this.watchBack(list);
       this.ui.toast("已放回待看");
     });
@@ -12773,7 +12772,7 @@ class App {
     if (on) return this.badgeOpen({ id, at: d.gat[id], kind: `${b.how}${d.gat[id] ? `・${this.dayShort(d.gat[id])} 拿到` : ""}`, text: b.get ? `可以用：${b.get}。` : "", btns: [] });
     this.badgeOpen({
       id, dark: true, n: id === "night" ? 0 : Math.min(d.n, b.need - 1), kind: b.how + (b.need > 1 ? `・還差 ${left} 部` : ""), text: how || (b.get ? `拿到後可以用：${b.get}。` : ""),
-      btns: [id === "night" ? { t: "記一筆", f: () => this.openPicker({ from: "watch" }) } : { t: "寫貼文", f: () => this.openPicker({ from: "post" }) }],
+      btns: [id === "night" ? { t: "新增紀錄", f: () => this.openPicker({ from: "watch" }) } : { t: "寫貼文", f: () => this.openPicker({ from: "post" }) }],
     });
   }
   /** 每月限定拿到的那一枚 */
@@ -13003,7 +13002,7 @@ class App {
           <button class="item tap disc-row mon-m" aria-expanded={this.monthRules ? "true" : "false"} onTap={() => { this.monthRules = !this.monthRules; }}><div class="body"><div class="title">完整規則</div></div><i class={"cv " + (this.monthRules ? "u" : "d")} aria-hidden="true" /></button>
         </Section>
         {this.monthRules ? <p class="hint">{(m.th === "start" ? "觀影日期要選這個月，在家看的也算。" : "什麼時候看的都可以，在家看的也算。") + MONTH_RULE}</p> : null}
-        {/* 要看觀影日期的主題用「記一筆」開：日期那一塊先打開，免得寫了貼文卻沒記日期、不算 */}
+        {/* 要看觀影日期的主題用「新增紀錄」開：日期那一塊先打開，免得寫了貼文卻沒記日期、不算 */}
         {soon ? null : <button class="field mag mon-q" onTap={() => this.openPicker({ from: m.th === "start" ? "plus" : "post" })}>搜尋片名，在家看的也可以</button>}
         {m.f.length ? <Section title="已經算進去">{m.f.map((x) => <Item title={x.title} onTap={() => this.go(() => this.entryView(x.title), "讀取我的紀錄…")} />)}</Section> : null}
         {todo.length ? <Section title="看過還沒寫">{todo.map((x, i) => <Item thumb={thumb(i)} title={x.title} subtitle={/^\d{4}-/.test(x.seen) ? `${this.dayShort(x.seen)} 看的` : "沒有日期"} right="寫貼文" onTap={() => this.openPost(x.title)} />)}</Section> : null}
@@ -13058,7 +13057,7 @@ class App {
   pickCand = (f: ThemeFilm): CatalogCandidate => ({ id: f.t, t: f.n, o: f.n, y: f.y, p: "", g: [] });
   /** 同名已有別部片的（名單的鍵帶〔年份〕）：先照帶年份的片名建檔，才不會跟別部片共用一個鍵 */
   async pickFilm(f: ThemeFilm): ReturnType<App["catalogResolve"]> { if (/〔\d{4}〕$/.test(f.k)) await catalogOpen(f.t, true); return this.catalogResolve(this.pickCand(f)); }
-  /** 從片單寫貼文：先照編號認定是哪一部（跟記一筆選片同一套），再開發文頁 */
+  /** 從片單寫貼文：先照編號認定是哪一部（跟新增紀錄選片同一套），再開發文頁 */
   async pickWrite(f: ThemeFilm): Promise<void> {
     try {
       const r = await this.pickFilm(f), day = (v: unknown) => String(v || "").slice(0, 10) || undefined;
@@ -13066,7 +13065,7 @@ class App {
       this.openPost(x.t, { from: "post", release: x.d });
     } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
   }
-  /** 記一筆：這部片算不算這個月的主題（片名下面那一行；拿到了、不算、還沒讀到名單都不寫） */
+  /** 新增紀錄：這部片算不算這個月的主題（片名下面那一行；拿到了、不算、還沒讀到名單都不寫） */
   monthHint(title: string): string {
     if (!IS_WEB || !signedIn() || !title) return "";
     if (!this.badgeMem) { this.late.push(this.badges().catch(() => null)); return ""; }
@@ -15409,7 +15408,7 @@ class App {
       </Page>
     );
   }
-  /** 第一次從「＋」或提醒卡開「記一筆」：示範四塊都選填、看過可以記很多次、右上角一次存好（每台裝置一次；寫法照 peopleTip） */
+  /** 第一次從「＋」或提醒卡開「新增紀錄」：示範四塊都選填、看過可以記很多次、右上角一次存好（每台裝置一次；寫法照 peopleTip） */
   recordTipDue = false;
   recordTip(): void {
     if (!IS_WEB || this.settings.recordTourSeen || this.recordTipDue || this.tourRan) return;
@@ -15429,7 +15428,7 @@ class App {
   }
   /** 第一次看到有分享鍵的電影頁：示範分享可以做成圖卡（每台裝置一次；寫法照 peopleTip，同一次打開只出現一段示範） */
   logTipDue = false;
-  /** 新的評分卡第一次完整出現在畫面上：示範十格或「記一筆」。捲到了才出現（上面的海報、評分還在畫面裡時不算），離開那一頁就下次再說 */
+  /** 新的評分卡第一次完整出現在畫面上：示範十格或「新增紀錄」。捲到了才出現（上面的海報、評分還在畫面裡時不算），離開那一頁就下次再說 */
   logTip(): void {
     if (!IS_WEB || this.settings.logTourSeen || this.logTipDue || this.tourRan || this.badgeUp) return;
     this.logTipDue = true;
@@ -15467,7 +15466,7 @@ class App {
       this.tourRan = true; s.giftTourSeen = Date.now(); saveSettings(s);
     }, 900);
   }
-  /** 第一次看到「場次時間」：示範（每台裝置一次；「記一筆」的示範看過了才輪到這一段） */
+  /** 第一次看到「場次時間」：示範（每台裝置一次；「新增紀錄」的示範看過了才輪到這一段） */
   timeTipDue = false;
   timeTip(): void {
     const s = this.settings;
@@ -15634,7 +15633,7 @@ class App {
     const ql = param("ql");
     if (/^\d{8}$/.test(ql)) { this.switchTab("home"); this.qrOpen(ql); return; }
     const who = param("u").trim().slice(0, 16);
-    // 從分享出去的個人頁連結點進來：記一筆（y=1 是年度回顧圖上的 QR Code）
+    // 從分享出去的個人頁連結點進來：新增紀錄（y=1 是年度回顧圖上的 QR Code）
     if ((who || param("p")) && !this.restoring) useEvent(param("y") === "1" ? "ylink" : "plink");
     if (param("sp") === "1" && !this.restoring) useEvent("spage"); // 從搜尋頁（tools/pages.mjs）按進來的
     if (who) { this.switchTab("settings"); this.go(() => this.profileView(who), "讀取個人頁…"); return; }

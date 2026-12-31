@@ -68,16 +68,16 @@ export interface Settings {
   showTourSeen?: number; // 看過「回報特別場」的示範了（每台裝置一次）
   peopleTourSeen?: number; // 看過「影人功能」的示範了（每台裝置一次）
   giftTourSeen?: number; // 看過「特典選海報圖」的示範了（每台裝置一次）
-  recordTourSeen?: number; // 看過「記一筆」的示範了（每台裝置一次）
+  recordTourSeen?: number; // 看過「新增紀錄」的示範了（每台裝置一次）
   logTourSeen?: number; // 看過評分卡四顆按鈕的示範了（每台裝置一次）
   giftKind?: string; // 記特典：上次選的類型（第一次沒有預設）
   favorites: string[];
-  plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒記一筆用）；跟著帳號同步
+  plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒記下來用）；跟著帳號同步
   fbOsOff?: boolean; // 意見回饋不自動帶入系統版本
   fbrTourSeen?: number; // 看過意見回饋「回覆」的示範了（每台裝置一次）
   evTourSeen?: number; // 看過通知設定「特別場算哪些影城」的示範了（每台裝置一次）
   osTourSeen?: number; // 看過意見回饋「系統版本」的示範了（每台裝置一次）
-  afterOff?: boolean; // 關掉「看完後提醒記一筆」
+  afterOff?: boolean; // 關掉「看完後提醒我記下來」
   calPlain?: boolean; // 行事曆的行程名稱不加《》（預設加：《片名》）
   safariOpen?: boolean; // 網頁版（加到主畫面的）：外部連結直接用 Safari 開，不用內建瀏覽器（只存在這台裝置；預設關）
   recentCinemas?: string[]; // 最近查看的影城（最多 6 間，新的在前；只存在這台裝置）
@@ -800,7 +800,7 @@ export function dropStaleCaches(version: string): void {
 }
 
 // ───────────────────────── 每月主題的名單 ─────────────────────────
-/** 某個主題有哪些片算（tools/month.mjs 排的，伺服器判斷也用同一份）：回片名鍵的集合；讀不到回 null。打開主題頁、記一筆時才讀 */
+/** 某個主題有哪些片算（tools/month.mjs 排的，伺服器判斷也用同一份）：回片名鍵的集合；讀不到回 null。打開主題頁、新增紀錄時才讀 */
 /** 人工挑的片單（tools/ama.json）多了 t（TMDB 編號）和 f（要列出來的每一部）：l 語言、s 一句話、w 內容提醒、v 版本說明 */
 export interface ThemeFilm { t: number; k: string; n: string; y: number; l: string; s: string; w?: string; v?: string }
 export interface ThemeList { k: Set<string>; t?: Set<number>; f: ThemeFilm[] }
@@ -6670,13 +6670,13 @@ export interface Community {
   avg: number; // 平均（1～10 分，一位小數；沒人評分是 0）
   dist: number[]; // 1 分～10 分各幾人
   mine: number; // 這支手機給的分數（0 = 還沒評）
-  tags?: Record<string, number>; // 心得標籤：代號 → 幾人選
-  myTags?: string[]; // 這支手機選的心得標籤
+  tags?: Record<string, number>; // 看完的感覺：代號 → 幾人選
+  myTags?: string[]; // 這支手機選的看完的感覺
   notes?: number; // 看得到的貼文有幾則
   op?: string; // 管理員核可的海報（TMDB 路徑）
   og?: number[]; // 管理員核可的類別覆蓋（TMDB 代號）：有的話電影頁優先用它，蓋過 TMDB 的自動分類
 }
-/** 心得標籤：評完分可以點選的看片心得（推薦程度選一個；亮點、氛圍各最多 3 個；觀影提醒不限）。只有固定的選項、不能打字，所以不會暴雷。
+/** 看完的感覺：評完分可以點選的看片心得（推薦程度選一個；亮點、氛圍各最多 3 個；觀影提醒不限）。只有固定的選項、不能打字，所以不會暴雷。
  *  代號送到伺服器統計，名稱只在 App 裡；要改名稱直接改這裡，代號不要動（動了舊的統計就對不上） */
 /** say：放在「大家看完覺得」後面讀起來的說法（「亮點」那組只有名詞，單獨列出來看不懂，例如「畫面」→「畫面好看」） */
 export const REVIEW_TAGS: { group: string; single?: boolean; max?: number; tags: { id: string; label: string; say?: string }[] }[] = [
@@ -6707,8 +6707,8 @@ export function reviewTagsToggle(mine: string[], id: string): string[] | null {
   if (g && g.max && rest.filter((x) => g.tags.some((t) => t.id === x)).length >= g.max) return null;
   return rest.length >= REVIEW_TAGS_MAX ? null : [...rest, id];
 }
-/** 最多人選的幾個心得標籤（評分滿 5 人才顯示；至少 2 人選的才列；pct = 佔評分人數的百分比） */
-/** 心得標籤在「大家看完覺得」裡的說法：有 say 用 say，沒有就用原本的名稱 */
+/** 最多人選的幾個看完的感覺（評分滿 5 人才顯示；至少 2 人選的才列；pct = 佔評分人數的百分比） */
+/** 看完的感覺在「大家看完覺得」裡的說法：有 say 用 say，沒有就用原本的名稱 */
 export function reviewTagSay(id: string): string {
   for (const g of REVIEW_TAGS) { const t = g.tags.find((x) => x.id === id); if (t) return t.say || t.label; }
   return reviewTagLabel(id);
@@ -6764,7 +6764,7 @@ export async function socialCall(op: string, body: Record<string, unknown> = {})
 }
 const SOCIAL_ERR: Record<string, string> = {
   "not signed in": "登入已經失效，請重新登入", "need name": "先取一個暱稱，朋友才知道是誰邀請的", busy: "伺服器暫時忙不過來，請稍後再試", "too many": "操作太頻繁，請稍後再試", "bad handle": "社群帳號只要填帳號名稱（英文、數字、底線、句點）", "bad name": "暱稱要 2～16 個字，只能用中英文、數字和底線", "name taken": "這個暱稱有人用了，換一個",
-  "rename later": "暱稱 14 天內只能改一次", "too many avatars": "今天換太多次頭像了（每天 5 次）", "too many stubs": "今天回報太多次了，明天再回報", "in use": "現在用的這張不能移除，先換一張再移除", "avatar gone": "這張照片已經不在了", "bad photo": "這張照片不能用，請重新上傳", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "too many gifts": "特典記錄到上限了（一部片 20 張、總共 500 張）", "no links": "名稱和影城不能放網址或帳號", "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
+  "rename later": "暱稱 14 天內只能改一次", "too many avatars": "今天換太多次頭像了（每天 5 次）", "too many stubs": "今天回報太多次了，明天再回報", "in use": "現在用的這張不能移除，先換一張再移除", "avatar gone": "這張照片已經不在了", "bad photo": "這張照片不能用，請重新上傳", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "too many gifts": "特典記到上限了（一部片 20 張、總共 500 張）", "no links": "名稱和影城不能放網址或帳號", "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
 };
 /** 帳號功能：做不成就丟出看得懂的錯誤 */
 export async function social<T = any>(op: string, body: Record<string, unknown> = {}): Promise<T> {
@@ -7061,7 +7061,7 @@ type Summary = Record<string, number[]>;
 let summaryMem: { at: number; job: Promise<Summary | null> } | null = null;
 let summaryAt = 0; // 那份檔是什麼時候匯出的（舊的檔沒有這一欄 = 0）
 let summaryNotes: Record<string, number> = {}; // 同一份檔裡每部片的貼文則數
-let summaryTags: Record<string, Record<string, number>> = {}; // 同一份檔裡的心得標籤統計（片名鍵 → 代號 → 人數）
+let summaryTags: Record<string, Record<string, number>> = {}; // 同一份檔裡的看完的感覺統計（片名鍵 → 代號 → 人數）
 /** 靜態總表（記 5 分鐘）；還沒有這個檔或讀不到回傳 null，改用伺服器 */
 function loadSummary(): Promise<Summary | null> {
   if (summaryMem && Date.now() - summaryMem.at < 300e3) return summaryMem.job;
@@ -7255,7 +7255,7 @@ export async function filmStreams(title: string, release?: string, fid = "" /* �
   const list = (r.data.list as string[][]).map(([name, logo, ...how]): StreamAt => ({ name: STREAM_NAME[name] || name, logo, how, url: streamUrl(STREAM_NAME[name] || name, tm, title, ids) }));
   return { tm, list: tw ? [...list, ...streamsLocal(tw, tm)] : list, local: !!tw };
 }
-/** 這部片在 TMDB 上的海報（由伺服器代查）：記錄特典時挑圖用 */
+/** 這部片在 TMDB 上的海報（由伺服器代查）：記下特典時挑圖用 */
 /** 海報牆上的一張：p = TMDB 路徑，l = 海報上的文字是什麼語言（空的 = 沒有字），r = 哪個地區的版本 */
 export interface WallPoster { p: string; l: string; r?: string; b?: 1 /* 背景圖（橫的） */ }
 /** 海報語言的分組（挑圖時的選單）：中文分「臺灣」和其他地區，其餘常見的各一組，剩下的歸「其他語言」 */
@@ -8215,7 +8215,7 @@ export async function communityVote(title: string, score: number): Promise<Commu
   return c;
 }
 
-/** 送出心得標籤（整組換掉；空的 = 全部拿掉）。要先評過分。回傳更新後的統計 */
+/** 送出看完的感覺（整組換掉；空的 = 全部拿掉）。要先評過分。回傳更新後的統計 */
 export async function communityTags(title: string, tags: string[]): Promise<Community> {
   await dataReady();
   const k = dataKey(title);
@@ -8227,8 +8227,8 @@ export async function communityTags(title: string, tags: string[]): Promise<Comm
         { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), t: tags.slice(0, REVIEW_TAGS_MAX) }) }
       );
   if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
-  if (r.status === 409) throw new Error("要先評分才能選心得標籤");
-  if (r.status !== 200) throw new Error("心得標籤沒有送出，請稍後再試");
+  if (r.status === 409) throw new Error("要先評分才能選「看完的感覺」");
+  if (r.status !== 200) throw new Error("「看完的感覺」沒有送出，請稍後再試");
   const c = JSON.parse(r.body) as Community;
   communityMem[k] = { ...c, at: Date.now() };
   saveMyVote(k, c, true);
@@ -8370,7 +8370,7 @@ export const feedbackCat = (id: string): string => FEEDBACK_CATS.find((c) => c.i
 let feedbackMem: { at: number; list: Feedback[] } | null = null;
 async function feedbackPost(path: string, body: Record<string, unknown>): Promise<Feedback[]> {
   const r = await sendText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...(signedIn() ? { token: accountToken!() } : {}), ...body }) });
-  if (r.status === 429) throw new Error("今天送出的回饋已經到上限，明天再試");
+  if (r.status === 429) throw new Error(/too fast/.test(r.body) ? "送出太多次了，過 10 分鐘再試" : "今天送出的回饋已經到上限，明天再試");
   if (r.status !== 200 && path === "reply") { let m = ""; try { m = r.status === 404 || r.status === 409 ? JSON.parse(r.body).error : ""; } catch (_) {} throw new Error(m || "補充沒有送出，請稍後再試"); }
   if (r.status !== 200) throw new Error(path === "send" ? "回饋沒有送出，請稍後再試" : "回饋暫時讀不到");
   const list = (JSON.parse(r.body).list || []) as Feedback[];
