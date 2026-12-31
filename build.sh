@@ -2,7 +2,11 @@
 # 型別檢查 → esbuild 編譯 → dist/movie.js（Scriptable 可直接執行）與 dist/電影行程.scriptable（匯入檔）
 set -e
 cd "$(dirname "$0")"
-VERSION=$(TZ=Asia/Taipei date +%Y.%m.%d-%H%M)
+# 版本號＝時間。GitHub Actions 上用這個提交的時間：同一份程式不管建置幾次（部署網站、放給手機 App）都是同一個版本號。
+# 在自己電腦上建置時程式還沒提交，用現在的時間
+if [ -n "$GITHUB_ACTIONS" ]; then VERSION=$(TZ=Asia/Taipei git log -1 --date=format-local:%Y.%m.%d-%H%M --format=%cd)
+else VERSION=$(TZ=Asia/Taipei date +%Y.%m.%d-%H%M); fi
+case "$VERSION" in 20[0-9][0-9].[0-9][0-9].[0-9][0-9]-[0-9][0-9][0-9][0-9]) ;; *) echo "版本號不對：'$VERSION'"; exit 1;; esac
 node gen-parsers.mjs
 npx tsc -p tsconfig.json
 npx tsc -p tsconfig.parsers.json

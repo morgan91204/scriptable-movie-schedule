@@ -14,7 +14,7 @@ const now = fs.existsSync(at("latest.json")) ? load("latest.json").v : "";
 let to;
 if (op === "go") {
   to = JSON.parse(fs.readFileSync(path.join(www, "live.json"), "utf8"));
-  if (to.v <= now) throw new Error(`這一版（${to.v}）沒有比已經放出的（${now}）新`);
+  if (to.v < now) throw new Error(`這一版（${to.v}）比已經放出的（${now}）舊`); // 一樣的可以再放（上次部署沒成功時重來）
   for (const [p, [h, n]] of Object.entries(to.files)) {
     const b = fs.readFileSync(path.join(www, p));
     if (b.length !== n || crypto.createHash("sha256").update(b).digest("hex") !== h) throw new Error(`${p} 跟清單對不上`);

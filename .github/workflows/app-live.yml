@@ -68,7 +68,7 @@ jobs:
           SRC="原始碼 $GITHUB_SHA"
           if [ "$OP" = "收回" ]; then SRC=$(git log -1 --format=%B | grep "^原始碼 " || true); fi
           git add -A
-          git commit -q -m "$OP $(sed -n 's/^{"v":"\([^"]*\)".*/\1/p' latest.json)" -m "$SRC"
+          git diff --cached --quiet && echo "跟分支上的一樣，直接部署" || git commit -q -m "$OP $(sed -n 's/^{"v":"\([^"]*\)".*/\1/p' latest.json)" -m "$SRC"
           git push -q origin HEAD:refs/heads/app-live
           echo "V=$(sed -n 's/^{"v":"\([^"]*\)".*/\1/p' latest.json)" >> "$GITHUB_ENV"
       - name: 部署網站（檔案放在網站的 /live/）並確認上線了

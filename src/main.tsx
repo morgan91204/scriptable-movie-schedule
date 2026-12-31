@@ -10525,7 +10525,7 @@ class App {
         {d ? (
           <Section title="放出新版" hint="App 打開時自己下載，下次打開換上；打不開的會自動退回。改到手機原生功能、或大的新功能，還是要上傳新的 App。">
             <Item kv title="網站現在的版本" right={d.site} chevron={false} />
-            <Item kv title="放給 App 的版本" right={busy ? "處理中…" : d.app || "還沒放過"} chevron={false} />
+            <Item kv title="放給 App 的版本" right={busy ? "處理中…" : same ? "跟網站一樣" : d.app || "還沒放過"} chevron={false} />
           </Section>
         ) : null}
         {d ? (
@@ -10533,10 +10533,10 @@ class App {
             <Item sw={!!d.auto} title="每天清晨 5 點自動放出" chevron={false} onTap={async () => { try { await this.sync().adm("users", { op: "app-live", go: d!.auto ? "auto-off" : "auto-on" }); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }} />
           </Section>
         ) : null}
-        {d && !busy ? <button class="btn primary" onTap={() => { this.liveAsk = "go"; }}>把網站的版本放給 App</button> : null}
+        {d && !busy && !same ? <button class="btn primary" onTap={() => { this.liveAsk = "go"; }}>把網站的版本放給 App</button> : null}
         {d && !busy && d.app ? <button class="btn" onTap={() => { this.liveAsk = "back"; }}>收回，換回上一版</button> : null}
         {this.appVerSecs(await use)}
-        {this.liveAsk === "go" ? this.dialog({ title: "放給手機 App？", lines: [same ? "網站的程式跟上次放出的差不多，還是可以再放一次。" : "請先在網站上用過、確認沒問題。", "iPhone 和 Android 都會換。"], ok: "放出", cancel: "先不要", onOk: go("go"), onCancel: no }) : null}
+        {this.liveAsk === "go" ? this.dialog({ title: "放給手機 App？", lines: ["請先在網站上用過、確認沒問題。", "iPhone 和 Android 都會換。"], ok: "放出", cancel: "先不要", onOk: go("go"), onCancel: no }) : null}
         {this.liveAsk === "back" ? this.askDlg({ title: "收回這一版？", text: "已經換上的 App 下次檢查到之後，會換回上一次放出的版本。每天的自動放出也會先暫停，修好後再打開。", ok: "收回", onOk: go("back"), onCancel: no }) : null}
       </Page>
     );
