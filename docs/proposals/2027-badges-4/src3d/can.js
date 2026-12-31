@@ -2,7 +2,7 @@
 // 銀色罐身、捲邊的蓋子、包在外面的深綠紙標（使用者定的，2026-12-31；自己畫的，不描電影的紀念商品）：兩側各一顆鳳梨，中間米白圓牌寫到期日，下緣三片鳳梨，最前面那片＝寫的那一部片
 import {T,cell,raised,curve,each,enamel,frame,back,wire,even,round,patch,mix,clamp,grow,outward} from './kit.js';
 import {G as GL} from './glyphs.js';
-export const label='徽章：一個鳳梨罐頭。銀色罐身和拉環蓋，深綠色的紙標上，左右各一顆鳳梨、下面三片鳳梨，中間寫著 EXP MAY 01';
+export const label='徽章：一個鳳梨罐頭。銀色罐身和壓紋的平蓋，深綠色的紙標上，左右各一顆鳳梨、下面三片鳳梨，中間寫著 EXP MAY 01';
 export function make(t,m){const g=new T.Group(),PI=Math.PI;let add=(a,b)=>{const x=new T.Mesh(a,b);g.add(x);return x;};
   const R=.625,DY=.175,zero=()=>0,at=(u,v)=>[u,v],zc=zero,nz=zero,up=h=>()=>h,flat=[];
   const add0=add;add=(a,b)=>{const x=add0(a,b);flat.push(x);return x;};
@@ -14,9 +14,11 @@ export function make(t,m){const g=new T.Group(),PI=Math.PI;let add=(a,b)=>{const
   turn(each(121,i=>{const y=mix(-.628,.628,i/120);return[R+bump(y,-.560,.022,.014)+bump(y,.560,.022,.014),y];}),side);
   // 上下的捲邊：圓的管子
   const roll=(y,r=.030)=>turn(each(33,i=>{const a=i/32*2*PI;return[R+.004+r*Math.cos(a),y+r*1.05*Math.sin(a)];}),metal);roll(.630);roll(-.630);
-  // 蓋子和罐底：靠邊先凹一圈，中間平的，壓兩圈紋
-  const lid=(r)=>.598-.030*bump(r,.572,.040,1)+bump(r,.500,.030,.012)+bump(r,.405,.026,.008);
-  turn(each(141,i=>{const r=.612*(1-i/140);return[r,lid(r)];}),lidM);// 罐底：壓紋只留在靠邊，中間整片平的，留給刻字
+  // 蓋子：要用開罐器的平蓋，沒有拉環（使用者定的，2026-12-31）。靠邊凹一圈，往內一階一階，中間一圈凸起的亮環，環裡面是霧面
+  const st=(r,c,w)=>{const x=clamp((c+w/2-r)/w);return x*x*(3-2*x);},lid=r=>.598-.034*bump(r,.572,.040,1)-.012*st(r,.500,.050)+.020*st(r,.405,.026)-.018*st(r,.318,.026);
+  const disc=(r0,r1,n,mat)=>turn(each(n+1,i=>{const r=mix(r0,r1,i/n);return[r,lid(r)];}),mat),matte=new T.MeshPhysicalMaterial({color:'#d9d5cc',metalness:.85,roughness:.52,envMapIntensity:1.2,side:T.DoubleSide});
+  disc(.612,.305,160,lidM);disc(.305,0,40,matte);
+  // 罐底：壓紋只留在靠邊，中間整片平的，留給刻字
   const base=r=>.598-.030*bump(r,.572,.040,1)+bump(r,.522,.020,.010);turn(each(141,i=>{const r=.612*(1-i/140);return[r,-base(r)];}),baseM);
   // 紙標：米白的紙上印顏色，包一整圈，後面留一道窄窄的接縫
   const U=R*3.12,LT=.505-DY,LB=-.505-DY,M=-.405,SH='',strip=(v0,v1,u=U)=>even([[-u,v1],[u,v1],[u,v0],[-u,v0]],.03);
@@ -52,14 +54,9 @@ export function make(t,m){const g=new T.Group(),PI=Math.PI;let add=(a,b)=>{const
   for(const x of flat){const p=x.geometry.attributes.position,n=x.geometry.attributes.normal;for(let i=0;i<p.count;i++){const a=p.getX(i)/R,r=R+p.getZ(i),s=Math.sin(a),c=Math.cos(a),nx=n.getX(i),q=n.getZ(i);p.setXYZ(i,r*s,p.getY(i)+DY,r*c);n.setXYZ(i,nx*c+q*s,n.getY(i),q*c-nx*s);}}
   // 那一片鳳梨可以單獨縮放（拿到時的動畫）：以它在罐身上的位置為中心
   const slice=new T.Group(),sa=sx/R,sc=new T.Vector3((R+.04)*Math.sin(sa),sy+DY,(R+.04)*Math.cos(sa));{const L=g.children.slice(s0,s1),q=new T.Group();q.position.copy(sc).negate();L.forEach(x=>q.add(x));slice.add(q);slice.position.copy(sc);g.add(slice);}
-  // 拉環：平放在蓋子上
-  {const k=new T.Group(),ov=(x0,rx,ry,n=60)=>each(n,(i,f)=>[x0+rx*Math.cos(f*2*PI),ry*Math.sin(f*2*PI)]),o=even(round([[-.34,-.115,.11],[-.08,-.125,.06],[.13,-.085,.06],[.13,.085,.06],[-.08,.125,.06],[-.34,.115,.11]],.09,10),.018),hO=even(ov(-.205,.088,.072),.012).reverse(),tb=(a,b)=>{const x=new T.Mesh(a,b);k.add(x);return x;};
-    tb(frame(o,()=>.016,.004,.030),metal);tb(cell([o,hO],()=>.010,{h:.016,r:.03,s:.022,lo:0}),metal);tb(wire(hO,()=>.014,.013,{closed:1}),metal);
-    tb(cell([ov(.055,.040,.040,36)],()=>.026,{h:.016,r:.035,s:.012}),metal);
-    k.rotation.set(-PI/2,0,.42);k.position.set(.02,.598,.0);g.add(k);}
   // 罐底的字：正面往上翻、看到罐底時，字是正的
   const wrap=x=>{x.geometry.dispose();const S=2.1,q=new T.CircleGeometry(.49,96),p=q.attributes.position,u=q.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,.5+p.getX(i)/S,.5+p.getY(i)/S);x.geometry=q;x.rotation.set(PI/2,0,0);x.position.set(0,-.5995,0);};
   // 罐頭往前傾，正面照到的光比較少：釉面和背面自己補一點亮度
-  g.traverse(x=>{const q=x.material;if(q&&q!==metal&&q!==m.gold&&q!==lidM&&q!==baseM&&!q.userData.lit){q.userData.lit=1;q.emissive=q.color.clone();q.emissiveIntensity=q===side?.20:.17;}});
+  g.traverse(x=>{const q=x.material;if(q&&q!==metal&&q!==m.gold&&q!==lidM&&q!==baseM&&q!==matte&&!q.userData.lit){q.userData.lit=1;q.emissive=q.color.clone();q.emissiveIntensity=q===side?.20:.17;}});
   const G=new T.Group();g.rotation.y=.22;G.add(g); // 正面轉正一點，字才不會繞到側面
   return{g:G,inner:g,slice,wrap,rows:[['name',0,.175,.160,700,.80],['who',0,-.005,.130,700,.88],['how',0,-.170,.088,700,.78],['date',0,-.300,.080,700,.60]],ink:'#1c2530',lo:'#ffffff',size:1.72};}
