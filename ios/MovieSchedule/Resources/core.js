@@ -8650,7 +8650,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var feedbackMem = null;
   async function feedbackPost(path, body) {
     const r = await sendText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...signedIn() ? { token: accountToken() } : {}, ...body }) });
-    if (r.status === 429) throw new Error("今天送出的回饋已經到上限，明天再試");
+    if (r.status === 429) throw new Error(/too fast/.test(r.body) ? "送出太多次了，過 10 分鐘再試" : "今天送出的回饋已經到上限，明天再試");
     if (r.status !== 200 && path === "reply") {
       let m = "";
       try {
@@ -9051,7 +9051,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.31-0203",
+    version: "2026.12.31-1144",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

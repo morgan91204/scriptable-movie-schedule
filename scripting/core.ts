@@ -8370,7 +8370,7 @@ export const feedbackCat = (id: string): string => FEEDBACK_CATS.find((c) => c.i
 let feedbackMem: { at: number; list: Feedback[] } | null = null;
 async function feedbackPost(path: string, body: Record<string, unknown>): Promise<Feedback[]> {
   const r = await sendText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...(signedIn() ? { token: accountToken!() } : {}), ...body }) });
-  if (r.status === 429) throw new Error("今天送出的回饋已經到上限，明天再試");
+  if (r.status === 429) throw new Error(/too fast/.test(r.body) ? "送出太多次了，過 10 分鐘再試" : "今天送出的回饋已經到上限，明天再試");
   if (r.status !== 200 && path === "reply") { let m = ""; try { m = r.status === 404 || r.status === 409 ? JSON.parse(r.body).error : ""; } catch (_) {} throw new Error(m || "補充沒有送出，請稍後再試"); }
   if (r.status !== 200) throw new Error(path === "send" ? "回饋沒有送出，請稍後再試" : "回饋暫時讀不到");
   const list = (JSON.parse(r.body).list || []) as Feedback[];
