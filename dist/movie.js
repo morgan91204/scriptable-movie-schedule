@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-0105
+// @movie-schedule-app 電影行程 v2026.12.31-0203
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -49,6 +49,7 @@ var PLAN_AFTER = 30 * 6e4;
 var PLAN_WITHIN = 7 * 864e5;
 var PLAN_KEEP = 14 * 864e5;
 var DATA_LAG_MS = 10 * 6e4;
+var DOWN_KEEP = 7 * 864e5;
 var DATA_HOURLY_MS = 75 * 6e4;
 var CINEMAS_TTL = 6 * 36e5;
 var LANG_ONE = { 華: "華語", 國: "華語", 中: "華語", 英: "英語", 日: "日語", 韓: "韓語", 台: "台語", 粵: "粵語", 法: "法語", 德: "德語", 泰: "泰語", 俄: "俄語", 義: "義大利語", 西: "西班牙語" };
@@ -1646,7 +1647,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .wt-pick.on{box-shadow:0 0 0 1.5px var(--accent) inset}
 .wt-ico{flex:none;font-size:18px;line-height:1}
 .wt-text{flex:1;min-width:0;font-size:var(--t-call);font-weight:600;font-variant-numeric:tabular-nums}
-.wt-pick:not(.on) .wt-text{color:var(--accent)}
+.wt-pick:not(.on) .wt-text{color:var(--accent-c)}
 .wt-pick:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .wt-pick input{cursor:pointer}
 .nt-form.stub-f{display:flex;flex-direction:column;gap:var(--gap-s);padding:var(--inset)}
@@ -2960,11 +2961,13 @@ body:has(.tabbar):has(.lv) .toast.act{bottom:calc(max(calc(env(safe-area-inset-b
 .dnd-tip{padding:14px var(--inset);font-size:var(--t-sub);line-height:1.5}
 .dnd-tip p{margin:0;color:var(--fg2)}
 .dnd-tip ol{margin:var(--gap-s) 0;padding-left:1.4em}
-.clap{display:block;width:54px;height:50px;margin:0 auto 14px;color:var(--fg2);overflow:visible}
-.clap-body{fill:var(--card)}
-.clap-stripe{stroke:var(--bg)}
-.clap-arm{transform-box:view-box;transform-origin:6px 15px;animation:clap .6s ease-out 1}
-.clap-shine{fill:var(--accent);opacity:.9;transform:translateX(0) skewX(-28deg);animation:clapshine 1.5s linear .7s infinite}
+.clap{display:block;width:60px;height:56px;margin:0 auto 14px;overflow:visible}
+.clap-d{fill:#3a3a3c}.clap-w{fill:#f2f2f7}
+@media(prefers-color-scheme:dark){.clap-d{fill:#48484a}}
+.clap-p{fill:var(--orange);stroke:var(--orange);stroke-width:3;stroke-linejoin:round}
+.clap-arm,.clap-base,.clap-p{transform-box:view-box;transform-origin:7px 18px;animation:clap 1.8s infinite}
+.clap-base{animation-name:clapbase}
+.clap-p{transform-origin:32px 44px;animation-name:clapplay}
 /* 往下拉重新整理：場記板跟著拉的距離出現、板蓋越拉越開；放手後扣一下、藍光掃過，然後重新整理 */
 /* 瀏覽器自己的下拉重新整理也一樣：不是資料頁（沒有 data-ptr）、或有視窗蓋著的時候關掉 */
 html:not(:has(.page[data-ptr])),html:not(:has(.page[data-ptr])) body,html:has(.sh-bg,.dlg-bg,.sheet,.cmp),html:has(.sh-bg,.dlg-bg,.sheet,.cmp) body,
@@ -2987,8 +2990,9 @@ html:has([data-still]),html:has([data-still]) body,html:has(.mb-full),html:has(.
 @keyframes ptspin{from{transform:rotate(-200deg)}to{transform:rotate(160deg)}}
 @keyframes ptwipe{from{stroke-dasharray:0 63}to{stroke-dasharray:63 63}}
 @media(prefers-reduced-motion:reduce){.ptr.go .pt-a,.ptr.go .pt-w{animation-duration:2.4s}.ptr.ok .pt-a{animation:none}.ptr .pt-k{transition:none!important}}
-@keyframes clap{0%{transform:rotate(0)}32%{transform:rotate(-24deg)}62%{transform:rotate(0)}72%{transform:rotate(-5deg)}84%,100%{transform:rotate(0)}}
-@keyframes clapshine{0%{transform:translateX(0) skewX(-28deg)}50%,100%{transform:translateX(76px) skewX(-28deg)}}
+@keyframes clap{0%{transform:rotate(0);animation-timing-function:cubic-bezier(.3,0,.2,1)}34%,44%{transform:rotate(-26deg);animation-timing-function:cubic-bezier(.6,0,1,.7)}53%{transform:rotate(0);animation-timing-function:ease-out}60%{transform:rotate(-5deg);animation-timing-function:ease-in}67%,100%{transform:rotate(0)}}
+@keyframes clapbase{0%,52%{transform:none}56%{transform:translateY(2px)}67%,100%{transform:none}}
+@keyframes clapplay{0%,52%{transform:none}58%{transform:scale(1.22)}74%,100%{transform:none}}
 .content.fade-in{animation:fadein .18s ease-out}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 .skel{margin:10px 14px;border-radius:var(--r-card);background:var(--card);overflow:hidden;position:relative}
@@ -3025,7 +3029,7 @@ input.field.mag[placeholder]:not([inputmode]):not(:placeholder-shown){background
 .fs2 .iv-2 .pf-btn{padding:0 4px;white-space:normal;line-height:1.2}
 @media(min-width:760px){.hwk-row{margin-left:0;margin-right:0;padding-left:var(--inset);padding-right:var(--inset)}.hwk-row.ppl{padding-left:calc(var(--inset) - var(--po))}.nq-days{margin:0;padding:0}} /* 寬螢幕：可以滑的那一排停在卡片邊緣，不凸出去（手機是滑到螢幕邊） */
 @media(max-width:319px){.chips.tabs .chip .l{font-size:4.4vw}}
-@media(prefers-reduced-motion:reduce){.clap-arm,.clap-shine,.skel::after,.content.fade-in,.fd-note.rv{animation:none}.clap-shine{display:none}.seg-thumb,.seg button{transition:none}}
+@media(prefers-reduced-motion:reduce){.clap-arm,.clap-base,.clap-p,.skel::after,.content.fade-in,.fd-note.rv{animation:none}.clap-arm{transform:rotate(-14deg)}.seg-thumb,.seg button{transition:none}}
 `;
 var SHELL = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -3871,12 +3875,17 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-31b",
+    id: "2026-12-31f",
     date: "2026/12/31",
     items: [
       { kind: "new", text: "評分和記錄改成一頁填完：電影頁直接點分數，哪一天看的、貼文、特典都在同一頁，全部選填，按一次「儲存」就好。存好後電影頁只留一行「我的紀錄」" },
       { kind: "better", text: "改分數、選看完的感覺、取消評分，都移到「我的紀錄」" },
-      { kind: "better", text: "記特典的「選配圖」改叫「選海報圖」" }
+      { kind: "better", text: "記特典的「選配圖」改叫「選海報圖」" },
+      { kind: "better", text: "看完的電影也找得到紀念票了：「我的紀錄」的觀影紀錄下面可以直接下載。看過好幾次的可以選哪一次；還沒填日期或影城的，會告訴你補什麼" },
+      { kind: "better", text: "分享圖卡的配色只列現在能用的，不再放還沒拿到的深藍" },
+      { kind: "better", text: "讀取中的場記板動畫重新畫過" },
+      { kind: "new", text: "連不上網路時，看過的電影清單、影城和場次照樣看得到，最上面會寫是什麼時候的資料；網路回來會自己更新" },
+      { kind: "better", text: "修正：訊號很弱時一直停在「讀取電影清單…」" }
     ]
   },
   {

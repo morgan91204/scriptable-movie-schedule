@@ -159,8 +159,8 @@ function TabBarView(): string {
 }
 
 /** 放在每一頁內容最上面的一條（網頁版的「下載 App」）：要不要放由 src/main.tsx 的 storeBar 決定 */
-let pageTop: (() => string) | null = null;
-export const setPageTop = (f: (() => string) | null): void => { pageTop = f; };
+let pageTop: ((live: boolean) => string) | null = null; // live = 有頁籤列的一般頁（輸入頁、讀取中、出錯的畫面不算）
+export const setPageTop = (f: ((live: boolean) => string) | null): void => { pageTop = f; };
 
 export function Page(props: {
   title: string;
@@ -170,6 +170,7 @@ export function Page(props: {
   backLabel?: string; // 左上角不是「返回」（例如勾選模式的「取消」）：只有字、沒有箭頭
   right?: string;
   left?: string; // 沒有「返回」時放在左上角的按鈕（社群頁的「＋」）
+  plain?: boolean; // 讀取中、出錯的畫面：上面不放「連不上網路」那一行
   noTabs?: boolean; // 輸入頁等不顯示分頁列
   ptr?: true | "root"; // 可以往下拉重新整理的頁（沒標的一律不能拉，使用者定的，2026-12-24）：只給呈現資料的頁。true＝有「返回」也能拉，只重讀這一頁（電影頁、影城頁、影人頁）；"root"＝當頁籤的第一頁時才能拉，整個重新整理
   still?: boolean; // 完全不能下拉（邀請、會員的各頁）：沒有下拉重新整理，也沒有瀏覽器自己的下拉回彈
@@ -199,7 +200,7 @@ export function Page(props: {
         </div>
         {props.right ? <span class="bar-right">{props.right}</span> : <span class="back-spacer" />}
       </header>
-      <main class="content">{pageTop ? pageTop() : null}{props.children}</main>
+      <main class="content">{pageTop ? pageTop(!props.noTabs && !props.plain) : null}{props.children}</main>
       {props.noTabs ? null : <TabBarView />}
     </div>
   );
@@ -597,18 +598,18 @@ export function Note(props: { text: string; kind?: "info" | "warn" | "error" }):
 export function Loading(props: { text?: string }): string {
   return (
     <div class="loading">
-      {/* 場記板：板蓋掀開輕扣一下，之後停住，斜紋上一道藍光每 1.5 秒掃過一次（表示還在讀）。開了「減少動態效果」就是靜止的 */}
-      <svg class="clap" viewBox="0 0 48 44" aria-hidden="true">
-        <defs><clipPath id="clapc"><rect x="4" y="6" width="40" height="9" rx="2.5" /></clipPath></defs>
+      {/* 場記板：樣子照 App 圖示（深色板身、斜紋、橘色播放鍵）。板蓋掀開、扣下，扣到的那一下板身一沉、播放鍵彈一下，每 1.8 秒一次。
+          開機畫面（web/public/index.html）是同一個，要一起改。開了「減少動態效果」就是板蓋半開、不動 */}
+      <svg class="clap" viewBox="0 0 64 60" aria-hidden="true">
         <g class="clap-arm">
-          <rect x="4" y="6" width="40" height="9" rx="2.5" fill="currentColor" />
-          <g clip-path="url(#clapc)">
-            <path class="clap-stripe" d="M11 5l-6 11M21 5l-6 11M31 5l-6 11M41 5l-6 11" stroke-width="4" fill="none" />
-            <rect class="clap-shine" x="-16" y="4" width="11" height="13" />
-          </g>
+          <rect class="clap-d" x="4" y="7" width="56" height="11.5" rx="3" />
+          <path class="clap-w" d="M16.5 8.5h8l-4 8.5h-8zM32.5 8.5h8l-4 8.5h-8zM48.5 8.5h8l-4 8.5h-8z" />
         </g>
-        <rect class="clap-body" x="4.75" y="17.75" width="38.5" height="22.5" rx="4" stroke="currentColor" stroke-width="1.5" />
-        <path d="M11 25.5h26M11 32.5h15" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5" fill="none" />
+        <g class="clap-base">
+          <path class="clap-d" d="M7 19.5h50a3 3 0 0 1 3 3V50a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8V22.5a3 3 0 0 1 3-3z" />
+          <path class="clap-w" d="M12.5 21h8l4 8.5h-8zM28.5 21h8l4 8.5h-8zM44.5 21h8l4 8.5h-8z" />
+          <path class="clap-p" d="M28 38l11 6-11 6z" />
+        </g>
       </svg>
       <div>{esc(props.text || "讀取中…")}</div>
     </div>

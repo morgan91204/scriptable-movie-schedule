@@ -410,6 +410,8 @@
     multiDetail: () => multiDetail,
     multiLabel: () => multiLabel,
     nearest: () => nearest,
+    netNote: () => netNote,
+    netRetry: () => netRetry,
     nextShow: () => nextShow,
     nightLong: () => nightLong,
     nightShort: () => nightShort,
@@ -1418,7 +1420,7 @@
   }
   async function dataSame(file, cache2, at, ttl) {
     const h = dataHeld(cache2, at);
-    if (!h) return false;
+    if (!h || netDown()) return false;
     const list = await dataVersions();
     if (!list || typeof list.f[file] !== "string" || list.f[file] !== h[1]) return false;
     const again = dataHeld(cache2, at);
@@ -1430,6 +1432,51 @@
     const now = Date.now(), l = dataListGot;
     const lag = !!l && Math.abs(now - l.at) < 5 * 6e4 && typeof l.f[file] === "string" && l.f[file] !== v;
     dataNote(cache2, at, v, lag ? Math.max(at, now - ttl + DATA_LAG_MS) : now);
+  }
+  var netDown = () => !!platform().netDown?.();
+  var DOWN_KEEP = 7 * 864e5;
+  var usable = (at, ms) => {
+    const age = Date.now() - at;
+    return age < ms || age < DOWN_KEEP && netDown();
+  };
+  function unlessDown(p, held) {
+    if (!held || !platform().netDown) return p;
+    let done = false;
+    const fin = p.finally(() => {
+      done = true;
+    });
+    fin.catch(() => void 0);
+    const watch = (async () => {
+      while (!done) {
+        if (netDown()) throw new Error(OFFLINE);
+        await delay(250);
+      }
+      return fin;
+    })();
+    return Promise.race([fin, watch]);
+  }
+  var servedAt = {};
+  function netNote(when) {
+    if (!netDown()) return "";
+    const at = when ? Math.min(...[servedAt["tw-near"], servedAt["tw-movies"]].filter((x) => x > 0)) : Infinity;
+    if (!Number.isFinite(at)) return OFFLINE;
+    const s = new Date(at + 8 * 36e5).toISOString();
+    return `${OFFLINE}，這是 ${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))} ${s.slice(11, 16)} 的資料`;
+  }
+  async function netRetry() {
+    try {
+      await platform().fetchText(DATA_BASE + "versions.json?t=" + Date.now(), { accept: "application/json" });
+    } catch (_) {
+      return false;
+    }
+    if (netDown()) return false;
+    expireShowtimes(0);
+    metaMem = null;
+    upcomingMem = null;
+    twIndexMem = null;
+    dataListMem = null;
+    boxMem = boxYearsMem = boxWeeksMem = null;
+    return true;
   }
   function earlyClock(early) {
     let arm = () => {
@@ -1445,9 +1492,9 @@
     const t = dataTook[file];
     return !!t && Date.now() - t.end < 1e4 && Date.now() >= t.end && t.ms >= 20 && t.len >= QUICK_CPMS * t.ms;
   }
-  async function dataGet(url) {
+  async function dataGet(url, held) {
     const t0 = Date.now();
-    const r = await platform().fetchText(url, { accept: "application/json" });
+    const r = await unlessDown(platform().fetchText(url, { accept: "application/json" }), held);
     if (r.status === 200) dataTook[dataFile(url)] = { end: Date.now(), ms: Date.now() - t0, len: r.body.length };
     const ver = platform().dataVersion;
     let v = "";
@@ -1486,7 +1533,7 @@
       if (disk && disk.d && Date.now() - keptAt(file, disk.at) < TTL) return setOf(disk.d);
       try {
         if (disk && disk.d && await dataSame(file, file, disk.at, TTL)) return setOf(disk.d);
-        const r = await dataGet(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 18e5)}`);
+        const r = await dataGet(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 18e5)}`, disk);
         if (disk && disk.d && r.status === 200 && r.v && r.v === heldVer(file, disk.at)) {
           dataKeep(file, file, disk.at, r.v, TTL);
           return setOf(disk.d);
@@ -1544,7 +1591,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         }
       }
       try {
-        const list = await parse("parseTwIndex", await getText(TW + "/cinemas/"));
+        const list = await parse("parseTwIndex", await unlessDown(getText(TW + "/cinemas/"), c));
         if (list.length) {
           cacheSet("cinemas.json", JSON.stringify(list));
           cacheSet("cinemas-at.txt", String(Date.now()));
@@ -1658,7 +1705,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function loadAtData() {
     if (!metaOn) return Promise.resolve(servedLocal.at || null);
     if (atDataMem && Date.now() - atDataMem.at < 20 * 6e4) return atDataMem.job;
-    const fresh = (d) => (splitDays(d), d && d.days && Date.now() - d.updated < 12 * 36e5 ? d : null);
+    const fresh = (d) => (splitDays(d), d && d.days && usable(d.updated, 12 * 36e5) ? d : null);
     const job = (async () => {
       let disk = null;
       try {
@@ -1681,7 +1728,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         dataNote("at-data.json", now, r.v);
         return data;
       })().catch(() => null);
-      const got = await Promise.race([net, delay(4e3).then(() => null)]);
+      const got = await unlessDown(Promise.race([net, delay(4e3).then(() => null)]), held).catch(() => null);
       return fresh(got || (disk ? disk.data : null));
     })();
     atDataMem = { at: Date.now(), job };
@@ -1728,7 +1775,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const clock = earlyClock(early);
     const fresh = (d) => {
       if (name === "tw-near" || name === "tw-far") splitDays(d);
-      return d && ok(d) && Date.now() - d.updated < maxHours * 36e5 ? d : null;
+      if (!d || !ok(d) || !usable(d.updated, maxHours * 36e5)) return null;
+      servedAt[name] = d.updated;
+      return d;
     };
     const job = (async () => {
       let disk = null;
@@ -1754,7 +1803,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         dataNote(name + ".json", now, r.v);
         return data;
       })().catch(() => null);
-      const got = await Promise.race([net, clock.after(6e3)]);
+      const got = await unlessDown(Promise.race([net, clock.after(6e3)]), held).catch(() => null);
       return fresh(got || (disk ? disk.data : null));
     })();
     servedMem[name] = { at: Date.now(), job, arm: clock.arm };
@@ -1780,6 +1829,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return w ? short ? w.short : w.text : "";
   }
   function showtimesStaleNote() {
+    if (netDown()) return "";
     const at = showtimesUpdated(), h = at ? Math.floor((Date.now() - at) / 36e5) : 0;
     return h >= 3 ? `場次資料已經 ${h >= 48 ? Math.floor(h / 24) + " 天" : h + " 小時"}沒有更新，影城數和場次可能不是最新的。` : "";
   }
@@ -2802,7 +2852,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     const clock = earlyClock(early);
     const fresh = (m) => {
-      const out = applyMetaPatch(m && m.movies && Date.now() - m.updated < 3 * 864e5 ? m : null);
+      const out = applyMetaPatch(m && m.movies && usable(m.updated, 3 * 864e5) ? m : null);
       if (out) for (const k of Object.keys(out.movies)) {
         if (isMono(k)) out.movies[k].r = {};
         const o = isAudio(k) ? out.movies[filmTitle(k)] : null;
@@ -2834,7 +2884,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         dataNote("meta2.json", now, r.v);
         return data;
       })().catch(() => null);
-      const got = await Promise.race([net, clock.after(4e3)]);
+      const got = await unlessDown(Promise.race([net, clock.after(4e3)]), held).catch(() => null);
       return fresh(got || (disk ? disk.data : null));
     })();
     metaMem = { at: Date.now(), job, arm: clock.arm };
@@ -3280,7 +3330,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (disk && disk.d && Date.now() - keptAt("seats.json", disk.at) < 24 * 36e5) return disk.d;
       try {
         if (disk && disk.d && await dataSame("seats.json", "seats.json", disk.at, 24 * 36e5)) return disk.d;
-        const r = await dataGet(SEATS_URL + "?t=" + Math.floor(Date.now() / 36e5));
+        const r = await dataGet(SEATS_URL + "?t=" + Math.floor(Date.now() / 36e5), disk);
         if (disk && disk.d && r.status === 200 && r.v && r.v === heldVer("seats.json", disk.at)) {
           dataKeep("seats.json", "seats.json", disk.at, r.v, 24 * 36e5);
           return disk.d;
@@ -3396,7 +3446,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (disk && disk.posters && Date.now() - keptAt("posters.json", disk.at) < 24 * 36e5) return disk.posters;
       try {
         if (disk && disk.posters && await dataSame("posters.json", "posters.json", disk.at, 24 * 36e5)) return disk.posters;
-        const r = await dataGet(POSTERS_URL + "?t=" + Math.floor(Date.now() / 36e5));
+        const r = await dataGet(POSTERS_URL + "?t=" + Math.floor(Date.now() / 36e5), disk);
         if (disk && disk.posters && r.status === 200 && r.v && r.v === heldVer("posters.json", disk.at)) {
           dataKeep("posters.json", "posters.json", disk.at, r.v, 24 * 36e5);
           return disk.posters;
@@ -5100,7 +5150,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (!disk || stale || Date.now() - keptAt("upcoming.json", disk.at) > 6 * 36e5) {
         try {
           const same = !!held && await dataSame("upcoming.json", "upcoming.json", held.at, 6 * 36e5);
-          const r = same ? null : await dataGet(UPCOMING_URL + "?t=" + Math.floor(Date.now() / 36e5));
+          const r = same ? null : await dataGet(UPCOMING_URL + "?t=" + Math.floor(Date.now() / 36e5), held);
           const kept = !!r && !!held && r.status === 200 && !!r.v && r.v === heldVer("upcoming.json", held.at);
           if (kept) dataKeep("upcoming.json", "upcoming.json", held.at, r.v, 6 * 36e5);
           const d = r && !kept && r.status === 200 ? JSON.parse(r.body) : null;
@@ -5354,7 +5404,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (!hurry && disk && disk.data && Date.now() - keptAt("ratings-years3.json", disk.at) < 6 * 36e5) return disk.data;
       try {
         if (disk && disk.data && await dataSame("ratings-years.json", "ratings-years3.json", disk.at, 6 * 36e5)) return disk.data;
-        const r = await dataGet(YEAR_RATINGS_URL + "?t=" + Math.floor(Date.now() / 18e5));
+        const r = await dataGet(YEAR_RATINGS_URL + "?t=" + Math.floor(Date.now() / 18e5), disk);
         if (disk && disk.data && r.status === 200 && r.v && r.v === heldVer("ratings-years3.json", disk.at)) {
           dataKeep("ratings-years.json", "ratings-years3.json", disk.at, r.v, 6 * 36e5);
           return disk.data;
@@ -5412,7 +5462,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       delete introHurry[year];
       if (!hurry && disk && Date.now() - keptAt(file, disk.at) < 24 * 36e5) return disk.data;
       if (disk && await dataSame(file, file, disk.at, 24 * 36e5).catch(() => false)) return disk.data;
-      const r = await dataGet(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 36e5)}`);
+      const r = await dataGet(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 36e5)}`, disk).catch((e) => {
+        if (disk && netDown()) return null;
+        throw e;
+      });
+      if (!r) {
+        delete introMem[year];
+        return disk.data;
+      }
       if (disk && r.status === 200 && r.v && r.v === heldVer(file, disk.at)) {
         dataKeep(file, file, disk.at, r.v, 24 * 36e5);
         return disk.data;
@@ -8276,7 +8333,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {}, idents: d && d.idents || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw), cb: okCombos(d && d.cb), ev: okShowEv(d && d.ev) });
       if (disk && Date.now() - disk.at < 36e5) return shape(disk);
       try {
-        const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
+        const r = await unlessDown(platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" }), disk);
         if (r.status === 200) {
           const all = shape(JSON.parse(r.body));
           cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...all }));
@@ -8662,15 +8719,24 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function loadBoxOffice() {
     return boxMem ||= (async () => {
       const rel = loadBoxRelease();
+      let old = null;
       try {
         const c = JSON.parse(cacheGet("boxoffice5.json") || "null");
+        if (c && c.data) old = c.data;
         if (c && c.data && Date.now() - c.at < 6 * 36e5) {
           await rel;
           return c.data;
         }
       } catch (_) {
       }
-      const r = await platform().fetchText(BOXOFFICE_URL + "?t=" + Math.floor(Date.now() / 36e5), { accept: "application/json" });
+      const r = await unlessDown(platform().fetchText(BOXOFFICE_URL + "?t=" + Math.floor(Date.now() / 36e5), { accept: "application/json" }), old).catch((e) => {
+        if (old && netDown()) return null;
+        throw e;
+      });
+      if (!r) {
+        await rel;
+        return old;
+      }
       if (r.status !== 200) throw new Error("票房排行暫時讀不到");
       const data = JSON.parse(r.body);
       if (!data || !Array.isArray(data.list)) throw new Error("票房排行格式不對");
@@ -8692,7 +8758,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       let issuers = [];
       try {
         const c = JSON.parse(cacheGet("boxoffice-years3.json") || "null");
-        if (c && c.years && c.end === b.end && Date.now() - c.at < 6 * 36e5) {
+        if (c && c.years && c.end === b.end && usable(c.at, 6 * 36e5)) {
           years = c.years;
           countries = c.countries || [];
           issuers = c.issuers || [];
@@ -8731,7 +8797,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       let weeks = null;
       try {
         const c = JSON.parse(cacheGet("boxoffice-weeks.json") || "null");
-        if (c && c.weeks && c.end === b.end && Date.now() - c.at < 6 * 36e5) weeks = c.weeks;
+        if (c && c.weeks && c.end === b.end && usable(c.at, 6 * 36e5)) weeks = c.weeks;
       } catch (_) {
       }
       if (!weeks) {
@@ -8985,7 +9051,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.31-0105",
+    version: "2026.12.31-0203",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

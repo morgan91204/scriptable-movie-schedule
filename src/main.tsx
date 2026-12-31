@@ -15,7 +15,7 @@ import { scriptablePlatform } from "./platform-scriptable";
 import {
   Cinema, Settings, Movie, Version, EXTRA, CITY_ORDER, AD_STEPS,
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, fmtShow, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
-  syncRead, syncJoin, syncSent, syncGuess, syncInto, syncSig, SYNC_ONE, type SyncTimes, runtimeOver, runtimeLabel, identOverOf, isOffline, OFFLINE, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
+  syncRead, syncJoin, syncSent, syncGuess, syncInto, syncSig, SYNC_ONE, type SyncTimes, runtimeOver, runtimeLabel, identOverOf, isOffline, OFFLINE, netNote, netRetry, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, showOver, lastNight, nightShort, nightLong, showWhen, shareText,
   feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, statusText, PersonNow, faceOf, faceAsk, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, type FavLike, favApart, favDrop, favFill, favJoin, favNamed, favRelease, favSure, favTwin, filmIndexReady, favSame, isMono, origTitle, monoTwin, audioTwin, isAudio, twInfo, deviceId, nowTag, nextShow, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, FACE_ERR, faceWhole, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyScope, notifyEndPick, notifyEvPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, ThemeFilm, ThemeList, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
@@ -737,7 +737,7 @@ class App {
     if (!settingsStored && this.settings.testFrom === undefined) this.settings.testFrom = todayTPE();
     this.testClean = IS_WEB && !/[?&]\w+=/.test(String((globalThis as any).location?.search || "")) && !(globalThis as any).__restoreJob;
     if (IS_WEB) this.testMarkIn();
-    if (IS_WEB) setPageTop(() => this.storeBar());
+    if (IS_WEB) setPageTop((live) => (live ? this.netBar() : "") + this.storeBar());
     setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => (t.id === "me" ? { ...t, html: this.tabAvatar() } : t)).map((t) => (((t.id === "settings" || t.id === "me") && !!this.setTodo()) || (t.id === "home" && this.unread + this.devUnread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
     setBackGuard(() => this.stack.length > 1);
     onEntryWrite((k, title) => this.watchDone(k, title));
@@ -877,7 +877,7 @@ class App {
       // 超過 0.2 秒還沒好才顯示「讀取中」，避免快速操作時畫面閃一下
       const quick = await Promise.race([job.then(() => true, () => true), sleep(peeled ? 1500 : 200).then(() => false)]);
       // 同一頁重新讀（換日期、換篩選、換分頁）：頁面留著，只把會變的那一塊換成骨架；換到別頁才顯示整頁的場記板
-      if (!quick && !(same && (await this.ui.busy().catch(() => false)))) { this.ui.route = "~"; this.ui.peek = 0; await this.ui.render(<Page title="片刻"><Loading text={this.loadingText} /></Page>); }
+      if (!quick && !(same && (await this.ui.busy().catch(() => false)))) { this.ui.route = "~"; this.ui.peek = 0; await this.ui.render(<Page title="片刻" plain><Loading text={this.loadingText} /></Page>); }
       this.loadingText = "讀取中…";
       let html: string;
     try {
@@ -952,11 +952,13 @@ class App {
 
   errorView(e: unknown): string {
     // 網址對使用者沒有意義：拿掉，只留說明
-    const msg = String((e as Error)?.message || e).replace(/[:：]?\s*https?:\/\/\S+/g, "").trim() || "暫時讀不到";
+    const msg = String((e as Error)?.message || e).replace(/[:：]?\s*https?:\/\/\S+/g, "").trim().replace(/，請稍後再試。?$/, "") || "暫時讀不到";
+    const off = isOffline(e) || !!netNote(false);
+    if (off) this.netWatch();
     const root = this.stack.length <= 1; // 已經在這個頁籤的第一頁：「回上一頁」沒有地方可回，不顯示
     return (
-      <Page title="出了點問題" onBack={root ? undefined : () => this.back()}>
-        <Empty icon="⚠️" text={msg + "，請稍後再試。"} />
+      <Page title="出了點問題" plain onBack={root ? undefined : () => this.back()}>
+        <Empty icon="⚠️" text={(off ? OFFLINE : msg) + "，請稍後再試。"} />
         <Button label="重試" onTap={() => {}} />
         {root ? null : <Button label="回上一頁" kind="secondary" onTap={() => this.back()} />}
         {IS_WEB ? <Button label="整個重新整理" kind="secondary" onTap={() => this.hardReload()} /> : null}
@@ -2836,10 +2838,14 @@ class App {
     );
   }
   // 典藏紀念票
+  /** 這部片可以做紀念票的那幾次：在影城看、有日期（連映場不做） */
+  ticketViews(title: string, vs: Viewing[]): { title: string; cinema: string; day: string; time: string }[] {
+    return title && !comboIs(title) ? vs.filter((v) => /^c\|/.test(v.loc || "") && /^\d{4}-\d{2}-\d{2}$/.test(v.seen)).map((v) => ({ title, cinema: locText(v.loc!), day: v.seen, time: tmOf(v) })) : [];
+  }
   /** 可以做紀念票的觀影：在影城看、有日期的每一次（新的在前） */
   async cinemaViews(): Promise<{ title: string; cinema: string; day: string; time: string }[]> {
     const list = await this.myDiary().catch(() => [] as DiaryEntry[]);
-    return list.flatMap((e) => (e.title && !comboIs(e.title) ? viewingsOf(e).filter((v) => /^c\|/.test(v.loc || "") && /^\d{4}-\d{2}-\d{2}$/.test(v.seen)).map((v) => ({ title: e.title, cinema: locText(v.loc!), day: v.seen, time: tmOf(v) })) : [])).sort((a, b) => b.day.localeCompare(a.day));
+    return list.flatMap((e) => this.ticketViews(e.title, viewingsOf(e))).sort((a, b) => b.day.localeCompare(a.day));
   }
   async goldDemo(): Promise<string> {
     const v = this.unlockPeek ? undefined : (await this.cinemaViews())[0], sheet = ShareSheet as any;
@@ -5523,6 +5529,7 @@ class App {
       if (undo) await this.ui.toastAct(say, "復原", () => { setPriv(!on, false).then(() => this.redrawSoon()).catch(() => undefined); }); else await this.ui.toast("已復原");
     };
     const empty = (t: string) => <div class="group"><p class="rec-none">{t}</p></div>;
+    const tickets = IS_WEB ? this.ticketViews(title, vs) : []; // 看完之後要找得到紀念票：直接放在觀影紀錄下面，看過好幾次的進去再換哪一次
     return (
       <Page title="我的紀錄" subtitle={`《${title}》`} onBack={() => this.back()}>
         {!e && mineGifts.length ? <Note text="這部片目前只記了特典，不在看過裡。" /> : null}
@@ -5545,9 +5552,9 @@ class App {
                 <Item title={t.title} subtitle={t.sub} onTap={() => this.openView(title, i)} />
                 {mineGifts.filter((g) => at(g) === i).map((g) => this.giftSub(g))}
               </>
-            ); })}</div>
+            ); })}{tickets.length ? <Item icon="🎟" title="下載紀念票" accent onTap={() => this.openStub({ ...tickets[0], ver: "", rating: "", seat: "", edit: true, views: tickets })} /> : null}</div>
           ) : empty("還沒記哪一天看的。")}
-          <p class="hint">填了日期才會算進年度回顧。</p>
+          <p class="hint">{IS_WEB && !tickets.length && !comboIs(title) ? "填了日期才會算進年度回顧；填了日期和影城，就能下載紀念票。" : "填了日期才會算進年度回顧。"}</p>
         </section>
         <section class="sec">
           <h2 class="sec-title">{posts.length ? `貼文（${posts.length}）` : "貼文"}</h2>
@@ -11178,6 +11185,7 @@ class App {
     const leave = (v?: Record<string, string>) => { keep(v); if (dirty()) { this.leaveAsk = "view"; return; } this.back(); };
     const day = /^\d{4}-/.test(b.seen) ? this.dayShort(b.seen) : "", place = b.label || (b.loc ? locText(b.loc) : "");
     const posts = e ? e.pn || (e.x ? 1 : 0) : 0, gifts = e ? e.gn || 0 : 0;
+    const ticket = /^c\|/.test(d.loc) && /^\d{4}-/.test(d.seen); // 做得了紀念票：有日期、在影城看
     const del = async () => {
       d.sure = false;
       const r = await send({ vdel: 1 }, "");
@@ -11192,9 +11200,9 @@ class App {
         {this.leaveDlg("view", { title: "要儲存嗎？", text: d.seen !== b.seen ? `現在離開的話，這一次還是 ${day || "沒有日期"}。` : "現在離開的話，這次改的不會存。", ok: "儲存", onOk: save, no: "不存了", onNo: () => this.back(), stay: "繼續修改" })}
         {d.err ? <p class="hint why" role="alert">沒存成功（{esc(d.err.replace(/。$/, ""))}），再按一次儲存。</p> : null}
         <Section hint="填了日期才會算進年度回顧。">{this.recRows({ loc: d.loc, locLabel: d.loc === b.loc ? b.label : "", seen: d.seen, w: d.w, tm: d.tm }, { pre: keep, tm: (t) => { d.tm = t; }, loc: (loc) => { if (loc !== d.loc) d.tm = loc === b.loc ? b.tm : ""; d.loc = loc; }, seen: (x) => { d.seen = x || "?"; }, w: (w) => { d.w = w; } })}</Section>
-        {IS_WEB && /^c\|/.test(d.loc) ? (
-          <Section hint={/^\d{4}-/.test(d.seen) ? undefined : "補上哪一天看的，就能做這一次的紀念票。"}>
-            <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent={/^\d{4}-/.test(d.seen)} chevron={/^\d{4}-/.test(d.seen)} onTap={() => { if (/^\d{4}-/.test(d.seen)) this.openStub({ title, cinema: locText(d.loc), day: d.seen, time: tmOf(d), ver: "", rating: "", seat: "", edit: true }); }} />
+        {IS_WEB && !comboIs(title) && (!d.loc || d.loc === "h|cinema" || /^c\|/.test(d.loc)) ? (
+          <Section hint={ticket ? undefined : `補上${[/^\d{4}-/.test(d.seen) ? "" : "哪一天看的", /^c\|/.test(d.loc) ? "" : "在哪間影城看的"].filter(Boolean).join("、")}，就能做這一次的紀念票。`}>
+            <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent={ticket} chevron={ticket} onTap={() => { if (ticket) this.openStub({ title, cinema: locText(d.loc), day: d.seen, time: tmOf(d), ver: "", rating: "", seat: "", edit: true }); }} />
           </Section>
         ) : null}
         <button class="lg-del" onTap={(v: Record<string, string>) => { keep(v); d.sure = true; }}>刪除這一次</button>
@@ -12201,6 +12209,32 @@ class App {
   }
   landView: View | null = null; // 從分享連結進來先看到的那一頁
   /** 「下載 App」那一條：首頁和從連結進來的第一頁最上面，按掉後 30 天內不再出現 */
+  /** 連不上網路時，呈現資料的頁最上面那一行：連不上，現在看到的是什麼時候的資料 */
+  netBar(): string {
+    const s = netNote(/^(home|movies|cinemas)$/.test(this.tab));
+    if (!s) return "";
+    this.netWatch();
+    return <p class="note warn" role="status">{esc(s)}</p>;
+  }
+  netPage: View | null = null; // 標了「連不上網路」的是哪一頁
+  netTimer: any = null;
+  /** 連不上的時候每 10 秒試一次（畫面開著才試）；連上了就把這一頁原地補成最新的 */
+  netWatch(): void {
+    if (!IS_WEB) return;
+    this.netPage = this.stack[this.stack.length - 1] || null;
+    if (this.netTimer) return;
+    const G = globalThis as any;
+    let busy = false;
+    this.netTimer = G.setInterval(async () => {
+      if (busy || G.document?.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        if (!(await netRetry())) return;
+        G.clearInterval(this.netTimer); this.netTimer = null;
+        if (this.netPage && this.netPage === this.stack[this.stack.length - 1]) await this.patchSoon(); // 已經換到別頁：回來時本來就會重讀
+      } finally { busy = false; }
+    }, 10e3);
+  }
   storeBar(): string {
     const top = this.stack[this.stack.length - 1];
     if (!(top === this.landView || (this.tab === "home" && this.stack.length === 1)) || Date.now() - (this.settings.storeOff || 0) < 30 * 864e5) return "";
@@ -12895,18 +12929,18 @@ class App {
     const d = await Promise.race([this.badges().catch(() => null), sleep(4000).then(() => null)]);
     return d && d.got.indexOf("moon") >= 0 ? "moon" : "";
   }
-  /** 圖卡頁的配色那一排：黑色／深藍（還沒拿到的寫還差幾部） */
+  /** 圖卡頁的配色那一排：黑色／會員三款／深藍。還沒拿到深藍的整顆不放（使用者要的，2026-12-31），只剩黑色可以選時整排不放 */
   tonePick(): string {
-    const d = signedIn() && this.badgeMem ? this.badgeMem.data : null;
+    const d = signedIn() && this.badgeMem ? this.badgeMem.data : null, moon = !!d && d.got.indexOf("moon") >= 0;
     const mem = signedIn() && this.isMember();
-    if (!d && !mem) return "";
-    const moon = !!d && d.got.indexOf("moon") >= 0, now = this.settings.cardTone, on = moon && now === "moon", mine = mem && MEMBER_TONES.some((x) => x[0] === now);
+    if (!moon && !mem) return "";
+    const now = this.settings.cardTone, on = moon && now === "moon", mine = mem && MEMBER_TONES.some((x) => x[0] === now);
     const set = (t?: Settings["cardTone"]) => { if (t !== now) useEvent("tone"); if (t) this.settings.cardTone = t; else delete this.settings.cardTone; saveSettings(this.settings); };
     return (
       <div class="tone-r"><Chips>
         <Chip label="黑色" muted={on || mine} onTap={() => set()} />
         {mem ? MEMBER_TONES.map(([t, n]) => <Chip label={n} muted={now !== t} onTap={() => set(t)} />) : null}
-        {d ? <Chip label={moon ? "深藍" : `深藍（再 ${this.moonLeft(d)} 部）`} muted={!on} onTap={async () => { if (moon) set("moon"); else await this.ui.toast(`寫滿 5 部片的貼文就能用深藍圖卡，還差 ${this.moonLeft(d)} 部`); }} /> : null}
+        {moon ? <Chip label="深藍" muted={!on} onTap={() => set("moon")} /> : null}
       </Chips></div>
     );
   }
@@ -13123,7 +13157,7 @@ class App {
   stubPick: "" | "plain" | "poster" | "gold" = ""; // 看哪一款（空的 = 這間影城的專屬款，沒有就是通用款；poster = 海報票，徽章「第五場」；gold = 典藏款，會員）
   stubAt = 0; // 好幾個座位時看第幾張
   /** 紀念票要畫的這一場（edit：「看過」來的，場次時間、影廳座位可以在紀念票頁補填，只用來畫票、不會存） */
-  stubSrc: { title: string; cinema: string; day: string; time: string; ver: string; rating: string; seat: string; edit?: boolean } | null = null;
+  stubSrc: { title: string; cinema: string; day: string; time: string; ver: string; rating: string; seat: string; edit?: boolean; views?: { title: string; cinema: string; day: string; time: string }[] /* 看過好幾次：可以換哪一次 */; vi?: number } | null = null;
   stubOfPick(p: Pick): NonNullable<App["stubSrc"]> {
     return { title: p.movie.title, cinema: p.cinema.name, day: showDay(p.cinema.source, p.date, p.time), time: p.time, ver: tidyLabel(p.version.label).replace(/\s*\S*廳\S*/g, "").trim(), rating: ratingShort((p.movie as any).rating), seat: this.seat };
   }
@@ -13167,6 +13201,7 @@ class App {
     const seatName = (sp: StubSpec) => (sp.row ? `${sp.row}排` : "") + `${sp.no}號`;
     return (
       <Page title="觀影紀念票" subtitle={x.title} onBack={() => this.back()}>
+        {x.views && x.views.length > 1 ? <Chips tabs={x.views.length < 5}>{x.views.map((v, k) => <Chip label={mdY(v.day)} sub={x.views!.some((o) => o !== v && o.day === v.day) ? v.time || cinemaLabel(v.cinema) : undefined} muted={k !== (x.vi || 0)} onTap={() => { this.stubSrc = { ...x, ...v, seat: "", vi: k }; this.stubAt = 0; }} />)}</Chips> : null}
         {own || bd || mem ? <Chips tabs>
           {own ? <Chip label="影城款" muted={this.stubPick !== ""} onTap={() => { this.stubPick = ""; }} /> : null}
           <Chip label="通用款" muted={own ? this.stubPick !== "plain" : this.stubPick !== ""} onTap={() => { this.stubPick = own ? "plain" : ""; }} />

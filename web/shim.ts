@@ -273,12 +273,51 @@ const ON_SERVER = /^\/(api\/|img\/|og\/|version\.json|s[/?]|s$)/;
   }) as typeof fetch;
 }
 
+// ── 連不連得上網路 ──
+// 訊號卡住時 fetch 可以一兩分鐘都沒有結果，畫面就一直「讀取中」。所以：
+// ・每個讀取都有時限（15 秒，已經知道連不上時 8 秒；別的還有在回應就繼續等，最多 2 分鐘）；送出的（POST）30 秒，照片這種大的不限
+// ・netDown：斷網；最近一次是失敗的；或送出去好幾秒、這段時間什麼回應都沒有。資料層（core.ts）用它決定要不要先拿手機上存的
+// 只看自己的伺服器和資料檔（raw.githubusercontent）：第三方被擋不算斷網
+const net = { ok: 0, bad: 0, wait: new Set<{ t: number; lim: number }>() };
+const netDown = (): boolean => {
+  if (navigator.onLine === false || net.bad > net.ok) return true;
+  const now = Date.now();
+  for (const w of net.wait) if (now - w.t > w.lim && now - net.ok > w.lim) return true;
+  return false;
+};
+async function timedFetch(url: string, init: RequestInit | undefined, read: (r: Response, body: () => Promise<string>) => any): Promise<{ r: Response; out: any }> {
+  const post = !!init && init.method !== undefined && init.method !== "GET", big = post && String(init!.body || "").length > 50e3;
+  const mine = /^https:\/\/raw\.githubusercontent\.com\//.test(url) || url.indexOf("/api/") === 0;
+  const live = url.indexOf("/api/fetch") === 0; // 代抓影城網頁：對方本來就慢，等久一點才算
+  const ctl = new AbortController(), w = { t: Date.now(), lim: live ? 10e3 : 5e3 };
+  const max = post ? 30e3 : netDown() ? 8e3 : 15e3;
+  // 時限到了但別的請求還一直有回應：是慢、不是斷，繼續等。網路很慢的人第一次打開，幾個檔排隊下載就會超過 15 秒
+  const over = () => { const left = net.ok + max - Date.now(); if (!post && left > 0 && Date.now() - w.t < 120e3) timer = setTimeout(over, left); else ctl.abort(); };
+  let timer: any = big ? 0 : setTimeout(over, max);
+  if (mine && !post) net.wait.add(w);
+  try {
+    const r = await fetch(url, { ...(init || {}), signal: ctl.signal });
+    if (mine) net.ok = Date.now();
+    // 內容一段一段收：有在進來就算連得上，停住了才照上面的時限放棄
+    const body = async () => {
+      if (!r.body || !r.body.getReader) return r.text();
+      const rd = r.body.getReader(), dec = new TextDecoder(); let s = "";
+      for (;;) { const { done, value } = await rd.read(); if (done) return s + dec.decode(); s += dec.decode(value, { stream: true }); if (mine) net.ok = Date.now(); }
+    };
+    return { r, out: await read(r, body) };
+  } catch (e) {
+    if (mine && net.ok <= w.t) net.bad = Date.now(); // 送出之後別的有回應：是這一個的問題，不是網路
+    throw ctl.signal.aborted ? new Error("連不上網路") : e; // 跟 core.ts 的 OFFLINE 同一句
+  } finally { clearTimeout(timer); net.wait.delete(w); }
+}
+
 export const webPlatform: Platform = {
+  netDown,
   async fetchText(url, headers, opts) {
     const method = opts?.method || "GET";
     if (DIRECT.test(url) || method !== "GET") {
-      const r = await fetch(url, { method, body: opts?.body, headers: method === "GET" ? undefined : { "content-type": "application/json" } });
-      return { status: r.status, body: await r.text() };
+      const { r, out } = await timedFetch(url, { method, body: opts?.body, headers: method === "GET" ? undefined : { "content-type": "application/json" } }, (_r, body) => body());
+      return { status: r.status, body: out };
     }
     // 沒帶金鑰的用 GET：同一個網址在 5 分鐘內重看，瀏覽器直接用自己存的，不用再問伺服器（省每天的請求額度）。
     // 只帶伺服器會轉過去的那幾個標頭，而且排好順序，同一份內容的網址才會一樣
@@ -287,11 +326,10 @@ export const webPlatform: Platform = {
     let auth = false;
     for (const [k, v] of Object.entries(headers || {})) { const lk = k.toLowerCase(); if (lk === "authorization") auth = true; else if (keep.indexOf(lk) >= 0 && typeof v === "string") hs[lk] = v; }
     const h = JSON.stringify(Object.fromEntries(Object.keys(hs).sort().map((k) => [k, hs[k]])));
-    const r = auth
-      ? await fetch("/api/fetch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url, headers }) })
-      : await fetch("/api/fetch?" + new URLSearchParams({ u: url, ...(h === "{}" ? {} : { h }) }).toString());
-    if (!r.ok) return { status: r.status, body: "" };
-    return await r.json();
+    const json = async (r: Response, body: () => Promise<string>) => (r.ok ? JSON.parse(await body()) : { status: r.status, body: "" });
+    return (auth
+      ? await timedFetch("/api/fetch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url, headers }) }, json)
+      : await timedFetch("/api/fetch?" + new URLSearchParams({ u: url, ...(h === "{}" ? {} : { h }) }).toString(), undefined, json)).out;
   },
   // 本來就在瀏覽器裡，有 DOMParser
   runInWebView: async (body) => new Function(body)(),

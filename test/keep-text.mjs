@@ -50,6 +50,27 @@ for (const w of [320, 390, 768]) runs["紀念票" + w] = async () => {
   const over = await p.locator(".chips.tabs .chip").evaluateAll((l) => l.filter((x) => [...x.children].some((c) => { const a = c.getBoundingClientRect(), z = x.getBoundingClientRect(); return a.left < z.left || a.right > z.right; })).map((x) => x.innerText));
   ok(`紀念票 ${w}：款式的字都在按鈕裡`, !over.length, over); await shot(p, "stub-" + w);
 };
+// 看完之後（不經過行程的完成頁）也做得到海報票：看過兩次的可以換、沒填日期或影城的寫清楚補什麼
+for (const [w, vs, n] of [[390, [{ seen: "2026-12-20", loc: "c|台北信義威秀影城", tm: "19:30", w: [] }, { seen: "2026-12-05", loc: "c|誠品電影院", w: [] }], "兩次"], [320, [{ seen: "?", w: [] }], "沒填"]]) runs["看完的紀念票" + n] = async () => {
+  const p = await start("/", w), t = d.films[3], e = { ...d.social.mine.list[3], seen: vs[0].seen, loc: vs[0].loc, vs, vn: vs.length, pn: 1 };
+  const c = p.context(), of = (o, json) => c.route((u) => u.pathname === "/api/social/" + o, (r) => r.fulfill({ json: { ok: true, ...json } }));
+  await of("mine", { list: [e], one: 1 }); await of("entry", { entry: e }); await of("badges", { ...d.social.badges, n: 1, got: ["moon"] });
+  await of("notes", { notes: [{ id: 7, x: "節奏很好，兩個多小時一下就過了。", sp: 0, s: 8, at: Date.now() - 864e5, mine: true, by: d.social.me.user }], reported: [] });
+  await p.goto(site + "/?m=" + encodeURIComponent(t) + "&rec=1"); await p.getByText("觀影紀錄").first().waitFor(); await settle(p, 1200);
+  const tk = p.locator("#root .item:visible", { hasText: "下載紀念票" });
+  await shot(p, "rec-" + n);
+  if (n === "沒填") {
+    ok("沒填：我的紀錄不放做不了的按鈕，寫要補什麼", !(await tk.count()) && /填了日期和影城，就能下載紀念票/.test(await p.locator("#root").innerText()));
+    await p.locator("#root .item", { hasText: "沒有日期" }).first().click(); await settle(p, 600);
+    ok("沒填：這次看過寫清楚兩樣都要補", /補上哪一天看的、在哪間影城看的，就能做這一次的紀念票/.test(await p.locator("#root").innerText())); return shot(p, "view-" + n);
+  }
+  ok("兩次：我的紀錄有一顆下載紀念票", (await tk.count()) === 1); await tk.click(); await p.waitForSelector(".stub-pv img"); await settle(p, 500);
+  await p.locator(".chip", { hasText: "海報票" }).click(); await p.getByText("帶我的貼文").first().waitFor(); await settle(p, 900);
+  const src = () => p.locator(".stub-pv img").getAttribute("src"), chip = (x) => p.locator(".chip", { hasText: x }), one = await src();
+  ok("兩次：海報票帶得到貼文", await p.locator(".stub-pv img").evaluate((i) => i.naturalWidth === 1080 && i.naturalHeight === 1920)); await shot(p, "poster-" + n);
+  ok("兩次：先選最近那次", !/muted/.test(await chip("12/20").getAttribute("class"))); await chip("12/5").or(chip("12/05")).click(); await settle(p, 1500);
+  ok("兩次：換了一次，票跟著換、還是海報票", (await src()) !== one && !/muted/.test(await chip("海報票").getAttribute("class"))); await shot(p, "poster2-" + n);
+};
 const list = Object.entries(runs).filter(([k]) => !process.env.ONLY || k.includes(process.env.ONLY)); // 一次開三個，不拖垮電腦
 await Promise.all([0, 1, 2].map(async () => { for (let x; (x = list.shift()); ) try { await x[1](); } catch (e) { ok(x[0], false, String(e.message).slice(0, 300)); } }));
 await b.close(); console.log(bad ? `${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);
