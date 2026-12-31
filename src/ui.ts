@@ -2230,7 +2230,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .pf-pill,.pf-mb{height:var(--h-s);border-radius:var(--r-full);display:inline-flex;align-items:center;justify-content:center}
 .pf-pill{position:relative;width:var(--h-s);border:1px solid var(--line);color:var(--fg)}.pf-pill::after{content:"";position:absolute;inset:-6px -4px}.pf-pill:active{opacity:.6}
 .pf-pill .so{width:16px;height:16px;color:var(--fg)}
-.pf-mb{padding:0 12px;border:1px solid var(--gold-t);font-size:var(--t-foot);font-weight:600;color:var(--gold-t);white-space:nowrap}/* 會員：金色細框（使用者定的，2026-12-31） */
+.pf-mb{padding:0 12px;border:1px solid var(--gold-t);font-size:var(--t-foot);font-weight:600;color:var(--gold-t);white-space:nowrap}button.pf-mb{position:relative;gap:6px;padding-right:10px}.pf-mb .cv{display:flex;align-items:center;justify-content:center;width:8px;height:10px}.pf-mb .cv::before{width:6px;height:6px;border-width:1.6px}button.pf-mb::after{content:"";position:absolute;inset:-6px -4px}button.pf-mb:active{opacity:.6}/* 會員：金色細框（使用者定的，2026-12-31）；自己的可以點、有箭頭，別人的只是標籤 */
 .pf-tag{flex:none;padding:2px 8px;line-height:1.3;border-radius:var(--r-xs);font-size:var(--t-cap2);font-weight:600;background:var(--chip);color:var(--fg2)}.pf-tag.bad{color:var(--red-t)}
 .pf-name .nw{white-space:nowrap}
 .fd-meta{margin-top:2px;font-size:var(--t-foot);color:var(--fg2)}

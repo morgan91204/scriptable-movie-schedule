@@ -3220,9 +3220,9 @@ class App {
   /** onNum：有給的話，四個數字可以點（點了看清單） */
   /** note = 卡片最下面的一行小字；onNum = 數字可以點；extra = 接在最下面的內容（共同追蹤）；
    *  tag = 暱稱旁邊的小標（公開／不公開…）；sub = 暱稱下面的一行小字（設定頁放登入的 Gmail） */
-  profileCard(u: { name: string; color: string; emoji?: string; ph?: string; mb?: number; bg?: string; bio?: string }, c: SocialCounts | null, note = "", onNum?: (kind: NumKind) => void, extra = "", tag?: { text: string; tone: string } | { text: string; tone: string }[], sub = ""): string {
+  profileCard(u: { name: string; color: string; emoji?: string; ph?: string; mb?: number; bg?: string; bio?: string }, c: SocialCounts | null, note = "", onNum?: (kind: NumKind) => void, extra = "", tag?: { text: string; tone: string } | { text: string; tone: string }[], sub = "", onMb?: () => unknown): string {
     const tags = Array.isArray(tag) ? tag : tag ? [tag] : [];
-    // 排法照 Instagram（使用者定的，2026-12-31）：不裝在卡片裡；頭像右邊是暱稱和粉絲、追蹤中，下面依序是五個數字（profileNums）、自我介紹、片刻會員 N 和社群帳號（同一排，帳號只放圖示、不寫出來）、按鈕
+    // 排法照 Instagram（使用者定的，2026-12-31）：不裝在卡片裡；頭像右邊是暱稱和粉絲、追蹤中，下面依序是五個數字（profileNums）、自我介紹、片刻會員（後面是成為會員的年份）和社群帳號（同一排，帳號只放圖示、不寫出來）、按鈕
     const fol = (kind: "followers" | "following", n: number, label: string) => { const t = <><b>{numShort(n)}</b><span>{label}</span></>; return onNum ? <button onTap={() => onNum(kind)} aria-label={`${n} ${label}`}>{t}</button> : <span>{t}</span>; };
     const who = u as { th?: string; ig?: string; tw?: string } & typeof u;
     const socials = SOCIALS.filter((x) => who[x.id]);
@@ -3239,7 +3239,7 @@ class App {
         </div>
         {this.profileNums(c, onNum)}
         {u.bio ? <div class="pf-bio">{esc(u.bio)}</div> : null}
-        {socials.length || u.mb ? <div class="pf-pills">{u.mb ? <span class="pf-mb">片刻會員 {u.mb}</span> : null}{socials.map((x) => <button class="pf-pill" aria-label={`${x.name}：@${who[x.id]}`} onTap={() => Safari.open(x.url(who[x.id]!))}>{socialIcon(x.id)}</button>)}</div> : null}
+        {socials.length || u.mb ? <div class="pf-pills">{!u.mb ? null : onMb ? <button class="pf-mb" onTap={onMb}>片刻會員 {u.mb}<i class="cv r" aria-hidden="true" /></button> : <span class="pf-mb">片刻會員 {u.mb}</span>}{socials.map((x) => <button class="pf-pill" aria-label={`${x.name}：@${who[x.id]}`} onTap={() => Safari.open(x.url(who[x.id]!))}>{socialIcon(x.id)}</button>)}</div> : null}
         {note ? <div class="pf-note">{esc(note)}</div> : null}
         {extra}
       </div>
@@ -3422,7 +3422,7 @@ class App {
     return wrap(
       <>
         <section class="sec pf-sec">
-          {user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => this.openNum("", kind), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? undefined : { text: "不公開", tone: "" }) : <Note kind="warn" text="還沒有設定暱稱：別人找不到你、不能追蹤你，貼文也是匿名。你還是可以追蹤別人。" />}
+          {user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => this.openNum("", kind), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? undefined : { text: "不公開", tone: "" }, "", IS_WEB && user.mem ? () => { useEvent("mbopen"); return this.go(() => this.inviteView(), "讀取中…"); } : undefined) : <Note kind="warn" text="還沒有設定暱稱：別人找不到你、不能追蹤你，貼文也是匿名。你還是可以追蹤別人。" />}
           <div class="pf-btns">
             <button class="pf-btn" onTap={() => { this.profileDraft = null; this.pfHist = null; this.go(() => this.profileEditView(user || null)); }}>{user ? <><span class="lg">編輯個人檔案</span><span class="sm">編輯檔案</span></> : "設定暱稱"}</button>
             {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })} onLongPress={() => this.copyProfileLink(user.name, true, user.code)}><span class="lg">分享個人頁</span><span class="sm">分享</span></button> : null}
