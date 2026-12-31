@@ -39,6 +39,7 @@ const amaBox = (p, list) => themeBox(p, "ama", list), cell = (p, id) => p.locato
 const openOne = (id) => async (p) => { await themeBox(p, id); await cell(p, id); await p.locator(".bx-st.on").waitFor({ timeout: 25000 }); await settle(p, 2500); };
 const clipAt = (id) => async (p) => { await p.evaluate(() => { window.__vcodec = "vp09.00.40.08"; }); await openOne(id)(p); await p.locator(".bx-bt button", { hasText: "分享影片" }).click({ timeout: 8000 }); await p.locator(".bv").waitFor(); await settle(p, 500); };
 const themePage = (id, list) => async (p) => { await themeBox(p, id, list); await cell(p, id); await p.locator(".mp-say").waitFor(); await settle(p, 900); };
+const cardOf = (d, u, c) => { const x = { ...d, social: structuredClone(d.social) }; for (const k of ["me", "profile"]) { Object.assign(x.social[k].user, u); Object.assign(x.social[k].counts, c); } return x; };
 // 新增頁面時加在這裡：u＝網址、inn＝要登入、go＝怎麼走到
 const PAGES = {
   home: SHOTS.home, movies: { go: async (p) => { await tab(p, "電影"); await settle(p, 1500); } }, soon: { go: sub("即將上映") }, old: { go: sub("歷年電影") }, fest: { go: sub("影展") },
@@ -48,6 +49,9 @@ const PAGES = {
   rec: { url: SHOTS.film.url, inn: true, go: recAt }, recNew: { url: (d) => "/?m=" + encodeURIComponent(d.films[2]), inn: true, go: recAt }, recMine: { url: SHOTS.film.url, inn: true, go: mineAt }, recScore: { url: SHOTS.film.url, inn: true, go: async (p) => { await mineAt(p); await p.locator(".sec-act").first().click(); await p.locator(".cm-num").first().waitFor(); await settle(p, 800); } },
   streams: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2000); await p.locator(".hero-stream").first().click(); await p.locator(".sh .sm-w").first().waitFor(); await settle(p, 800); } }, // 電影頁「哪裡可以線上看」的面板
   cities: { go: async (p) => { await tab(p, "影城"); await settle(p, 800); } }, social: SHOTS.social, me: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
+  // 個人卡片最擠的時候：三個社群帳號、徽章、數字很大、自我介紹兩行；沒有自我介紹
+  meFull: { inn: true, data: (d) => cardOf(d, { th: "a", ig: "b", tw: "c", bg: "moon", bio: "海報獵人です。一週看一部，最喜歡坐第五排。" }, { followers: 1283, following: 356, films: 1288, year: 129, notes: 412, lists: 28, gifts: 334 }), go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
+  meSoc: { inn: true, data: (d) => cardOf(d, { th: "a", ig: "b", tw: "c", bio: "" }, {}), go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
   ...NONE, // 新帳號的空畫面
   ...LISTS, // 片單、今年（promo-shots.mjs）
   settings: { inn: true, go: setting }, textSize: { inn: true, go: async (p) => { await setting(p); await p.locator("#root .item", { hasText: "文字大小" }).first().click(); await p.locator(".tz").waitFor(); await settle(p, 500); } }, shareApp: { inn: true, go: async (p) => { await setting(p); await p.getByText("把片刻分享給朋友", { exact: true }).first().click(); await p.locator(".fixbar").waitFor(); await settle(p, 500); } }, log: { inn: true, go: async (p) => { await setting(p); await p.locator("#root .item", { hasText: "更新內容" }).first().click(); await p.locator(".cl-h").first().waitFor(); await settle(p, 400); } }, about: { inn: true, go: async (p) => { await setting(p); await p.getByText("關於片刻", { exact: true }).first().click(); await p.locator(".tmdb-cr").waitFor(); await settle(p, 900); } }, meet: SHOTS.meet, watch: SHOTS.watch,

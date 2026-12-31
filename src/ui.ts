@@ -1434,11 +1434,12 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .av.big.emo{font-size:48px}
 .pf-body{min-width:0;flex:1}
 .pf-name{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:var(--t-h3);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
-.pf-nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:14px}
+.pf-nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:12px}.pf-nums .pf-stat{gap:2px;padding:8px 0}/* 上下各多 8：一格五十幾點高才好按 */
 .pf-stat{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:0;text-align:center;color:var(--fg)}
 .pf-stat b{max-width:100%;font-size:var(--t-body);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-stat span{font-size:var(--t-foot);color:var(--fg2);white-space:nowrap}
-.pf-bio{margin-top:12px;font-size:var(--t-sub);line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}
+.pf-about{display:flex;align-items:flex-start;gap:var(--gap-m);margin-top:8px}
+.pf-bio{flex:1;min-width:0;padding:3px 0;font-size:var(--t-sub);line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}
 .pf-note{margin-top:8px;font-size:var(--t-cap);color:var(--fg2);overflow-wrap:anywhere}
 .pf-mutual{display:flex;align-items:center;gap:9px;width:100%;margin-top:12px;padding:0;text-align:left;font-size:var(--t-foot);color:var(--fg2);line-height:1.35}
 .pf-faces{flex:none;display:inline-flex}
@@ -2232,10 +2233,10 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .fd-film{flex:1;min-width:0;padding:0;font-size:var(--t-body);font-weight:700;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
 .fd-film-row .nt-score{flex:none;margin-top:1px;white-space:nowrap}
 /* 社群圖示和頭像、暱稱同一條水平中線；右緣對齊卡片內距（和下面「追蹤中」那格、最右邊的按鈕同一條線） */
-.pf-sos{flex:none;display:flex;gap:6px}
-.pf-so{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--r-md);border:1px solid var(--line)}
+.pf-sos{flex:none;display:flex;gap:var(--gap-s)}
+.pf-so{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--r-md);border:1px solid var(--line)}
 .pf-so .so{width:15px;height:15px;color:var(--fg2)}
-.pf-so:active{opacity:.6}
+.pf-so::after{content:"";position:absolute;inset:-8px -4px}.pf-so:active{opacity:.6}
 .pf-pills{display:flex;flex-wrap:wrap;gap:6px;padding:0 var(--inset) 12px}
 .pf-pill{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0;padding:3px 10px 3px 8px;border-radius:var(--r-full);border:1px solid var(--line);color:var(--fg2);font-size:var(--t-foot);line-height:1.5}
 .pf-pill>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2791,7 +2792,7 @@ input.field.mag[placeholder]:not([inputmode]):not(:placeholder-shown){background
 .fs2 .cn-head:not(.sr-head){position:relative;flex-wrap:wrap;gap:2px 8px;padding-right:22px}.fs2 .cn-head:not(.sr-head) b,.fs2 .cn-head:not(.sr-head) span{flex:1 0 100%;white-space:normal}.fs2 .cn-head:not(.sr-head) i{position:absolute;right:0;top:0}
 .fs2 .item .sub.segs span{overflow-wrap:anywhere}.fs2 .hl>.nw{white-space:normal}.fs2 .hero-stream{white-space:normal}
 .fs2 .me-q b{font-size:max(13px,min(var(--t-foot),4.6vw))}
-@media(max-width:359px){.fs2 .item .rank{width:26px;font-size:17px}.fs2 .item .rank.d3{font-size:13px}.fs2 .item .rank.d4{font-size:11px}.fs2 .hero-talk{padding:0 4px}.fs2 .hero-talk.zero svg{display:none}.fs2 .pf-btns .pf-btn:not(.icon):not(.so-btn){flex:1 1 auto;padding:0 6px}}
+@media(max-width:359px){.fs2 .pf-nums{margin-top:16px}.fs2 .pf-nums .pf-stat b{font-size:var(--t-cap)}.fs2 .item .rank{width:26px;font-size:17px}.fs2 .item .rank.d3{font-size:13px}.fs2 .item .rank.d4{font-size:11px}.fs2 .hero-talk{padding:0 4px}.fs2 .hero-talk.zero svg{display:none}.fs2 .pf-btns .pf-btn:not(.icon):not(.so-btn){flex:1 1 auto;padding:0 6px}}
 .fs1 .bar-title .t.t-tail{flex-wrap:wrap}.fs1 .t-tail>span{max-width:100%}
 .fs1 .page:has(.hero-title) .bar-title .t{-webkit-line-clamp:1}.fs1 .page:has(.hero-title) .bar-title .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fs2 .us-main{flex-wrap:wrap;gap:0 10px}.fs2 .us-main>.us-name{flex:1;min-width:0}.fs2 .us-main>.us-sub{flex:1 0 100%;padding-left:42px}

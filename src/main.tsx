@@ -3238,11 +3238,10 @@ class App {
             {c ? <div class="pf-fol">{fol("followers", c.followers, "粉絲")}{fol("following", c.following, "追蹤中")}</div> : null}
             {u.mb ? <div class="pf-mb">片刻會員 {u.mb}</div> : null}
           </div>
-          {/* 社群帳號：卡片右上角一排小圖示（圓角方形），點了開那個帳號；帳號名稱不寫出來，留給報讀 */}
-          {socials.length ? <div class="pf-sos">{socials.map((x) => <button class="pf-so" aria-label={`${x.name}：@${who[x.id]}`} onTap={() => Safari.open(x.url(who[x.id]!))}>{socialIcon(x.id)}</button>)}</div> : null}
         </div>
         {c ? <div class="pf-nums">{num("films", c.films, "看過")}{c.year === undefined ? null : num("year", c.year, "今年")}{num("notes", c.notes, "貼文")}{c.lists === undefined ? null : num("lists", c.lists, "片單")}{num("gifts", c.gifts || 0, "特典")}</div> : null}
-        {u.bio ? <div class="pf-bio">{esc(u.bio)}</div> : null}
+        {/* 社群帳號：自我介紹右邊一排小圖示，點了開那個帳號；帳號名稱不寫出來，留給報讀。不放在頭像那一排：會把粉絲、追蹤中擠成兩行 */}
+        {u.bio || socials.length ? <div class="pf-about">{u.bio ? <div class="pf-bio">{esc(u.bio)}</div> : null}{socials.length ? <div class="pf-sos">{socials.map((x) => <button class="pf-so" aria-label={`${x.name}：@${who[x.id]}`} onTap={() => Safari.open(x.url(who[x.id]!))}>{socialIcon(x.id)}</button>)}</div> : null}</div> : null}
         {note ? <div class="pf-note">{esc(note)}</div> : null}
         {extra}
       </div>

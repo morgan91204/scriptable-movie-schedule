@@ -4,12 +4,12 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-31o",
+    id: "2026-12-31p",
     date: "2026/12/31",
     items: [
       { kind: "new", text: "可以做自己的片單：挑幾部片、取個名字、寫一句介紹，分享給片友或朋友。從「我的個人頁」的「片單」進去；看到喜歡的片單可以按「喜歡」，對方會收到通知" },
       { kind: "new", text: "個人頁多了「今年」：今年看過幾部，點進去照月份排，以前的年份也找得到。別人看到的只算每部片最近一次觀影，不含只有自己看得到的" },
-      { kind: "better", text: "個人頁的「粉絲」和「追蹤中」移到暱稱下面" },
+      { kind: "better", text: "個人頁的「粉絲」和「追蹤中」移到暱稱下面，社群帳號的圖示移到自我介紹右邊，數字之間寬一點、比較好按" },
       { kind: "new", text: "匯出我的資料：完整備份多了片單" },
       { kind: "better", text: "影城頁的地址右邊多了複製圖示" },
       { kind: "better", text: "還沒有紀錄的頁面（看過、貼文、特典、待看清單、揪人看…）重新設計，看得出可以從哪裡開始" },
