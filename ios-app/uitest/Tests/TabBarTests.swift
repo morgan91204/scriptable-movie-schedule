@@ -107,8 +107,8 @@ final class TabBarTests: XCTestCase {
         let film = web.staticTexts.matching(NSPredicate(format: "label CONTAINS '分鐘'")).allElementsBoundByIndex.prefix(8).first { $0.isHittable && $0.frame.minY > 300 && $0.frame.maxY < 760 }
         if let film = film { film.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.59)).tap() }
         sleep(8); clearIntro(); shot("19-film")
-        let write = web.buttons["不評分，直接記"].firstMatch
-        wait(20, "電影頁有「不評分，直接記」") { clearIntro(); return write.exists && write.isHittable }
+        let write = web.buttons["8 分"].firstMatch
+        wait(20, "電影頁有評分的十格") { clearIntro(); return write.exists && write.isHittable }
         guard write.exists else { return }
         write.tap(); sleep(3); shot("20-write")
         XCTAssertFalse(kb.exists, "進到記一筆，還沒點輸入框就跳出鍵盤")

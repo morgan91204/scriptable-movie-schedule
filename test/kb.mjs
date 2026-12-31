@@ -21,8 +21,8 @@ for (const [name, boxed, w, h] of [["iPhone App", 1, 390, 844], ["iPhone App 窄
   await c.route((x) => x.hostname !== "localhost" || x.pathname.startsWith("/api/"), (r) => r.abort());
   const p = await c.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message));
   await p.goto(url + "?m=" + encodeURIComponent("神隱少女")); await p.waitForTimeout(2500);
-  const btn = p.locator("#root button", { hasText: "不評分，直接記" }).first();
-  if (!(await btn.count())) { ok(`${name}：找得到「不評分，直接記」`, false, (await p.locator("#root").innerText()).slice(0, 200)); continue; }
+  const btn = p.locator("#root .cm-ask .cm-num").nth(7);
+  if (!(await btn.count())) { ok(`${name}：找得到評分的十格`, false, (await p.locator("#root").innerText()).slice(0, 200)); continue; }
   await btn.click(); await p.waitForTimeout(1200);
   const at = () => p.evaluate(() => { const q = (s) => { const e = document.querySelector("#root " + s), r = e && e.getBoundingClientRect(); return r && r.height ? [Math.round(r.top), Math.round(r.bottom)] : null; }; return { foc: document.activeElement?.tagName || "", see: Math.round(visualViewport.height), page: q(".page.nw"), bar: q(".bar"), ta: q("textarea.nw-ta"), foot: q(".nw-foot"), bot: q(".lg-bot") }; });
   ok(`${name}：${boxed ? "" : "不"}是只捲裡面的那一種`, (await p.evaluate(() => document.documentElement.classList.contains("boxed"))) === !!boxed);

@@ -1219,7 +1219,6 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .cm-log:active{opacity:.7}
 .cm-ask{margin-top:var(--gap-note)}
 .cm-ask p{margin:0;font-size:var(--t-sub);font-weight:600}
-.cm-ask .cm-more{margin:var(--gap-s) 0 0;padding:0;font-weight:600}
 .pe-score .cm-warn{margin:var(--gap-s) 0 0}
 .rec-s{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--gap-note)}
 .rec-s b{font-size:var(--t-body);font-weight:700;font-variant-numeric:tabular-nums}
@@ -1232,7 +1231,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .cm-nt .cm-pv{margin:0 0 var(--gap-note)}
 /* 一列一件事：我的紀錄、草稿、看完的那一場、討論區、你追蹤的人 */
 .cm-row{display:flex;align-items:center;gap:var(--gap-s);width:100%;min-height:var(--h-tap);padding:8px 0;border-top:1px solid var(--line);font-size:var(--t-sub2);line-height:1.4;text-align:left;color:var(--fg)}
-.cm-log+.cm-row,.cm-log+.cm-nt{margin-top:var(--gap-note)}.cm-ask+.cm-row,.cm-ask+.cm-nt{margin-top:var(--gap-xs)}
+.cm-log+.cm-row,.cm-log+.cm-nt,.cm-ask+.cm-row,.cm-ask+.cm-nt{margin-top:var(--gap-note)}
 .cm-card{padding-bottom:4px}
 .cm-row b{flex:none;font-size:var(--t-sub);font-weight:600}.cm-row b .ic-em{margin-right:4px;color:var(--fg2)}
 .cm-row>span{flex:1;min-width:0;color:var(--fg2);overflow-wrap:anywhere}

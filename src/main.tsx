@@ -11324,14 +11324,13 @@ class App {
       </section>
     );
   }
-  /** 評分卡的入口（使用者同意的，2026-12-31）：都通往同一頁「記一筆」。沒記過的直接放十格（點了帶著分數進去，按「儲存」才存），記過的只有一顆「記一筆」 */
+  /** 評分卡的入口（使用者同意的，2026-12-31）：都通往同一頁「記一筆」。沒記過的直接放十格（點了帶著分數進去，按「儲存」才存；不想評分的在那一頁按「不給分」），記過的只有一顆「記一筆」 */
   logEntry(title: string, has: boolean, release?: string): string {
     if (has) return <button class="cm-log" onTap={() => this.openPost(title, { from: "watch", release })}>記一筆</button>;
     return (
       <div class="cm-ask">
         <p>看過了嗎？給個分數</p>
         {this.scoreCells(0, (s) => this.openPost(title, { from: "watch", s, release }))}
-        <button class="cm-more" onTap={() => this.openPost(title, { from: "watch", release })}>不評分，直接記<i class="cv r" aria-hidden="true" /></button>
       </div>
     );
   }
