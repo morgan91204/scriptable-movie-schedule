@@ -3,7 +3,7 @@
 // 其他測試（畫面、手機 App、會連網的）改到那一塊時自己跑。
 import { spawn } from "node:child_process";
 import os from "node:os";
-const TESTS = `abuse admin-notes badge base-poster body-cap box-release catchup ev-push fav-id fav-same fb-limit fcm feed fest-abroad fest-log fest-poster film-catch find-film
+const TESTS = `abuse admin-notes badge base-poster body-cap box-release catchup ev-push fav-id fav-same fb-limit fcm feed fest-abroad fest-log fest-poster film-catch find-film headers
   flow-alert ids invite late listing lists fav-name live-auto mac-alert meet mono month news official only-at people-push people pick-now pick privacy qr-login ratings
   read-retry rerun same-film schema show-ev soon-day spare streams sync-join this-year tmdb-fresh trailer usage wipe-push wmw-year`.split(/\s+/);
 

@@ -192,16 +192,18 @@ const corsOf = (req) => {
   return APP_ORIGINS.has(o) ? { "access-control-allow-origin": o, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, x-day", vary: "origin" } : null;
 };
 
+// 安全標頭（使用者同意的，2026-12-31）：不讓別的網站嵌入片刻、一律走 HTTPS、不讓瀏覽器猜檔案類型。
+// 靜態檔不經過這裡，同樣的內容寫在 build.sh 產生的 _headers，要改一起改。HSTS 先設 7 天，沒問題再加長
+const SAFE = { "x-frame-options": "SAMEORIGIN", "content-security-policy": "frame-ancestors 'self'", "strict-transport-security": "max-age=604800", "x-content-type-options": "nosniff" };
+const withHeaders = (r, more) => { const h = new Headers(r.headers); for (const [k, v] of Object.entries(more)) h.set(k, v); return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h }); };
+
 export default {
   async fetch(req, env, ctx) {
     const cors = corsOf(req);
-    if (!cors) return route(req, env, ctx);
+    if (!cors) return withHeaders(await route(req, env, ctx), SAFE);
     if (req.method === "OPTIONS") { useAdd("preflight"); return new Response(null, { status: 204, headers: { ...cors, "access-control-max-age": "86400" } }); }
     useAdd("shell"); // 用量統計：App 版送來的請求；跟系統先問的那一次（preflight，官方的請求數也算）對照
-    const r = await route(req, env, ctx);
-    const h = new Headers(r.headers);
-    for (const [k, v] of Object.entries(cors)) h.set(k, v);
-    return new Response(r.status === 101 ? null : r.body, { status: r.status, statusText: r.statusText, headers: h });
+    return withHeaders(await route(req, env, ctx), { ...SAFE, ...cors });
   },
   // 排程（見 wrangler.toml 的 crons）：
   //   每小時一次：檢查收藏電影有沒有新動態，有就推通知（見 push.js）；順便叫 GitHub 更新電影資料
