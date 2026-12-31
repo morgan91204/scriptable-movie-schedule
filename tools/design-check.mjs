@@ -35,7 +35,7 @@ const amaPage = (list) => async (p) => { await amaBox(p, list); await p.locator(
 const PAGES = {
   home: SHOTS.home, movies: { go: async (p) => { await tab(p, "電影"); await settle(p, 1500); } }, soon: { go: sub("即將上映") }, old: { go: sub("歷年電影") }, fest: { go: sub("影展") },
   film: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2500); } }, cinema: SHOTS.cinema,
-  // 評分卡（沒登入＝沒記過；登入的示範帳號記過）、記一筆、我的紀錄（收著、按了更改）
+  // 評分卡（沒登入＝沒記過；登入的示範帳號記過）、新增紀錄、我的紀錄（收著、按了更改）
   card: { url: SHOTS.film.url, go: cardAt }, cardMine: { url: SHOTS.film.url, inn: true, go: cardAt }, recOut: { url: SHOTS.film.url, go: async (p) => { await cardAt(p); await p.locator(".cm-ask .cm-num").nth(7).click(); await p.locator(".page.rec").waitFor(); await settle(p, 1500); } },
   rec: { url: SHOTS.film.url, inn: true, go: recAt }, recNew: { url: (d) => "/?m=" + encodeURIComponent(d.films[2]), inn: true, go: recAt }, recMine: { url: SHOTS.film.url, inn: true, go: mineAt }, recScore: { url: SHOTS.film.url, inn: true, go: async (p) => { await mineAt(p); await p.locator(".sec-act").first().click(); await p.locator(".cm-num").first().waitFor(); await settle(p, 800); } },
   streams: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2000); await p.locator(".hero-stream").first().click(); await p.locator(".sh .sm-w").first().waitFor(); await settle(p, 800); } }, // 電影頁「哪裡可以線上看」的面板

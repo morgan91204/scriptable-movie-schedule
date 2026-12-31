@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-1213
+// @movie-schedule-app 電影行程 v2026.12.31-1226
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -365,7 +365,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
    #root 要有 position:relative，裡面用 absolute 擺的東西才會跟著捲、不會露到外面 */
 html.boxed,html.boxed body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.boxed #root{position:relative;height:100%;overflow-x:hidden;overflow-y:auto}
-html.boxed .page:not(.nw){min-height:100%} /* .nw（記一筆、編輯貼文）自己照看得到的範圍定高度：鍵盤打開時要縮得下去，不可以被這條撐回整個螢幕 */
+html.boxed .page:not(.nw){min-height:100%} /* .nw（新增紀錄、編輯貼文）自己照看得到的範圍定高度：鍵盤打開時要縮得下去，不可以被這條撐回整個螢幕 */
+html.boxed .page:not(.nw)>.bar{top:var(--kb-top,0px)} /* 鍵盤把整個畫面往上推時，標題列跟著看得到的範圍往下移（barFit） */
 /* 返回手勢（iPhone App）：上一頁墊在 #root 下面；移動的是標題列和內容，頁籤列留在原地 */
 .under{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--bg);will-change:transform}
 .under-dim{position:fixed;inset:0;background:#000;opacity:.12}
@@ -1542,7 +1543,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 @media(max-width:359px){.cm-h .cm-hist .bars{gap:2px}}
 .cm-nb{font-style:normal;display:inline-block}
 .cm-say{margin:8px 0 0;font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}.cm-say b{font-weight:600;color:var(--fg)}
-/* 評分卡的入口：沒記過的是十格，記過的是一顆「記一筆」（我的紀錄那一顆是實心的 .go） */
+/* 評分卡的入口：沒記過的是十格，記過的是一顆「新增紀錄」（我的紀錄那一顆是實心的 .go） */
 .cm-log{display:flex;align-items:center;justify-content:center;width:100%;height:var(--h-tap);margin-top:var(--gap-note);border-radius:var(--r-card);background:var(--chip);color:var(--accent-c);font-size:var(--t-call);font-weight:600}
 .cm-log.go{margin-top:0;background:var(--accent-bg);color:#fff}
 .cm-log:active{opacity:.7}
@@ -2657,7 +2658,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .bc-act{display:flex;gap:var(--gap-s)}.bc-act .btn{flex:1;margin:0}.bc-act .btn:not(.primary){background:var(--chip);color:var(--fg);font-weight:400}
 .hint.why.flash{animation:whyflash 1.2s ease-out}
 @keyframes whyflash{0%,60%{background:rgba(255,69,58,.18);box-shadow:0 0 0 6px rgba(255,69,58,.18);border-radius:var(--r-sm)}100%{background:none;box-shadow:none}}
-/* ── 記一筆（分數、觀影紀錄、貼文、特典同一頁）、選片頁、觀影表單 ── */
+/* ── 新增紀錄（分數、觀影紀錄、貼文、特典同一頁）、選片頁、觀影表單 ── */
 .rec .bar{flex:none}
 .rec .content.nw-body{padding-top:0}
 .rec .nx{display:contents}.rec .wx{display:none}
@@ -3271,7 +3272,7 @@ window.__badge=function(o){if(document.querySelector('.bx-un'))return false;
       setTimeout(function(){if(window.__reloadKeep)window.__reloadKeep();else location.reload();},700);}
     else if(pull){reset();}pull=0;},{passive:true});
 })();
-// 帶一顆按鈕的提示條（「已從待看拿掉・復原」）：停久一點，按了就當成點了一個 __undo 的按鈕
+// 帶一顆按鈕的提示條（「已從待看移除・復原」）：停久一點，按了就當成點了一個 __undo 的按鈕
 window.__toastAct=function(t,b){var o=document.querySelector('.toast.act');if(o)o.remove();var d=document.createElement('div'),ms=5000;d.className='toast act';d.style.animationDuration=ms+'ms';var s=document.createElement('span');s.textContent=t;var k=document.createElement('button');k.type='button';k.textContent=b;
   k.onclick=function(e){e.stopPropagation();d.remove();if(window.__pending){var f=window.__pending;window.__pending=null;f(JSON.stringify({id:'__undo',vals:{},y:window.scrollY}));}};d.appendChild(s);d.appendChild(k);document.body.appendChild(d);setTimeout(function(){d.remove()},ms+100);};
 // 一次只留最新的一個：前一個還沒消失就先收掉，不然兩個放在同一個位置、字會疊在一起
@@ -3285,7 +3286,7 @@ document.addEventListener('click',function(e){
 });
 // 點標題列（按鈕以外的地方）：捲回最上面。iPhone 內建的「點狀態列」只捲得動整頁，主畫面版捲的是 #root、收不到，所以自己做
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#root .bar');if(!b||e.target.closest('button,a,input,select,textarea,label,[data-act]')||document.querySelector('.under'))return;
-  var how=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',n=b.parentNode.querySelector('.nw-body'); // 記一筆那種頁捲的是裡面那一塊
+  var how=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',n=b.parentNode.querySelector('.nw-body'); // 新增紀錄那種頁捲的是裡面那一塊
   if(n)n.scrollTo({top:0,behavior:how});if(window.scrollY>0)window.scrollTo({top:0,behavior:how});});
 // 捲到指定位置：畫完馬上捲一次，下一個畫面更新時再確認一次（手勢剛結束、或瀏覽器自己想還原位置時，第一次可能被蓋掉）
 function scrollKeep(to){window.scrollTo(0,to);if(to>0){var again=function(){if(Math.abs(window.scrollY-to)>2)window.scrollTo(0,to);};
@@ -3558,7 +3559,7 @@ function nwFit(){var p=document.querySelector('.page.nw');if(!p){nwKb=false;retu
   if(!kb){nwKb=false;if(p.style.top){p.style.top='';p.style.height='';}return;}
   p.style.top=Math.round(vv.offsetTop)+'px';p.style.height=Math.round(vv.height)+'px';
   if(!nwKb&&nwTyping(p)){nwKb=true;nwShow(p);}}
-// 記一筆：打字時畫面不重畫，「儲存／發佈」、缺什麼、這次會存什麼兩種都先畫好，照貼文框裡有沒有字切換（.hx）；字數跟著變
+// 新增紀錄：打字時畫面不重畫，「儲存／發佈」、缺什麼、這次會存什麼兩種都先畫好，照貼文框裡有沒有字切換（.hx）；字數跟著變
 function recX(){var p=document.querySelector('.page.rec');if(!p)return;var x=p.querySelector('textarea.lg-ta');if(!x)return;p.classList.toggle('hx',!!x.value.trim());
   var c=p.querySelector('.lg-tf .cnt b');if(c)c.textContent=String(Array.from(x.value).length);if(x.value!==x.defaultValue)p.setAttribute('data-hold','1');}
 document.addEventListener('input',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('lg-ta'))recX();});
@@ -3579,6 +3580,22 @@ document.addEventListener('focusin',function(e){var p=document.querySelector('.p
 document.addEventListener('focusout',function(){var p=document.querySelector('.page.nw');if(!p)return;clearTimeout(nwOff);nwOff=setTimeout(function(){var q=document.querySelector('.page.nw');if(q&&!nwTyping(q))q.classList.remove('typing');},400);});
 (function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',nwFit);vv.addEventListener('scroll',nwFit);
   document.addEventListener('focusin',function(){setTimeout(nwFit,60);setTimeout(nwFit,350);});document.addEventListener('focusout',function(){setTimeout(nwFit,120);setTimeout(nwFit,450);});})();
+// 一般頁面（意見回饋、編輯個人檔案…）打字：iPhone 有時會把整個畫面往上推，標題列跑到手機的時間後面。
+// 標題列先跟著看得到的範圍走；停下來之後把推上去的距離改成捲 #root、整頁推回 0（推不回去就維持標題列跟著走）。新增紀錄（nwFit）、面板（sheetFit）、對話框自己處理
+(function(){var vv=window.visualViewport,b=window.__box;if(!vv||!b)return;var css=document.documentElement.style,t=0,tries=0,touch=false;
+  function plain(){var a=document.activeElement;return !!(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&b.contains(a)&&!a.closest('.page.nw,.sh,.dlg-wrap'));}
+  function fit(){if(vv.scale>1.01)return;var o=Math.round(vv.offsetTop);
+    if(window.innerHeight-vv.height<=120&&o<=1){tries=0;clearTimeout(t);css.removeProperty('--kb-top');b.style.height='';return;}
+    css.setProperty('--kb-top',Math.max(0,o)+'px');
+    if(o>1&&tries<3){clearTimeout(t);t=setTimeout(home,150);}}
+  function home(){var o=vv.offsetTop;if(o<=1||vv.scale>1.01||!plain())return;if(touch){t=setTimeout(home,300);return;}
+    tries++;b.style.height=Math.round(vv.height)+'px'; // 縮成鍵盤上面那一塊，短的頁面才有得捲
+    var y=b.scrollTop;b.scrollTop=y+o;var d=b.scrollTop-y;window.__home();
+    setTimeout(function(){if(vv.offsetTop>1){b.scrollTop-=d;tries=3;}fit();},300);}
+  document.addEventListener('touchstart',function(){touch=true;},{passive:true});
+  document.addEventListener('touchend',function(e){if(!e.touches.length)touch=false;},{passive:true});document.addEventListener('touchcancel',function(){touch=false;},{passive:true});
+  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);
+  document.addEventListener('focusin',function(){setTimeout(fit,60);setTimeout(fit,350);});document.addEventListener('focusout',function(){setTimeout(fit,120);setTimeout(fit,450);});})();
 // iPhone 的毛病：鍵盤收起來（或從別的 App 切回來）之後，畫面有時沒有歸位，整個版面比看得到的範圍高出一截，
 // 結果上面的標題列跑到螢幕外、底部的頁籤列浮在畫面中間。發現有這個落差、又沒有在打字時，輕輕捲一下逼它重新對齊
 (function(){var vv=window.visualViewport;if(!vv)return;
@@ -3874,7 +3891,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-31g",
+    id: "2026-12-31i",
     date: "2026/12/31",
     items: [
       { kind: "new", text: "評分和記錄改成一頁填完：電影頁直接點分數，哪一天看的、貼文、特典都在同一頁，全部選填，按一次「儲存」就好。存好後電影頁只留一行「我的紀錄」" },
@@ -3885,8 +3902,10 @@ var CHANGELOG = [
       { kind: "better", text: "讀取中的場記板動畫重新畫過" },
       { kind: "new", text: "連不上網路時，看過的電影清單、影城和場次照樣看得到，最上面會寫是什麼時候的資料；網路回來會自己更新" },
       { kind: "better", text: "修正：訊號很弱時一直停在「讀取電影清單…」" },
+      { kind: "better", text: "iPhone App 寫意見回饋時，上面的「返回」不會再跟手機的時間擠在一起" },
       { kind: "better", text: "刪除帳號時，登入後送過的意見回饋也會一起刪除" },
-      { kind: "better", text: "設成「只有自己看得到」的片，分享的特典照片也一起收起來，不列在別人的選圖清單；改回公開就恢復" }
+      { kind: "better", text: "設成「只有自己看得到」的片，分享的特典照片也一起收起來，不列在別人的選圖清單；改回公開就恢復" },
+      { kind: "better", text: "「記一筆」改叫「新增紀錄」，填好的到「我的紀錄」看；幾個說法不一樣的地方也統一了" }
     ]
   },
   {

@@ -52,14 +52,14 @@ const cases = {
     await p.set({ lost: 1 }); await p.waitForTimeout(2200); await p.locator(".mt-go").click(); await p.said(/連不上/); await p.waitForTimeout(300); // 其實存進去了，不知道
     await p.set({}); await p.locator(".mt-go").click(); await p.getByText("改回覆", { exact: true }).waitFor(); eq(`${N}：再按一次成功，只有一筆回覆`, (await W.as(PAL, "meet-get", { id })).ans.map((x) => [x.name, x.picks.length]), [["小企鵝", 1]]);
   },
-  記一筆: async (p, W, N) => {
+  新增紀錄: async (p, W, N) => {
     await p.run("app.openPost(a.t,{from:'seen',seen:a.d})", { t: T, d: day(2) }); await save(p).waitFor(); await settle(p, 500); await p.locator(".cm-num").nth(7).click(); await p.waitForTimeout(300);
     await p.set({ off: 1 }); await save(p).click(); const s = await p.said(/連不上/); eq(`${N}：斷線的訊息`, [/連不上網路/.test(s), EN.test(s)], [true, false]); await p.shot(N);
     await p.set({ lost: 1 }); await save(p).click(); await p.waitForTimeout(2500); await p.said(/連不上/);
     await p.set({}); await save(p).click(); await p.locator(".toast", { hasText: "已存好" }).waitFor(); const e = await W.mine();
     eq(`${N}：再按一次成功，只有一次觀影`, [e.length, e[0].vn || 1, e[0].seen, [...W.votes.values()]], [1, 1, day(2), [8]]);
   },
-  評分: async (p, W, N) => { // 電影頁點分數 → 記一筆（分數帶好）→ 選標籤、日期 → 存好回電影頁，卡片收好
+  評分: async (p, W, N) => { // 電影頁點分數 → 新增紀錄（分數帶好）→ 選標籤、日期 → 存好回電影頁，卡片收好
     await p.locator("#root").getByText(T, { exact: true }).first().click(); const ask = p.locator(".cm-ask"); await ask.waitFor(); await settle(p, 1200); await ask.locator(".cm-num").nth(8).click();
     await p.locator(".page.rec").waitFor(); await settle(p, 800); eq(`${N}：分數帶好、還沒送出`, [await p.locator(".cm-num.on").innerText(), W.sent()], ["9", 0]);
     await p.locator(".back").last().click(); await p.locator(".dlg").getByText("繼續修改").click(); // 直接返回要先問

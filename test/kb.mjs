@@ -1,4 +1,4 @@
-// 鍵盤打開時，正在打字的框和格式工具列不可以被蓋住；從電影頁進「記一筆」不自己跳出鍵盤。鍵盤用假的 visualViewport 模擬（真的鍵盤由 ios-app/uitest 測）。
+// 鍵盤打開時，正在打字的框和格式工具列不可以被蓋住；從電影頁進「新增紀錄」不自己跳出鍵盤。鍵盤用假的 visualViewport 模擬（真的鍵盤由 ios-app/uitest 測）。
 // 用法：先開一個伺服器放 web/public（預設 http://localhost:8123），再 node test/kb.mjs [網址] [截圖資料夾]
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");

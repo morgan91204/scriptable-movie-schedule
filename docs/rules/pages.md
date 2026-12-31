@@ -49,6 +49,7 @@
 ## 捲動、返回、下拉
 
 - **iPhone App 和主畫面版整頁不捲、只捲 `#root`（`html.boxed`；`web/shim.ts` 決定、`src/ui.ts` 開頭接線，2026-12）**：WebKit 整頁捲動時會把固定在底部的頁籤列一起捲走。捲動一律用 `window.scrollY`／`window.scrollTo`／window 的 `scroll` 事件（已經接到 `#root`），不要用 `document.documentElement.scrollTop`；`IntersectionObserver` 要帶 `root: window.__box`；整頁高度不要讓 `body` 長出來。Safari 分頁、Android、電腦照舊整頁捲，兩種都要看過。
+  - 打字時 iPhone 會把整個畫面往上推：標題列要留在手機的時間下面（`src/ui.ts` 的 `--kb-top`），一般頁面統一處理，不用每頁另外寫；「新增紀錄」和底部面板各自處理。測試 `test/kb-bar.mjs`，真的鍵盤在 `ios-app/uitest` 的 `testTypingFeedback`。
 - **返回手勢（iPhone App；使用者定的，2026-12-25）**：從左緣往右滑，這一頁跟著手指走、下面露出上一頁，過半或甩得夠快才返回（`src/ui.ts` 的 `peel`，測試 `test/peel.mjs`）。有「返回」的頁都有（使用者要的，2026-12-25），連續滑回去最多留最近 5 頁的畫面；填到一半、按返回會先問的頁照舊只移一點再問（`Page` 標 `ask`，新增這種表單時一起帶上），Safari、Android 照舊。固定在底部的按鈕（`.fixbar`）滑動時由 `pin` 定住，新增別種固定在畫面上的東西要加進 `fixedIn`；測試 `test/peel-pages.mjs`。點「返回」、點進下一頁不加動畫。上一頁用離開時留下的畫面，滑動途中不執行程式、不發請求；留著的那一份平常不可以放在文件裡（會被當成現在這一頁）。蓋在上面的新視窗要加進 `COVER`。
 - **點標題列捲回最上面（使用者要的，2026-12-25）**：點 `.bar` 按鈕以外的地方就捲回頂端（`src/ui.ts`，測試 `test/totop.mjs`），每一版都有。iPhone App 另外接了系統的「點狀態列」（`__toTop`）；主畫面版收不到狀態列的點擊。
 - **背景補畫不可以打斷滑動**：補畫一律走 `ui.render(…, -1, true)`，使用者正在滑就等停下來（最多 1.5 秒），不寫捲動位置（測試 `test/strip.mjs`）。橫滑的卡片點進去再返回要留在原位：新增這種橫排時把類別加進 `HSTRIP`（`src/ui.ts`），內容會變的另外給 `data-k`（測試 `test/strip-back.mjs`）。

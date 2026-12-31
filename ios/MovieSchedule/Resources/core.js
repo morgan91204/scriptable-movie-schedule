@@ -8535,8 +8535,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), t: tags.slice(0, REVIEW_TAGS_MAX) }) }
     );
     if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
-    if (r.status === 409) throw new Error("要先評分才能選心得標籤");
-    if (r.status !== 200) throw new Error("心得標籤沒有送出，請稍後再試");
+    if (r.status === 409) throw new Error("要先評分才能選「看完的感覺」");
+    if (r.status !== 200) throw new Error("「看完的感覺」沒有送出，請稍後再試");
     const c = JSON.parse(r.body);
     communityMem[k] = { ...c, at: Date.now() };
     saveMyVote(k, c, true);
@@ -9051,7 +9051,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.31-1213",
+    version: "2026.12.31-1226",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
