@@ -191,7 +191,7 @@ const SOCIAL_TAG = /^(reply|mention|post|follow|request|accepted|invite|meet|soc
 const BC_EACH = 2; // 同一台裝置一天最多收到幾則站長公告（跟使用者說好的上限）
 const BC_NOTICE_DAYS = 7; // App 裡的公告卡片顯示幾天
 const BC_TEST = "/?tab=apptest";
-const BC_URLS = ["/", "/?tab=now", "/?tab=soon", "/?tab=past", "/?tab=fest", "/?tab=social", "/?tab=activity", "/?tab=diary", "/?tab=year", "/?tab=notify", "/?tab=log", "/test/"]; // 公告點了可以開的頁（要跟 App 的清單一樣）
+const BC_URLS = ["/", "/?tab=now", "/?tab=soon", "/?tab=past", "/?tab=fest", "/?tab=social", "/?tab=activity", "/?tab=diary", "/?tab=year", "/?tab=month", "/?tab=notify", "/?tab=log", "/test/"]; // 公告點了可以開的頁（要跟 App 的清單一樣）
 const BC_AUDS = ["all", "in", "out", "diary", "empty", "year", "new", "fav"]; // 發給誰
 // Cloudflare 官方的請求數（管理員專區「用量」）：伺服器自己數的會漏（計數先放記憶體，程式被回收時還沒寫進去的就不見了），
 // 帳單照的是 Cloudflare 這份。金鑰 CF_STATS_TOKEN 只有「讀帳號統計」的權限（set-cf-stats-key.yml 設定），沒設就不顯示。讀到的記 10 分鐘

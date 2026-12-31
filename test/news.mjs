@@ -63,5 +63,12 @@ let sentUrl = null; const f0 = hub.bcWants.bind(hub); hub.bcWants = (s, a, u) =>
 now += 200e3; await hub.broadcastStep(); kv.delete("bc:job"); kv.delete("bc:log");
 await bc({ title: "測二", body: "內文", url: "/test/", go: true });
 eq("App 測試頁的推播打開片刻、不直接開 /test/", sentUrl, "/?tab=apptest");
+// 本月主題片單：伺服器認得這一頁；沒登入的也讀得到主題，但碰不到別的要登入的功能
+await bc({ draft: "save", title: "片單", body: "內文", url: "/?tab=month" });
+eq("公告可以開本月主題片單", (await bc({ list: true })).drafts[0].url, "/?tab=month");
+{ const { social, socialInit } = await import("../web/social.js"); socialInit(sql); now = Date.UTC(2027, 0, 1, 1);
+  const r = await social(hub, "/social/month", {}), d = await r.json();
+  eq("沒登入也讀得到這個月的主題", [r.status, d.mon.th, d.mon.n, d.todo], [200, "ama", 0, []]);
+  eq("沒登入：徽章照樣要登入", (await social(hub, "/social/badges", {})).status, 401); }
 console.log(bad ? `${bad} 項沒過` : "全部通過");
 process.exit(bad ? 1 : 0);

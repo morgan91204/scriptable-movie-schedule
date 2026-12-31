@@ -613,7 +613,7 @@ interface NewsDraft { id: number; title: string; body: string; url: string; aud:
 interface NewsDraftRow { id: number; title: string; body: string; url: string; aud: string; inapp?: boolean }
 interface NewsLog { at: number; title: string; body: string; url: string; aud: string; total: number; sent: number; held: number; skip?: number; done: boolean; inapp?: number; night?: boolean }
 /** 公告點了可以開的頁、可以發給誰（要跟 web/push.js 的 BC_URLS、BC_AUDS 一樣） */
-const NEWS_URLS: [string, string][] = [["/", "首頁"], ["/?tab=now", "現正上映"], ["/?tab=soon", "即將上映"], ["/?tab=past", "歷年電影"], ["/?tab=fest", "影展"], ["/?tab=social", "社群"], ["/?tab=diary", "我的個人頁"], ["/?tab=year", "年度回顧"], ["/?tab=notify", "通知設定"], ["/?tab=log", "更新內容"], ["/test/", "App 測試頁"]];
+const NEWS_URLS: [string, string][] = [["/", "首頁"], ["/?tab=now", "現正上映"], ["/?tab=soon", "即將上映"], ["/?tab=past", "歷年電影"], ["/?tab=fest", "影展"], ["/?tab=social", "社群"], ["/?tab=diary", "我的個人頁"], ["/?tab=year", "年度回顧"], ["/?tab=month", "本月主題片單"], ["/?tab=notify", "通知設定"], ["/?tab=log", "更新內容"], ["/test/", "App 測試頁"]];
 const NEWS_AUDS: [string, [string, string][]][] = [["全部", [["all", "所有人"]]], ["登入", [["in", "有登入的人"], ["out", "沒登入的人"]]], ["看過的片", [["diary", "有紀錄的人"], ["empty", "登入了但沒有紀錄"]]], ["年度回顧", [["year", "有內容的人"], ["new", "還沒有的人"]]], ["收藏", [["fav", "有收藏電影的人"]]]];
 const newsAud = (id: string): string => { for (const [, items] of NEWS_AUDS) for (const [k, label] of items) if (k === id) return label; return ""; };
 /** 對象單獨出現（沒有分組標題）時的完整說法 */
@@ -761,7 +761,7 @@ class App {
     // 換新版自動重新整理之前記下的「在哪一頁」（web/shim.ts 的 __reloadKeep）：開回那個頁籤、那一頁，網址上的參數不再處理
     const back = IS_WEB ? ((globalThis as any).__restoreJob as { route: string } | null) || null : null;
     // 從通知點進來（?tab=soon／?tab=fest）：直接開電影分頁的那一類
-    const startTab = IS_WEB && !back ? (/[?&]tab=(soon|fest|activity|social|adminfb|adminshows|adminaudit|adminusage|admin|year|log|now|past|diary|notify|feedback)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
+    const startTab = IS_WEB && !back ? (/[?&]tab=(soon|fest|activity|social|adminfb|adminshows|adminaudit|adminusage|admin|year|month|log|now|past|diary|notify|feedback)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
     // 點推播打開的（背景程式在網址後面加了 &nt=通知的種類）：跟在通知頁點那一則一樣，下面的 startTab／分享連結就不再處理
     const pushTag = IS_WEB && !back ? (() => { const m = /[?&]nt=([^&]*)/.exec(String((globalThis as any).location?.search || "")); try { return m ? decodeURIComponent(m[1]) : ""; } catch (_) { return ""; } })() : "";
     if (startTab && !pushTag) this.openLink(startTab);
@@ -3994,6 +3994,7 @@ class App {
       }
     }
     else if (tab === "year") { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); } // 從站長公告點進來
+    else if (tab === "month") { this.switchTab("home"); this.monthOpen(); } // 從站長公告點進來：這個月的主題和片單，沒登入也看得到
     else if (tab === "log") this.openLog();
     else if (tab === "now" || tab === "past") { this.movieMode = tab === "now" ? "box" : "year"; this.switchTab("movies"); }
     else if (tab === "diary") { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; if (this.meEntry === "seg") { this.feedTab = "me"; this.switchTab("activity"); } else if (this.sync()) { this.switchTab("me"); } else { this.switchTab("activity"); if (signedIn()) this.go(() => this.diaryView(), "讀取個人頁…"); } } // 舊的「我的片單」連結：開社群的「我」
@@ -13238,7 +13239,7 @@ class App {
     this.badgeOpen({ id: g.id, at: g.at, kind: `${badgeOf(g.id)!.how}・${this.dayShort(g.at)} 拿到`, text: g.f.map((x) => `《${x.title}》`).join(""), btns: g.f.length === 2 ? [{ t: "看雙片票", f: () => this.go(() => this.duoView(g.id), "產生雙片票…") }] : [] });
   }
   /** 這個月正在進行、還沒拿到的那一枚 */
-  monthOpen(_m: MonthNow): void { useEvent("month"); this.monthMax = MONTH_FIRST; this.monthRules = false; this.go(() => this.monthView(), "讀取主題…"); }
+  monthOpen(): void { useEvent("month"); this.monthMax = MONTH_FIRST; this.monthRules = false; this.go(() => this.monthView(), "讀取主題…"); }
   /** 每月限定的盒子，一年一盒（新的年份在前）。加入以前的月份不列；還沒到的只寫幾月揭曉；過了沒拿到的寫已結束 */
   monthBoxes(d: BadgeData): string {
     const got = d.mgot || [], cur = todayTPE().slice(0, 7), from = [d.since && d.since > "2027-01" ? d.since : "2027-01", ...got.map((g) => g.id.slice(1, 8))].sort()[0];
@@ -13249,7 +13250,7 @@ class App {
         const m = `${y}-${String(i).padStart(2, "0")}`, g = got.find((x) => x.id.slice(1, 8) === m && badgeOf(x.id)), mon = d.mon && d.mon.m === m ? d.mon : null, t = mon && themeOf(mon.th);
         if (m < from) continue;
         if (g) { n++; cells.push(this.badgeCell({ id: g.id, name: badgeOf(g.id)!.name, sub: `${i} 月`, tap: () => this.monthShow(g) })); }
-        else if (mon && t) cells.push(this.badgeCell({ mon: true, need: mon.need, n: mon.n, now: !mon.soon, name: t.name, sub: mon.soon ? `${i}/1 開始` : `寫了 ${mon.n}／${mon.need} 部`, tap: () => this.monthOpen(mon) }));
+        else if (mon && t) cells.push(this.badgeCell({ mon: true, need: mon.need, n: mon.n, now: !mon.soon, name: t.name, sub: mon.soon ? `${i}/1 開始` : `寫了 ${mon.n}／${mon.need} 部`, tap: () => this.monthOpen() }));
         else cells.push(this.badgeCell({ mon: true, name: `${i} 月`, sub: m < cur ? "已結束" : `${i}/1 揭曉主題` }));
       }
       if (cells.length) out.push(<div class="bx"><div class="bx-f"><div class="bx-hd">{y} 年每月限定<span>{n ? `拿到 ${n} 枚` : ""}</span></div><div class="bx-g">{cells}</div></div></div>);

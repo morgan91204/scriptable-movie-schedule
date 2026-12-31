@@ -1967,6 +1967,8 @@ export async function social(hub, path, b, ip = "") {
     return json({ ok: true, user: cardOut(sql, uid, u), n: Math.min(inviteN(sql, u.uid), INVITE_GOAL), goal: INVITE_GOAL, ...(u.uid === uid ? { self: 1 } : {}), ...(me ? { had: 1 } : {}) });
   }
 
+  if (op === "month" && !uid) return json({ ok: true, mon: monthNow(sql, []), todo: [] }); // 沒登入的從公告點進來也看得到這個月的主題和片單
+
   // ── 以下都要登入 ──（單獨一則貼文 post 例外：分享出去的貼文連結，沒登入的人也看得到公開帳號公開的那一筆，跟公開的個人頁一樣）
   const no = op === "post" ? null : need();
   if (no) return no;
