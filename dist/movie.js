@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-1557
+// @movie-schedule-app 電影行程 v2026.12.31-1723
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3929,7 +3929,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-31k",
+    id: "2026-12-31l",
     date: "2026/12/31",
     items: [
       { kind: "new", text: "1 月主題「阿嬤講的話」的片單，每部片多了海報、片長、線上哪裡看得到" },
@@ -3946,7 +3946,8 @@ var CHANGELOG = [
       { kind: "better", text: "刪除帳號時，登入後送過的意見回饋也會一起刪除" },
       { kind: "better", text: "設成「只有自己看得到」的片，分享的特典照片也一起收起來，不列在別人的選圖清單；改回公開就恢復" },
       { kind: "better", text: "「記一筆」改叫「新增紀錄」，填好的到「我的紀錄」看；幾個說法不一樣的地方也統一了" },
-      { kind: "new", text: "現正上映的「幫我挑一部」，在哪裡看可以選「全台」" }
+      { kind: "new", text: "現正上映的「幫我挑一部」，在哪裡看可以選「全台」" },
+      { kind: "better", text: "打開首頁時，「本週新片」會馬上顯示上次看到的海報，有新片再換上" }
     ]
   },
   {

@@ -5262,6 +5262,26 @@ export function favSnapGet(sig: string): FavSnap[] | null {
 export function favSnapSet(sig: string, rows: FavSnap[]): void {
   try { cacheSet("fav-rows.json", JSON.stringify({ sig, at: Date.now(), rows })); } catch (_) {}
 }
+// ── 首頁那一排海報（本週新片／熱映中）的快照：上一次的片和海報記在手機上，打開時先畫這一份，最新的讀好再換上 ──
+export interface RailSnap { title: string; release: string; approx: boolean; rating: string; runtime: number; poster: string }
+/** 快照只在同一個星期（熱映中是同一天）內有效：不把上星期的片當成本週新片 */
+const railSpan = (hot: boolean): string => (hot ? todayTPE() : weekStart());
+export function railSnapGet(hot: boolean): RailSnap[] | null {
+  try {
+    const c = JSON.parse(cacheGet(hot ? "home-hot-rows.json" : "home-week-rows.json") || "null");
+    return c && c.span === railSpan(hot) && Array.isArray(c.rows) && c.rows.length ? c.rows : null;
+  } catch (_) { return null; }
+}
+export function railSnapSet(hot: boolean, rows: RailSnap[]): void {
+  const name = hot ? "home-hot-rows.json" : "home-week-rows.json", now = JSON.stringify({ span: railSpan(hot), rows });
+  try { if (cacheGet(name) !== now) cacheSet(name, now); } catch (_) {}
+}
+/** 畫面上已經用快照畫了、最新的片還是同樣那幾部：照畫面上的順序，海報才不會自己換位置（影城數一變排序就會變，下次打開才換）。片有增減就用最新的 */
+export function railKeep<T extends { title: string }>(list: T[], shown: { title: string }[] | null): T[] {
+  if (!shown || shown.length !== list.length) return list;
+  const at = new Map(shown.map((x, i) => [x.title, i] as [string, number]));
+  return at.size === list.length && list.every((x) => at.has(x.title)) ? list.slice().sort((a, b) => at.get(a.title)! - at.get(b.title)!) : list;
+}
 /** 已下檔的收藏片：到年度票房排行（2016 年至今）找它的票房資料；找不到回傳 null */
 export async function favMovieBox(fav: FavMovie): Promise<BoxOfficeItem | null> {
   const b = await loadBoxOfficeFull().catch(() => null);

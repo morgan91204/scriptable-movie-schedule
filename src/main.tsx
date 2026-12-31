@@ -15,7 +15,7 @@ import { scriptablePlatform } from "./platform-scriptable";
 import {
   Cinema, Settings, Movie, Version, EXTRA, CITY_ORDER, AD_STEPS,
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, fmtShow, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
-  syncRead, syncJoin, syncSent, syncGuess, syncInto, syncSig, SYNC_ONE, type SyncTimes, runtimeOver, runtimeLabel, identOverOf, isOffline, OFFLINE, netNote, netRetry, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
+  syncRead, syncJoin, syncSent, syncGuess, syncInto, syncSig, SYNC_ONE, type SyncTimes, runtimeOver, runtimeLabel, identOverOf, isOffline, OFFLINE, netNote, netRetry, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, railSnapGet, railSnapSet, railKeep, type RailSnap, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, showOver, lastNight, nightShort, nightLong, showWhen, shareText,
   feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, statusText, PersonNow, faceOf, faceAsk, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, type FavLike, favApart, favDrop, favFill, favJoin, favNamed, favRelease, favSure, favTwin, filmIndexReady, favSame, isMono, origTitle, monoTwin, audioTwin, isAudio, twInfo, deviceId, nowTag, nextShow, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, FACE_ERR, faceWhole, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyScope, notifyEndPick, notifyEvPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, loadThemeExtra, ThemeFilm, ThemeList, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, splitFids, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
@@ -1696,6 +1696,7 @@ class App {
   gsJob: { q: string; job: Promise<GlobalHits> } | null = null; // 目前這個搜尋字的結果（重畫時不用再找一次）
   /** 首頁那一排海報放什麼（設定頁可以換）：本週新片（預設）、熱映中、不顯示 */
   homeRail(): "week" | "hot" | "off" { const r = this.settings.homeRail; return r === "hot" || r === "off" ? r : "week"; }
+  railShown: { rail: string; rows: RailSnap[] } | null = null; // 這次打開是用快照先畫的：畫面上的順序
   /** 首頁那一排海報的資料：同一天、同一種 10 分鐘內只整理一次；讀不到（場次來源連不上）先當沒有，1 分鐘後再試 */
   weekMemo: Record<string, { day: string; until: number; job: Promise<WeekFilm[]> }> = {};
   weekJob(mode: "week" | "hot" = this.homeRail() === "hot" ? "hot" : "week"): Promise<WeekFilm[]> {
@@ -1835,13 +1836,13 @@ class App {
     );
   }
   /** 本週新片的一張：海報（左上角標上映日）、片名、片長・分級 */
-  weekCard(w: WeekFilm, thumb?: { src: string; url?: string; pending?: boolean }, dated = true): string {
+  weekCard(w: WeekFilm, thumb?: { src: string; url?: string; pending?: boolean }, dated = true, open?: () => void /* 用快照畫的：還不知道該開哪一頁 */): string {
     const today = dated && w.release === todayTPE(), m = w.m, u = w.u;
     // 熱映中不標上映日（都是已經上映的片）
     const when = !dated ? "" : today ? "今天上映" : w.approx ? "本週上映" : `${Number(w.release.slice(5, 7))}/${Number(w.release.slice(8, 10))} 上映`;
     const sub = [runtimeLabel(w.title, w.release, w.runtime), ratingShort(w.rating)].filter(Boolean).join("・");
     return (
-      <button class="hwk-c" aria-label={when ? `${w.title}，${when}` : w.title} onTap={m ? () => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`) : u ? () => this.go(() => this.soonMovieView(u), `讀取《${u.title}》…`) : undefined}>
+      <button class="hwk-c" aria-label={when ? `${w.title}，${when}` : w.title} onTap={open ? open : m ? () => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`) : u ? () => this.go(() => this.soonMovieView(u), `讀取《${u.title}》…`) : undefined}>
         {thumb && thumb.pending && !thumb.src ? <span class="hwk-p none" /> : (
           <GenPoster cls="hwk-p" title={w.title}>
             {thumb && thumb.src ? <img src={thumb.src} data-url={thumb.url && thumb.url !== thumb.src ? thumb.url : undefined} alt="" loading="lazy" decoding="async" onerror="if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}" /> : null}
@@ -1901,10 +1902,27 @@ class App {
     const demoJob = !this.settings.railIntro && !this.homeQuery.trim() && !srcDown ? this.railDemoData() : null;
     const weekGot = weekJob ? await Promise.race([weekJob, sleep(this.rerendering ? 0 : 150).then(() => null)]) : [];
     if (weekJob && !weekGot) this.late = [...(this.late || []), weekJob];
-    const week = (weekGot || []).slice(0, WEEK_MAX);
-    const weekThumb = await this.listThumbs(week.map((w) => ({ key: "wk|" + w.key, job: this.railPoster(w) })), 200);
+    // 還沒讀好：先畫上一次的那一排。讀不到（不是真的沒有新片）也留著
+    const hotRail = rail === "hot", railSnap = weekJob ? railSnapGet(hotRail) : null;
+    const noWeek = platform().cacheGet(hotRail ? "home-hot.txt" : "home-week.txt") === todayTPE() + (hotRail ? "|hot" : "") + "|0"; // 今天查過，這星期沒有新片
+    const snapRow = railSnap && (weekGot ? !weekGot.length && !noWeek : true) ? railSnap : null;
+    if (snapRow) this.railShown = { rail, rows: snapRow };
+    const week = railKeep((weekGot || []).slice(0, WEEK_MAX), this.railShown && this.railShown.rail === rail ? this.railShown.rows : null);
+    const weekNew = await this.listThumbs(week.map((w) => ({ key: "wk|" + w.key, job: this.railPoster(w) })), 200);
     const railIntro = demoJob ? this.railIntroCard(await demoJob) : null;
-    const weekHold = !weekGot && platform().cacheGet(rail === "hot" ? "home-hot.txt" : "home-week.txt") !== todayTPE() + (rail === "hot" ? "|hot" : "") + "|0";
+    // 海報還在查的先用上一次那張，不要換回灰色
+    const snapPoster = (t: string) => ((railSnap || []).find((x) => x.title === t) || { poster: "" }).poster;
+    const weekThumb = (w: WeekFilm) => { const th = weekNew("wk|" + w.key), u = !th || th.pending ? snapPoster(w.title) : ""; return u ? { src: posterSrc(u), url: u } : th; };
+    const weekHold = !weekGot && !noWeek;
+    if (week.length) railSnapSet(hotRail, (weekGot || []).slice(0, WEEK_MAX).map((w) => ({ title: w.title, release: w.release, approx: w.approx, rating: w.rating, runtime: w.runtime, poster: (weekThumb(w) || {}).url || "" })));
+    // 用快照畫的海報：點了先等最新的片單，才知道該開哪一頁；片單裡沒有了就照片名開
+    const snapCard = (x: RailSnap) => {
+      let hit: Promise<WeekFilm | undefined> | null = null;
+      return this.weekCard({ ...x, key: "s|" + x.title, m: null, u: null }, { src: x.poster ? posterSrc(x.poster) : "", url: x.poster || undefined, pending: !x.poster }, !hotRail, () => this.go(async () => {
+        const w = await (hit ||= this.weekJob().then((l) => l.find((y) => y.title === x.title)));
+        return w && w.m ? this.movieView(w.m, "") : w && w.u ? this.soonMovieView(w.u) : this.favMovieView({ key: communityKey(x.title), title: x.title, at: 0 });
+      }, `讀取《${x.title}》…`));
+    };
     // 最新的狀態和海報都有了：記成下一次的快照
     if (favGot && favRows.length) favSnapSet(this.favSig(), favRows.map((r) => ({ key: r.fav.key, kind: r.kind, line: r.line, poster: (favThumb(r.fav.key) || {}).url || r.fav.poster || "" })));
     // 用快照畫的列：點了要等最新的查好，才知道該開哪一頁
@@ -2057,7 +2075,7 @@ class App {
         ) : null}
         <Search mag value={this.homeQuery} placeholder="搜尋電影、影城、影人" onInput={(t) => { this.homeQuery = t; }} />
         {railIntro}
-        {week.length || weekHold ? (
+        {week.length || snapRow || weekHold ? (
           <div class="hwk">
             <div class="hwk-h">
               <h2 class="hwk-t">{rail === "hot" ? "熱映中" : "本週新片"}</h2>
@@ -2066,7 +2084,7 @@ class App {
                 : <button class="hwk-more" onTap={() => this.openLink("soon")}>即將上映<i class="cv ar r" aria-hidden="true" /></button>}
             </div>
             <div class="hwk-row" data-k={"wk-" + rail}>
-              {week.length ? week.map((w) => this.weekCard(w, weekThumb("wk|" + w.key), rail !== "hot")) : [0, 1, 2, 3].map(() => <span class="hwk-c hold" aria-hidden="true"><span class="hwk-p none" /><span class="hwk-n">&nbsp;</span><span class="hwk-s">&nbsp;</span></span>)}
+              {week.length ? week.map((w) => this.weekCard(w, weekThumb(w), rail !== "hot")) : snapRow ? snapRow.map(snapCard) : [0, 1, 2, 3].map(() => <span class="hwk-c hold" aria-hidden="true"><span class="hwk-p none" /><span class="hwk-n">&nbsp;</span><span class="hwk-s">&nbsp;</span></span>)}
             </div>
           </div>
         ) : null}

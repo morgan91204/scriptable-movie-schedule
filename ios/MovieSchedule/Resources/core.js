@@ -481,6 +481,9 @@
     profileInk: () => profileInk,
     profileSkipped: () => profileSkipped,
     pullRefresh: () => pullRefresh,
+    railKeep: () => railKeep,
+    railSnapGet: () => railSnapGet,
+    railSnapSet: () => railSnapSet,
     rateShown: () => rateShown,
     ratingShort: () => ratingShort,
     ratingTier: () => ratingTier,
@@ -5793,6 +5796,27 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     } catch (_) {
     }
   }
+  var railSpan = (hot) => hot ? todayTPE() : weekStart();
+  function railSnapGet(hot) {
+    try {
+      const c = JSON.parse(cacheGet(hot ? "home-hot-rows.json" : "home-week-rows.json") || "null");
+      return c && c.span === railSpan(hot) && Array.isArray(c.rows) && c.rows.length ? c.rows : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  function railSnapSet(hot, rows) {
+    const name = hot ? "home-hot-rows.json" : "home-week-rows.json", now = JSON.stringify({ span: railSpan(hot), rows });
+    try {
+      if (cacheGet(name) !== now) cacheSet(name, now);
+    } catch (_) {
+    }
+  }
+  function railKeep(list, shown) {
+    if (!shown || shown.length !== list.length) return list;
+    const at = new Map(shown.map((x, i) => [x.title, i]));
+    return at.size === list.length && list.every((x) => at.has(x.title)) ? list.slice().sort((a, b) => at.get(a.title) - at.get(b.title)) : list;
+  }
   async function favMovieBox(fav) {
     const b = await loadBoxOfficeFull().catch(() => null);
     if (!b || !b.years) return null;
@@ -9072,7 +9096,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.31-1557",
+    version: "2026.12.31-1723",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
