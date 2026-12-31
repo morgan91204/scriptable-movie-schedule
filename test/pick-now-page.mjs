@@ -90,6 +90,15 @@ runs.push((async () => { // 快半夜了：今天的都開演了，直接挑明�
   ok("今天的都開演了：改挑明天並說一聲", (await p.locator(".fp-t").first().innerText()) === "明天" && (await p.locator(".content").innerText()).includes("今天的場次都開演了，改挑明天的"), await p.locator(".content").innerText());
   await p.context().close();
 })());
+runs.push((async () => { // 全台：片比收藏影城多；不跟其他的一起勾
+  const p = await start(); await films(p); await p.locator(".now-lucky .pf-btn").click(); await p.locator(".pk-card").waitFor(); await settle(p, 800);
+  const total = async () => Number((await p.getByText(/第 \d+ 部，共 \d+ 部/).innerText()).match(/共 (\d+) 部/)[1]), on = async () => (await p.locator(".lk-3 .fs-c.on b").allInnerTexts()).join(), cell = (t) => p.locator(".lk-3 .fs-c", { hasText: t }).click(), n0 = await total();
+  await p.locator(".fp").nth(1).click(); await cell("台北市"); await cell("全台"); await p.waitForTimeout(300); ok("選全台：其他的取消", (await on()) === "全台", await on());
+  await cell("高雄市"); await p.waitForTimeout(300); ok("再選別的：全台取消", (await on()) === "高雄市", await on());
+  await cell("全台"); await p.waitForTimeout(300); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT }); await p.locator(".sh-r").click(); await p.locator(".lk-3").waitFor({ state: "detached" }); await p.locator(".pk-card").waitFor({ timeout: 60000 }); await settle(p, 1500);
+  const n1 = await total(); ok("全台：記在這台裝置、片比收藏影城多", (await p.locator(".fp-t").nth(1).innerText()) === "全台" && (await saved(p)).luckAt === "all" && n1 > n0, [n0, n1]); console.log(`  收藏影城 ${n0} 部、全台 ${n1} 部`);
+  await p.context().close();
+})());
 runs.push((async () => { // 沒有收藏影城、拿不到位置
   const p = await start({ favorites: [] }); await films(p); await p.locator(".now-lucky .pf-btn").click(); await p.locator(".lk-3").waitFor(); ok("沒有收藏影城：先問在哪裡看", !(await p.locator(".lk-3").innerText()).includes("收藏影城"));
   await p.locator(".lk-3 .fs-c", { hasText: "附近" }).click(); await p.locator(".sh-r").click(); await p.locator(".fbar .fp").nth(1).waitFor(); await p.getByText(/位置/).first().waitFor(); ok("拿不到位置：寫原因、照樣可以換影城", (await p.locator(".fp").nth(1).innerText()).includes("附近"));
