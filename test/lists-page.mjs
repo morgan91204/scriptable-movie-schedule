@@ -62,6 +62,10 @@ runs.push((async () => { // 新增、挑片
   await p.locator(".item", { hasText: "只有自己看得到" }).click(); await wait(p); await p.locator(".bar-save").click(); await wait(p, 1200); const s = p.sent[0] || {}; ok("新增送出的內容", !s.code && s.priv === 1 && s.films.length === 2 && s.films[0].i === d.id(T[0]), s);
   ok("存完開那一份", (await p.locator(".ls-hd h1").innerText()) === "週末看的"); await p.locator(".back").last().click(); await p.locator(".ls-row").first().waitFor(); ok("返回是片單清單", (await p.locator(".ls-row").count()) === 3); await p.context().close();
 })());
+runs.push((async () => { // 還沒有片單
+  const p = await start("/"); await p.context().route((u) => u.pathname === "/api/social/lists", (r) => r.fulfill({ json: { self: true, max: 30, list: [], more: false, next: 0 } })); await p.locator(".tabbar .tab", { hasText: "個人頁" }).click(); await p.locator(".pf-stat.k-lists").click(); await p.locator(".ls-none .btn").waitFor(); await wait(p, 800);
+  ok("空的：有海報、一顆按鈕，沒有寫著 0 的分頁和重複的＋", (await p.locator(".ls-none .ls-fan>i").count()) === 5 && !(await p.locator(".seg").count()) && !(await p.locator(".bar .plus").count())); await p.locator(".ls-none .btn").click(); await p.locator("[name=lnm]").waitFor(); ok("空的：按了開新增片單", !(await p.locator(".le-r").count())); await p.context().close();
+})());
 runs.push((async () => { // 別人的片單
   const p = await start("/?l=azhelist"); await p.locator(".ls-hd").waitFor(); const like = p.locator(".ls-like"); ok("按過的是實心、寫幾個人", (await like.innerText()).replace(/\s/g, "") === "喜歡34" && (await like.getAttribute("aria-pressed")) === "true");
   await like.click(); await wait(p); ok("再按收回", p.sent[0] && p.sent[0].on === false && (await like.innerText()).replace(/\s/g, "") === "喜歡33" && (await like.getAttribute("aria-pressed")) === "false", p.sent);

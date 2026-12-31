@@ -4532,7 +4532,7 @@ class App {
   listMenu = false; // 片單頁右上角的「⋯」
   listAsk: "" | "login" | "report" | "del" = "";
   listDraft: { code: string; t: string; x: string; priv: boolean; f: ListFilm[]; base: string; why: boolean; n: number; menu: number; pv: Set<string>; pick: Map<string, ListPick> | null; tab: "seen" | "fav" | "watch"; q: string; seen?: DiaryEntry[] } | null = null;
-  listsForget(): void { this.listsMem = this.likedMem = this.listMem = this.userListsMem = this.yrMem = null; this.listDraft = null; }
+  listsForget(): void { this.listsMem = this.likedMem = this.listMem = this.userListsMem = this.yrMem = this.listSeedMem = null; this.listDraft = null; }
   listDirty(): void { this.listsMem = null; this.meMem = null; if (this.pfLast) this.pfLast = null; }
   /** 一批片單裡的片的海報：先問到是哪一部，同名又分不出來的寧可不放 */
   listFilmThumbs(films: ListFilm[], wait = 250): Promise<(f: ListFilm) => { src: string; url?: string; pending?: boolean } | undefined> {
@@ -4558,6 +4558,18 @@ class App {
       </button>
     );
   }
+  /** 還沒有片單時放的海報：自己看過、收藏、待看的片，不夠再用票房前幾名補。只有自己看得到 */
+  listSeedMem: { at: number; f: ListFilm[] } | null = null;
+  async listSeed(): Promise<ListFilm[]> {
+    if (this.listSeedMem && Date.now() - this.listSeedMem.at < 600e3) return this.listSeedMem.f;
+    const out: ListFilm[] = [], put = (f: ListFilm) => { if (out.length < 5 && !out.some((x) => x.k === f.k)) out.push(f); };
+    const seen = await social<{ entries?: DiaryEntry[] }>("list", { kind: "films" }).then((r) => r.entries || [], () => [] as DiaryEntry[]);
+    for (const e of seen) put({ k: e.k, t: e.title, ...(/^(tt|tm)\d+$/.test(e.fid || "") ? { i: e.fid } : {}) });
+    for (const f of [...(this.settings.favMovies || []), ...(this.settings.watch || [])]) { if (out.length >= 5) break; put(await listFilmOf(f.title, f.y ? `${f.y}-01-01` : "", f.fid)); }
+    if (out.length < 5) for (const b of ((await loadBoxOffice().catch(() => null)) || { list: [] }).list.slice(0, 8)) put(await listFilmOf(b.name, b.release));
+    this.listSeedMem = { at: Date.now(), f: out };
+    return out;
+  }
   openLists(tab: "mine" | "liked" = "mine"): void { this.listTab = tab; this.listsMem = this.likedMem = null; this.go(() => this.listsView(), "讀取片單…"); }
   openList(code: string, count = true): void { this.listMem = null; this.listMenu = false; this.listAsk = ""; if (count) useEvent("lopen"); this.go(() => this.listView(code), "讀取片單…"); }
   /** 讀不到：不把原因寫成「看不到了」 */
@@ -4577,14 +4589,21 @@ class App {
     } catch (e) { fail = e; }
     const mine = this.listsMem as App["listsMem"], likes = this.likedMem as App["likedMem"];
     if (fail || !mine || !likes) return <Page title="片單" onBack={() => this.back()}>{this.listFail(fail, () => { this.listsMem = this.likedMem = null; })}</Page>;
-    const list = liked ? likes.list : mine.list;
-    const thumb = await this.listFilmThumbs(list.flatMap((c) => c.f));
+    const list = liked ? likes.list : mine.list, bare = !mine.list.length && !likes.list.length; // 兩邊都空的：只留一張卡片，不放寫著 0 的分頁
+    const seed = !liked && !list.length ? await this.listSeed() : [];
+    const thumb = await this.listFilmThumbs([...list.flatMap((c) => c.f), ...seed]);
     const add = () => (mine.list.length >= LIST_MAX ? this.ui.toast(`最多 ${LIST_MAX} 份片單，先刪掉用不到的`) : this.listEdit());
+    const none = !list.length;
     return (
-      <Page title="片單" onBack={() => this.back()} right={<button class="bell" aria-label="新增片單" onTap={add}><i class="plus" aria-hidden="true" /></button>}>
-        <Seg active={this.listTab} items={[{ id: "mine", label: "我的片單", n: mine.list.length }, { id: "liked", label: "喜歡的片單", ...(likes.more ? {} : { n: likes.list.length }) }]} onPick={(id) => { this.listTab = id as "mine" | "liked"; }} />
+      <Page title="片單" onBack={() => this.back()} right={none && !liked ? undefined : <button class="bell" aria-label="新增片單" onTap={add}><i class="plus" aria-hidden="true" /></button>}>
+        {bare && !liked ? null : <Seg active={this.listTab} items={[{ id: "mine", label: "我的片單", ...(mine.list.length ? { n: mine.list.length } : {}) }, { id: "liked", label: "喜歡的片單", ...(likes.more || !likes.list.length ? {} : { n: likes.list.length }) }]} onPick={(id) => { this.listTab = id as "mine" | "liked"; }} />}
         <Section>
-          {list.length ? list.map((c) => this.listRow(c, thumb)) : liked ? <Note text="按了喜歡的片單會列在這裡。" /> : <><Note text="還沒有片單。挑幾部片、取個名字，就能分享給片友或朋友。" /><div class="gf-add"><button class="btn" onTap={add}>新增片單</button></div></>}
+          {list.length ? list.map((c) => this.listRow(c, thumb)) : liked ? <div class="ls-none"><b>還沒有喜歡的片單</b><p>看片友的片單時按「喜歡」，就會收在這裡。</p></div> : (
+            <div class="ls-none">
+              {seed.length >= 3 ? <span class="ls-fan" aria-hidden="true">{seed.map((f) => <i>{this.posterBox(f.t, thumb(f))}</i>)}</span> : null}
+              <div><b>做一份自己的片單</b><p>挑幾部片、取個名字，就能分享。</p><button class="btn primary" onTap={add}>新增片單</button></div>
+            </div>
+          )}
         </Section>
         {liked && likes.more ? <div class="pc-more"><button class="pf-btn" onTap={async () => { try { const r = await social<{ list: ListCard[]; more: boolean; next: number }>("lists", { liked: 1, offset: likes.next }); this.likedMem = { at: likes.at, list: [...likes.list, ...(r.list || []).filter((c) => !likes.list.some((x) => x.code === c.code))], more: !!r.more, next: r.next }; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>更多</button></div> : null}
       </Page>

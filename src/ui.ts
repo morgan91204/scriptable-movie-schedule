@@ -1556,6 +1556,10 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .ls-ft{min-width:0}.ls-ft b{display:block;font-size:var(--t-call);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .ls-ft small{display:block;margin-top:3px;font-size:var(--t-foot);color:var(--fg2)}
 .ls-w{flex:none;display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;color:var(--fg2)}.ls-w.on{color:var(--accent)}
+.ls-none{padding:var(--inset)}.ls-none .ls-fan{margin-bottom:var(--gap-m)}
+.ls-none b{display:block;font-size:var(--t-h3);font-weight:700;line-height:1.3}.ls-none p{margin:var(--gap-xs) 0 0;font-size:var(--t-sub);line-height:1.5;color:var(--fg2)}
+.ls-none .btn{display:flex;align-items:center;justify-content:center}
+@media(min-width:760px){.ls-none{display:flex;align-items:center;gap:24px}.ls-none .ls-fan{flex:none;width:340px;margin-bottom:0}.ls-none div{flex:1}}
 .ls-gone{padding:22px var(--inset)}.ls-gone b{display:block;font-size:var(--t-body);font-weight:600}.ls-gone p{margin:8px 0 0;font-size:var(--t-sub2);line-height:1.5;color:var(--fg2)}
 /* 編輯片單：海報、片名、「⋯」、三條線；左滑露出紅底的「移除」（--x 是往左滑了幾點） */
 .pe-row textarea.fb-area{margin:0;border-radius:0}
