@@ -58,6 +58,8 @@ declare const RETIRED: boolean; // 這一份是不是已停止服務的 Scriptab
 
 type View = () => string | Promise<string>;
 /** 個人卡片上可以點的數字 */
+/** 個人頁的數字：一萬以上寫成「1.2萬」、十萬以上「12萬」，格子才放得下 */
+const numShort = (n: number): string => (n >= 1e7 ? `${+(n / 1e8).toFixed(1)}億` : n >= 1e4 ? `${+(n / 1e4).toFixed(n >= 1e5 ? 0 : 1)}萬` : String(n));
 type NumKind = "films" | "notes" | "followers" | "following" | "gifts" | "year" | "lists";
 /** 搜尋電影找到的一筆（searchFilms）：cat = TMDB 的候選，還沒認定是哪一部 */
 type FilmHit = { title: string; sub: string; release?: string; cat?: CatalogCandidate; key: string; job: () => Promise<string> };
@@ -3220,33 +3222,35 @@ class App {
    *  tag = 暱稱旁邊的小標（公開／不公開…）；sub = 暱稱下面的一行小字（設定頁放登入的 Gmail） */
   profileCard(u: { name: string; color: string; emoji?: string; ph?: string; mb?: number; bg?: string; bio?: string }, c: SocialCounts | null, note = "", onNum?: (kind: NumKind) => void, extra = "", tag?: { text: string; tone: string } | { text: string; tone: string }[], sub = ""): string {
     const tags = Array.isArray(tag) ? tag : tag ? [tag] : [];
-    // 粉絲、追蹤中放在暱稱下面，五個數字是看過、今年、貼文、片單、特典（使用者定的，2026-12-31）；不公開、還沒追蹤的沒有今年和片單。
-    // 五個數字排成一列，放在頭像那一排的下面、佔整個卡片寬、每格等寬置中（擠在頭像右邊的話每格只有四十幾點寬，數字一大就撞在一起）；
-    // 上面大大的數字、下面小字說明；有給 onNum 的話可以點進清單。一萬以上寫成「1.2萬」、十萬以上「12萬」，格子才放得下
-    const short = (n: number) => (n >= 1e7 ? `${+(n / 1e8).toFixed(1)}億` : n >= 1e4 ? `${+(n / 1e4).toFixed(n >= 1e5 ? 0 : 1)}萬` : String(n));
-    const num = (kind: NumKind, n: number, label: string) => (onNum ? <button class={"pf-stat k-" + kind} onTap={() => onNum(kind)} aria-label={`${n} ${label}`}><b>{short(n)}</b><span>{label}</span></button> : <span class="pf-stat"><b>{short(n)}</b><span>{label}</span></span>);
-    const fol = (kind: "followers" | "following", n: number, label: string) => { const t = <><b>{short(n)}</b> {label}</>; return onNum ? <button onTap={() => onNum(kind)}>{t}</button> : <span>{t}</span>; };
+    // 排法照 Instagram（使用者定的，2026-12-31）：不裝在卡片裡；頭像右邊是暱稱和粉絲、追蹤中，下面依序是五個數字（profileNums）、自我介紹、標籤（追蹤了你、片刻會員…）和社群帳號（同一排，帳號只放圖示、不寫出來）、按鈕
+    const fol = (kind: "followers" | "following", n: number, label: string) => { const t = <><b>{numShort(n)}</b><span>{label}</span></>; return onNum ? <button onTap={() => onNum(kind)} aria-label={`${n} ${label}`}>{t}</button> : <span>{t}</span>; };
     const who = u as { th?: string; ig?: string; tw?: string } & typeof u;
     const socials = SOCIALS.filter((x) => who[x.id]);
+    const marks = tags.filter((t) => t.tone !== "lock"); // 「追蹤了你」「不公開」這類標籤不放暱稱旁邊：暱稱長一點、有徽章就會擠到下一行
+    const nm = u.name, tail = /[\p{L}\p{N}]$/u.test(nm) ? Array.from(nm).slice(-1).join("") : ""; // 徽章黏著最後一個字，換行時不會自己掉到下一行
     return (
       <div class="pf">
         <div class="pf-top">
           {this.avatar(u, true)}
           <div class="pf-body">
-            <div class="pf-name"><span>{esc(u.name)}{this.badgeMark(u)}{tags.filter((t) => t.tone === "lock").map((t) => <i class="ic-em pf-lk" role="img" aria-label={t.text}>{lucide("lock", 15)}</i>)}</span>{tags.filter((t) => t.tone !== "lock").map((t) => <span class={"pf-tag " + t.tone}>{esc(t.text)}</span>)}</div>
+            <div class="pf-name"><span>{esc(nm.slice(0, nm.length - tail.length))}<span class="nw">{esc(tail)}{this.badgeMark(u)}{tags.filter((t) => t.tone === "lock").map((t) => <i class="ic-em pf-lk" role="img" aria-label={t.text}>{lucide("lock", 15)}</i>)}</span></span></div>
             {sub ? <div class="pf-sub">{esc(sub)}</div> : null}
             {c ? <div class="pf-fol">{fol("followers", c.followers, "粉絲")}{fol("following", c.following, "追蹤中")}</div> : null}
-            {u.mb ? <div class="pf-mb">片刻會員 {u.mb}</div> : null}
-            {/* 社群帳號：粉絲、追蹤中下面一排小圖示，靠左跟暱稱對齊（放右邊會把粉絲、追蹤中擠成兩行），點了開那個帳號；帳號名稱留給報讀 */}
-            {socials.length ? <div class="pf-sos">{socials.map((x) => <button class="pf-so" aria-label={`${x.name}：@${who[x.id]}`} onTap={() => Safari.open(x.url(who[x.id]!))}>{socialIcon(x.id)}</button>)}</div> : null}
           </div>
         </div>
-        {c ? <div class="pf-nums">{num("films", c.films, "看過")}{c.year === undefined ? null : num("year", c.year, "今年")}{num("notes", c.notes, "貼文")}{c.lists === undefined ? null : num("lists", c.lists, "片單")}{num("gifts", c.gifts || 0, "特典")}</div> : null}
+        {this.profileNums(c, onNum)}
         {u.bio ? <div class="pf-bio">{esc(u.bio)}</div> : null}
+        {socials.length || u.mb || marks.length ? <div class="pf-pills">{marks.map((t) => <span class={"pf-mk " + t.tone}>{esc(t.text)}</span>)}{u.mb ? <span class="pf-mk mb">片刻會員 {u.mb}</span> : null}{socials.map((x) => <button class="pf-pill" aria-label={`${x.name}：@${who[x.id]}`} onTap={() => Safari.open(x.url(who[x.id]!))}>{socialIcon(x.id)}</button>)}</div> : null}
         {note ? <div class="pf-note">{esc(note)}</div> : null}
         {extra}
       </div>
     );
+  }
+  /** 個人頁的五個數字（頭像和自我介紹中間一排，每格等寬置中）：看過、今年、貼文、片單、特典；不公開、還沒追蹤的沒有今年和片單。有給 onNum 的可以點進清單 */
+  profileNums(c: SocialCounts | null, onNum?: (kind: NumKind) => void): string {
+    if (!c) return "";
+    const num = (kind: NumKind, n: number, label: string) => (onNum ? <button class={"pf-stat k-" + kind} onTap={() => onNum(kind)} aria-label={`${n} ${label}`}><b>{numShort(n)}</b><span>{label}</span></button> : <span class="pf-stat"><b>{numShort(n)}</b><span>{label}</span></span>);
+    return <div class="pf-nums">{num("films", c.films, "看過")}{c.year === undefined ? null : num("year", c.year, "今年")}{num("notes", c.notes, "貼文")}{c.lists === undefined ? null : num("lists", c.lists, "片單")}{num("gifts", c.gifts || 0, "特典")}</div>;
   }
   /** 片單上的一筆：片名、分數、看過的日期、貼文（有雷的摺疊）。by = 動態裡是誰的紀錄 */
   /** 片單上幾筆紀錄的海報（先等一下，還沒好的讀好再補畫）。回傳 片名鍵 → 海報 */
@@ -3418,16 +3422,14 @@ class App {
     }
     return wrap(
       <>
-        <Section>
-          {user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => this.openNum("", kind), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : <Note kind="warn" text="還沒有設定暱稱：別人找不到你、不能追蹤你，貼文也是匿名。你還是可以追蹤別人。" />}
+        <section class="sec pf-sec">
+          {user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => this.openNum("", kind), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? undefined : { text: "不公開", tone: "" }) : <Note kind="warn" text="還沒有設定暱稱：別人找不到你、不能追蹤你，貼文也是匿名。你還是可以追蹤別人。" />}
           <div class="pf-btns">
             <button class="pf-btn" onTap={() => { this.profileDraft = null; this.pfHist = null; this.go(() => this.profileEditView(user || null)); }}>{user ? <><span class="lg">編輯個人檔案</span><span class="sm">編輯檔案</span></> : "設定暱稱"}</button>
-            {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })}><span class="lg">分享個人頁</span><span class="sm">分享</span></button> : null}
-            {/* 只要網址（不帶名片圖、不開分享選單）：點一下複製 */}
-            {user && user.pub && !user.hidden ? <button class="pf-btn icon" aria-label="複製個人頁連結" title="複製個人頁連結" onTap={() => this.copyProfileLink(user.name, true, user.code)}>{LINK_ICON}</button> : null}
+            {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })} onLongPress={() => this.copyProfileLink(user.name, true, user.code)}><span class="lg">分享個人頁</span><span class="sm">分享</span></button> : null}
             <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => this.openPeople()}>{PERSON_ADD}</button>
           </div>
-        </Section>
+        </section>
         {this.meShortcuts(user || null, me)}
         {user && !embed ? this.listTour(me.counts) : null}
         {user ? this.inviteCard(user) : null}
@@ -4432,7 +4434,7 @@ class App {
       };
       return (
         <Page title={u.name} subtitle="個人頁" onBack={() => { this.pfMenu = ""; this.back(); }} right={this.profileHead(u.name, !!p.blocked, false, !!p.bell, u.code)}>
-          <Section>
+          <section class="sec pf-sec">
             {this.profileCard(u, p.counts || null, "", undefined, "", [{ text: "不公開帳號", tone: "lock" }, ...(p.fme ? [{ text: "追蹤了你", tone: "" }] : [])])}
             {p.blocked ? this.blockedBar(u.name) : <div class="pf-btns">
               {!signedIn() ? (
@@ -4443,7 +4445,7 @@ class App {
                 <button class="pf-btn go" onTap={() => ask(true)}>{p.fme ? "要求回追" : "要求追蹤"}</button>
               )}
             </div>}
-          </Section>
+          </section>
           <Section>
             <div class="pf-lock"><b><i class="ic-em" aria-hidden="true">{lucide("lock", 17)}</i>這是不公開帳號</b><p>對方同意你的追蹤要求之後，才看得到對方看過的片、貼文、片單、粉絲和追蹤名單。</p></div>
           </Section>
@@ -4467,7 +4469,7 @@ class App {
     const lThumb = p.lists && p.lists.length ? await this.listFilmThumbs(p.lists.flatMap((l) => l.f.slice(0, 3))) : () => undefined;
     return (
       <Page title={u.name} subtitle="個人頁" onBack={() => { this.pfMenu = ""; this.back(); }} right={p.self ? undefined : this.profileHead(u.name, !!p.blocked, !!p.following, !!p.bell, u.code, () => this.shareProfile(u.name, false, u.code, { u, counts: p!.counts || null }))}>
-        <Section>
+        <section class="sec pf-sec">
           {this.profileCard(u, p.counts || null, p.self ? "這是你的個人頁（別人看到的不含你設成只有自己看得到的那幾筆）" : "", (kind) => this.openNum(p!.self ? "" : u.name, kind), mutualLine, [...(p.priv ? [{ text: "不公開帳號", tone: "lock" }] : []), ...(p.fme ? [{ text: "追蹤了你", tone: "" }] : [])])}
           {p.blocked ? this.blockedBar(u.name) : <div class="pf-btns">
             {p.self ? (
@@ -4484,10 +4486,9 @@ class App {
                 const sy = this.sync(); if (sy) sy.login();
               }}><span class="lg">登入後追蹤</span><span class="sm">追蹤</span></button>
             )}
-            {p.self ? <button class="pf-btn" onTap={() => this.shareProfile(u.name, true, u.code, { u, counts: p!.counts || null })}>分享</button> : null}
-            {p.self ? <button class="pf-btn icon" aria-label="複製個人頁連結" title="複製個人頁連結" onTap={() => this.copyProfileLink(u.name, true, u.code)}>{LINK_ICON}</button> : null}
+            {p.self ? <button class="pf-btn" onTap={() => this.shareProfile(u.name, true, u.code, { u, counts: p!.counts || null })} onLongPress={() => this.copyProfileLink(u.name, true, u.code)}>分享</button> : null}
           </div>}
-        </Section>
+        </section>
         {p.lists && p.lists.length ? (
           <Section title={`片單（${(p.counts && p.counts.lists) || p.lists.length}）`}>
             <div class="ls-strip" data-k={`lists-${u.name}`}>{p.lists.map((l) => <button class="ls-sl" onTap={() => this.openList(l.code)}>{this.listFan(l, lThumb, 3)}<b>{esc(l.t)}</b><small>{l.nf} 部</small></button>)}</div>

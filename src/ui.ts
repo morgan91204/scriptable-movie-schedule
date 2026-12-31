@@ -1377,9 +1377,8 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .av.emo{font-size:18px;font-weight:400}
 /* 會員外框：頭像外面一圈細的漸層，畫在框外、不佔位置 */
 .av.mb::after{content:"";position:absolute;inset:-3.5px;border-radius:50%;padding:1.8px;background:conic-gradient(from 210deg,#ffb03a,#ff6a4d,#d94fa0,#6d7cff,#ffb03a);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
-.av.big.mb::after{inset:-6px;padding:3px}
+.av.big.mb::after{inset:-6px;padding:3px}.pf-top .av.big.mb{width:76px;height:76px;margin:6px}/* 會員的外圈算在 88 裡面：有沒有會員，暱稱都從同一條線開始 */
 .tab-av .av.mb{width:21px;height:21px}.tab-av .av.emo.mb{font-size:14px}.tab-av .av.mb::after{inset:-3px;padding:1.6px}.tab.on .tab-av .av.mb{box-shadow:none}
-.pf-mb{margin-top:3px;font-size:var(--t-foot);font-weight:600;color:var(--orange-t)}
 .nt-by.inline .av.emo{font-size:11px}
 .pe-top{display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px 0 var(--gap-m)}
 .pe-top .av.big{width:96px;height:96px;font-size:44px}
@@ -1428,17 +1427,18 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .sw-custom{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:var(--t-sub2);color:var(--fg2)}
 .sw-custom.on{color:var(--fg);font-weight:600}
 .sw-custom input{width:44px;height:34px;padding:0;border:0;border-radius:var(--r-md);background:none}
-.pf{padding:16px var(--inset) 12px}
-.pf-top{display:flex;align-items:center;gap:14px}
+.pf-sec{margin-top:var(--gap-m)}.pf-sec .pf-btns{padding:0}.pf-sec .pf-blk{padding:0}/* 個人頁最上面這一段直接放在頁面上，不裝在卡片裡（照 Instagram，使用者定的，2026-12-31） */
+.pf{padding:0 0 16px}
+.pf-top{display:flex;align-items:center;gap:20px}
 .av.big{width:88px;height:88px;font-size:40px}
 .av.big.emo{font-size:48px}
 .pf-body{min-width:0;flex:1}
 .pf-name{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:var(--t-h3);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
-.pf-nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:12px}.pf-nums .pf-stat{gap:2px;padding:8px 0}/* 上下各多 8：一格五十幾點高才好按 */
+.pf-nums{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:16px}.pf-nums .pf-stat{gap:2px;padding:8px 0}/* 上下各多 8：一格五十幾點高才好按 */
 .pf-stat{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:0;text-align:center;color:var(--fg)}
 .pf-stat b{max-width:100%;font-size:var(--t-body);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-stat span{font-size:var(--t-foot);color:var(--fg2);white-space:nowrap}
-.pf-bio{margin-top:8px;font-size:var(--t-sub);line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}
+.pf-bio{margin-top:12px;font-size:var(--t-sub);line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}
 .pf-note{margin-top:8px;font-size:var(--t-cap);color:var(--fg2);overflow-wrap:anywhere}
 .pf-mutual{display:flex;align-items:center;gap:9px;width:100%;margin-top:12px;padding:0;text-align:left;font-size:var(--t-foot);color:var(--fg2);line-height:1.35}
 .pf-faces{flex:none;display:inline-flex}
@@ -1488,14 +1488,14 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .me-inv .mi-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#6d7cff,#d94fa0,#ff7a59,#ffc45c)}
 .me-qs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:var(--inset) 4px}
 .me-q{display:flex;flex-direction:column;align-items:center;color:var(--fg)}
-.me-q .mq-i{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-bottom:6px;border-radius:var(--r-card);background:var(--chip);color:var(--accent)}
+.me-q .mq-i{display:flex;align-items:center;justify-content:center;width:44px;height:32px;margin-bottom:6px;color:var(--accent)}
 .me-q b{font-size:var(--t-foot);font-weight:600}
 .me-q .mq-s{font-size:var(--t-cap);color:var(--fg2)}
 .ac-mark.invite{background:#c2410c}
 /* 「我」頁的捷徑：一排三格（待看、特典、年度回顧），跟卡片同寬、同圓角 */
 .pf-btn{text-align:center;flex:1 1 0;min-width:0;height:var(--h-m);padding:0 10px;border-radius:var(--r-ctl);background:var(--chip);color:var(--fg);font-size:var(--t-sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 窄螢幕（320）：數字和按鈕字縮一點才放得下 */
-@media (max-width:359px){.pf-top{gap:10px}.pf-top .av.big{width:64px;height:64px;font-size:30px}.pf-top .av.big.emo{font-size:36px}.pf-so{width:26px;height:26px;border-radius:var(--r-md)}.pf-stat b{font-size:var(--t-call)}.pf-btn{font-size:var(--t-sub2);padding-left:6px;padding-right:6px}}
+@media (max-width:359px){.pf-top{gap:10px}.pf-top .av.big{width:64px;height:64px;font-size:30px}.pf-top .av.big.emo{font-size:36px}.pf-top .av.big.mb{width:56px;height:56px;margin:4px}.pf-top .av.big.mb::after{inset:-4px;padding:2.5px}.pf-stat b{font-size:var(--t-call)}.pf-btn{font-size:var(--t-sub2);padding-left:6px;padding-right:6px}}
 .pf-btn.go{background:var(--accent-bg);color:#fff}
 .pf-btn .sm{display:none}@media (max-width:359px){.pf-btns .pf-btn .lg{display:none}.pf-btns .pf-btn .sm{display:inline}}
 .pf-btn.icon{flex:none;width:40px;font-size:var(--t-call);font-weight:400;padding:0;display:inline-flex;align-items:center;justify-content:center}.pf-btn.icon svg{display:block}
@@ -1516,10 +1516,9 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .ac-acts .ac-btn{flex:1 1 0;max-width:150px;text-align:center}
 .us-lock{margin-left:5px;font-style:normal;font-size:var(--t-cap2)}
 /* 粉絲、追蹤中：暱稱下面一行小字；點擊範圍 44px 高，排版上不多佔高度 */
-.pf-fol{position:relative;display:flex;flex-wrap:wrap;gap:8px var(--gap-m);/* 字放大折成兩行時，上下兩顆的點擊範圍（44）不疊到 */margin-top:-10px}
-.pf-fol>*{min-height:44px;padding:16px 8px 8px;margin:0 -8px -8px;font-size:var(--t-foot);line-height:20px;color:var(--fg2);white-space:nowrap}
-.pf-fol b{margin-right:2px;color:var(--fg);font-weight:700;font-variant-numeric:tabular-nums}
-.pf-fol~.pf-mb{position:relative;margin-top:8px}
+.pf-fol{display:flex;flex-wrap:wrap;gap:0 32px;margin-top:4px}
+.pf-fol>*{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:44px;padding:4px 0;text-align:left;color:var(--fg)}
+.pf-fol b{font-size:var(--t-body);font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}.pf-fol>*>span{font-size:var(--t-foot);line-height:1.3;color:var(--fg2);white-space:nowrap}
 /* 片單：清單上的一份（海報疊著、名稱、幾部・幾人喜歡、介紹兩行） */
 .ls-fan{display:flex;isolation:isolate}
 .ls-fan>i{position:relative;flex:none;width:26%;aspect-ratio:2/3;border-radius:var(--r-sm);overflow:hidden;background:var(--chip);box-shadow:0 0 0 2px var(--card)}
@@ -2060,11 +2059,6 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .fc-ou .ic-em{margin-right:3px}
 .stub-pv.wide img{width:100%;max-height:none}
 .pf-lk{--s:.75;margin-left:6px;color:var(--fg2)}
-.pf-tag{flex:none;padding:2px 8px;line-height:1.3;border-radius:var(--r-xs);font-size:var(--t-cap2);font-weight:600;background:var(--chip);color:var(--fg2)}
-.pf-tag.good{background:rgba(48,209,88,.18);color:var(--green-t)}
-.pf-tag.warn{background:rgba(255,159,10,.2);color:var(--orange-t)}
-.pf-tag.bad{background:rgba(255,69,58,.18);color:var(--red-t)}
-@media(prefers-color-scheme:dark){.pf-tag.good{color:#30d158}.pf-tag.warn{color:#ffb340}.pf-tag.bad{color:#ff6961}}
 .pf-sub{margin-top:2px;font-size:var(--t-foot);color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .th.focus{margin:8px -8px 0;padding:10px 8px 6px;border-radius:var(--r-box);background:rgba(var(--accent-rgb),.12);box-shadow:0 0 0 1.5px var(--accent) inset}
 .us-days{padding:4px var(--inset) 10px}
@@ -2232,14 +2226,12 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .fd-film{flex:1;min-width:0;padding:0;font-size:var(--t-body);font-weight:700;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
 .fd-film-row .nt-score{flex:none;margin-top:1px;white-space:nowrap}
 /* 社群圖示和頭像、暱稱同一條水平中線；右緣對齊卡片內距（和下面「追蹤中」那格、最右邊的按鈕同一條線） */
-.pf-sos{position:relative;display:flex;gap:var(--gap-s);margin-top:8px}
-.pf-so{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--r-md);border:1px solid var(--line)}
-.pf-so .so{width:15px;height:15px;color:var(--fg2)}
-.pf-so::after{content:"";position:absolute;inset:0 -4px -8px}.pf-so:active{opacity:.6}
-.pf-pills{display:flex;flex-wrap:wrap;gap:6px;padding:0 var(--inset) 12px}
-.pf-pill{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0;padding:3px 10px 3px 8px;border-radius:var(--r-full);border:1px solid var(--line);color:var(--fg2);font-size:var(--t-foot);line-height:1.5}
-.pf-pill>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pf-pill .so{width:13px;height:13px;color:var(--fg2)}
+.pf-pills{display:flex;flex-wrap:wrap;gap:var(--gap-s);margin-top:12px}
+.pf-pill,.pf-mk{height:var(--h-s);border-radius:var(--r-full);display:inline-flex;align-items:center;justify-content:center}
+.pf-pill{position:relative;width:var(--h-s);border:1px solid var(--line);color:var(--fg)}.pf-pill::after{content:"";position:absolute;inset:-6px -4px}.pf-pill:active{opacity:.6}
+.pf-pill .so{width:16px;height:16px;color:var(--fg)}
+.pf-mk{padding:0 12px;font-size:var(--t-foot);font-weight:600;background:var(--chip);color:var(--fg2);white-space:nowrap}.pf-mk.mb{color:var(--orange-t)}.pf-mk.bad{color:var(--red-t)}/* 不能按的標籤是實心、沒有框；能按的社群圖示有框 */
+.pf-name .nw{white-space:nowrap}
 .fd-meta{margin-top:2px;font-size:var(--t-foot);color:var(--fg2)}
 .fd-note{display:flex;align-items:flex-end;gap:var(--gap-s);width:100%;margin-top:8px;padding:9px 12px;border-radius:var(--r-box);background:var(--chip);color:var(--fg);font-size:var(--t-sub);line-height:1.45;text-align:left;overflow-wrap:anywhere}
 .fd-note span{flex:1;min-width:0}
