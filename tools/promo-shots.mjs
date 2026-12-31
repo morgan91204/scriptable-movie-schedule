@@ -50,10 +50,20 @@ export async function demo(film = "") {
     row(E, 9, 1, { at: now - 5 * H, by: U.c, x: "畫面好漂亮，會想再看一次。", lk: { id: 3, n: 5, c: 1 } }),
   ];
   const user = { ...U.me, bio: "一週看一部，最喜歡坐第五排。", pub: true, code: "abc1234", inv: 4 };
-  const counts = { films: mine.length, notes: 9, following: 24, followers: 31, gifts: 6, giftsPub: 1 };
+  const counts = { films: mine.length, notes: 9, following: 24, followers: 31, gifts: 6, giftsPub: 1, year: 14, lists: 3 };
   const g = (d) => now - d * DAY;
+  // 片單：自己的三份、喜歡的兩份；今年看過的
+  const lf = (t) => ({ k: key(t), t, i: id(t) });
+  const listOf = (code, t, x, list, n, ago, more = {}) => ({ code, t, ...(x ? { x } : {}), nf: list.length, n, up: g(ago), films: list.map(lf), ...more });
+  const L = [listOf("rainday1", "下雨天看的片", "外面下雨、不想出門的時候，窩在沙發上看的那幾部。", films.slice(1, 8), 12, 2), listOf("fifthrow", "坐第五排哭出來的片", "", films.slice(3, 7), 0, 9), listOf("secret01", "想帶爸媽去看", "", films.slice(5, 7), 0, 20, { priv: 1 })];
+  const LA = [listOf("azhelist", "會想再看一次的科幻片", "配樂好、銀幕要大。順序就是我推薦的順序。", films.slice(0, 6), 34, 10, { by: U.a }), listOf("azhe0002", "跟朋友一起笑的片", "", films.slice(6, 10), 3, 30, { by: U.a })];
+  const card = ({ films: f, ...l }) => ({ ...l, f: f.slice(0, 5) });
   const social = {
     me: { user, counts, unread: 0 }, mine: { list: mine }, feed: { list: feed, following: 24, more: false, sug: [] }, profile: { user, counts, list: mine },
+    "profile-a": { user: { ...U.a, bio: "科幻片都看，IMAX 優先。", pub: true, code: "azhe123" }, counts: { ...counts, lists: 2 }, list: mine.slice(0, 5).map((e) => ({ ...e, w: undefined })), lists: LA.map(({ by, ...l }) => card(l)), following: true, fme: 1 },
+    lists: { self: true, max: 30, user, list: L.map(card) }, "lists-liked": { list: LA.slice(0, 1).map(card), more: false, next: 1 }, "lists-a": { user: U.a, list: LA.map(({ by, ...l }) => card(l)) }, "list-priv": { pv: [key(films[4])] },
+    listFull: Object.fromEntries([...L.map((l) => [l.code, { ...l, by: U.me, mine: 1, pub: 1 }]), ...LA.map((l) => [l.code, { ...l, pub: 1, my: 1 }])]),
+    list: { user, self: true, entries: mine, total: mine.length },
     // 徽章不暴雷（使用者定的，2026-12-24）：宣傳圖上都是還沒拿到的樣子，暱稱旁邊也不放
     badges: { n: 0, got: [], nu: [], show: "", nth: {}, gat: {}, box: 1, since: "2026-11", mgot: [], mon: { m: "2027-01", th: "start", need: 2, n: 0, soon: 1, f: [] } },
     "year-top": { list: [A, E, B].map(key), at: now, tops: {} }, activity: { list: [] }, gifts: { list: [] }, streams: { map: {} },
@@ -68,7 +78,7 @@ export async function demo(film = "") {
 export const manyWatch = (d) => [...d.watch.slice(0, 3), ...[["奇愛博士：我如何學會停止恐懼並愛上炸彈", "tt0057012"], ["星際效應", "tt0816692"], ["寄生上流", "tt6751668"], ["花樣年華", "tt0118694"], ["牯嶺街少年殺人事件", "tt0101985"], ["媽的多重宇宙", "tt6710474"], ["從前，有個好萊塢", "tt7131622"], ["燃燒女子的畫像", "tt8613070"], ["鐵達尼號", "tt0120338"], ["世界上最爛的人", "tt10370710"], ["陽光普照", "tt9900782"], ["重慶森林", "tt0109424"], ["瘋狂麥斯：憤怒道", "tt1392190"], ["幸福綠皮書", "tt6966692"], ["你的名字", "tt5311514"]].map(([t, fid], i) => ({ key: key(t), title: t, fid, at: now - (20 + i) * H }))];
 export const settings = (d, more = {}) => ({
   favorites: ["vscinemas-xinyi", "vscinemas-jingzhan", "eslite", "showtimes-xinxin", "spot-hs"], ads: 10, homeRail: "hot", railIntro: now, watch: d.watch, favMovies: d.watch.slice(0, 6), favTab: "m", installSeen: true, installOff: true, notifyAsked: 1, notifyNudgeOff: true, logSeen: "9999", noticeSeen: now,
-  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "watch", "pick", "pickNow", "box", "card", "fav", "abroad", "fest", "gift", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "stream", "time", "wfilt"].map((k) => [k + "TourSeen", 1])), ...more,
+  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "watch", "pick", "pickNow", "box", "card", "fav", "abroad", "fest", "gift", "invite", "less", "list", "log", "meetFilm", "meet", "month", "people", "record", "stream", "time", "wfilt"].map((k) => [k + "TourSeen", 1])), ...more,
 });
 /** 開一頁：inn = 用示範帳號登入 */
 export async function open(browser, d, { site, url = "/", inn = false, set = {}, scheme = "dark", scale = 3, w = W, h = HGT }) {
@@ -83,6 +93,11 @@ export async function open(browser, d, { site, url = "/", inn = false, set = {},
     if (op === "sync/qr-poll") out = { st: "wait" };
     if (op === "sync/qr-peek") out = { dev: "Windows・Chrome", opts: [82, 47, 15], ...((r.request().postData() || "").includes("87654321") ? { adm: 1 } : {}) }; // 87654321：管理員的手機
     if (op === "film-picks") { const kinds = [{ rt: 118, g: [28, 12], s: ["nf"], c: 12 }, { rt: 95, g: [35], s: ["dp"], c: 0 }, { rt: 88, g: [16, 10751, 35], f: ["pt"], c: 6 }, { rt: 142, g: [18, 80] }]; let ids = []; try { ids = JSON.parse(r.request().postData()).ids; } catch (_) {} out = { films: Object.fromEntries(ids.map((x, i) => [x, { tm: 900 + i, y: 2026, i: "示範用的劇情簡介。", ...kinds[i % 4] }])) }; }
+    const b = (() => { try { return JSON.parse(r.request().postData() || "{}"); } catch (_) { return {}; } })();
+    if (op === "profile" && b.name === "阿哲") out = d.social["profile-a"];
+    if (op === "lists" && (b.liked || b.name)) out = d.social[b.liked ? "lists-liked" : "lists-a"];
+    if (op === "list-get") { const l = (d.social.listFull || {})[b.code]; if (!l) return r.fulfill({ status: 404, json: { error: "list gone" } }); out = { list: l }; }
+    if (op === "year-list") { const all = d.social.mine.list, now = new Date(Date.now() + 8 * 36e5).getUTCFullYear(), y = b.year || now; out = { self: !b.name, year: y, now, years: [...new Set([now, ...all.map((e) => Number(e.seen.slice(0, 4)))])].sort((p, q) => q - p), user: b.name ? d.social["profile-a"].user : d.social.me.user, list: all.filter((e) => e.seen.slice(0, 4) === String(y)), undated: b.name ? 0 : 3 }; }
     if (m && op === "mine") out = { list: out.list.filter((e) => e.k === m), one: 1 };
     if (m && op === "entry") out = { entry: d.social.mine.list.find((e) => e.k === m) || null };
     return r.fulfill({ json: { ok: true, ...out } });
@@ -129,6 +144,16 @@ export async function ready(page) {
   if (bad.length) throw new Error("思源黑體沒載到：" + bad.join(""));
 }
 const top = (page, sel, off = 60) => page.evaluate(([sel, off]) => { const e = document.querySelector(sel); if (e) { const y = window.scrollY + e.getBoundingClientRect().top - off; window.scrollTo(0, y); } }, [sel, off]);
+/** 片單、今年那幾頁（design-check、textsize-check 共用） */
+const numAt = (k) => async (p) => { await tab(p, "個人頁"); await p.locator(".pf-stat.k-" + k).click(); await p.locator(k === "year" ? ".ly-sum" : ".ls-row").first().waitFor(); await settle(p, 1800); };
+const listAt = async (p) => { await p.locator(".ls-hd").waitFor(); await settle(p, 2000); };
+const listEditAt = async (p) => { await listAt(p); await p.getByText("編輯片單", { exact: true }).click(); await p.locator(".le-r").first().waitFor(); await settle(p, 1200); };
+export const LISTS = {
+  // 片單、今年：我的片單、喜歡的、一份（自己的、別人的、看不到了）、編輯（選單開著、改過要離開）、挑片（看過、搜尋）、別人的個人頁
+  lists: { inn: true, go: numAt("lists") }, listsLiked: { inn: true, go: async (p) => { await numAt("lists")(p); await p.locator(".seg button").nth(1).click(); await settle(p, 1200); } }, listMine: { inn: true, url: () => "/?l=rainday1", go: listAt }, listOther: { inn: true, url: () => "/?l=azhelist", go: listAt }, listGuest: { url: () => "/?l=azhelist", go: listAt }, listGone: { url: () => "/?l=nothere1", go: async (p) => { await p.locator(".ls-gone").waitFor(); await settle(p, 500); } },
+  listEdit: { inn: true, url: () => "/?l=rainday1", go: listEditAt }, listMenu: { inn: true, url: () => "/?l=rainday1", go: async (p) => { await listEditAt(p); await p.locator(".le-m").nth(1).click(); await p.locator(".le-menu").waitFor(); await settle(p, 400); } }, listNew: { inn: true, go: async (p) => { await numAt("lists")(p); await p.locator(".bar .bell").click(); await p.locator("[name=lnm]").waitFor(); await settle(p, 500); } }, listPick: { inn: true, url: () => "/?l=rainday1", go: async (p) => { await listEditAt(p); await p.locator(".le-add .btn").click(); await p.locator(".ck").first().waitFor(); await p.locator(".item.tap .ck:not(.on)").first().click(); await settle(p, 1500); } },
+  year: { inn: true, go: numAt("year") }, userLists: { inn: true, url: () => "/?u=" + encodeURIComponent("阿哲"), go: async (p) => { await p.locator(".ls-strip").waitFor(); await settle(p, 2000); } },
+};
 /** 每一張畫面怎麼走到 */
 export const SHOTS = {
   home: { set: {}, inn: true, go: async (p) => { await p.locator(".fc,.item,.fav-c").first().waitFor(); } },

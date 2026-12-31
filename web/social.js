@@ -19,10 +19,13 @@
 //   invite        自己邀請了誰、幾位、是不是會員
 //   invite-who    邀請代號是誰的（不用登入；只給邀請人的暱稱、頭像和幾位，不說其他被邀請的是誰）
 //   meet-…        揪人看電影（web/meet.js）：meet-put 建立、meet-get 看、meet-ans／meet-unans 回覆和刪掉、meet-kick／meet-pick／meet-del 揪的人用、meet-mine 我的
+//   lists、list-… 片單（web/lists.js）：lists 一個人的／喜歡的、list-get 一份、list-save 新增或編輯、list-del、list-like 喜歡、list-report 檢舉
+//   year-list     今年（或某一年）看過的片，照月份排
 //   wipe          刪掉帳號的片單和社交資料（一次處理 20 筆，回傳還剩幾筆，App 送到 0 為止）
 import { monthInit, monthIds, monthCount, monthNow, monthGot, monthTodo, monthAdmin, monthWipe, monthOf, monthAdd, monthStart } from "./month.js";
 import { MONTHS, WEEKS } from "./month-plan.js";
 import { meet, meetCount, meetInit, meetWipe } from "./meet.js";
+import { lists, listsInit, listsWipe, listsCut, listsRetag, listsAdmin, listCount, listCards, likeNote, thisYear } from "./lists.js";
 import { cleanIntro, creditsOf, introAny } from "../tools/intro-text.mjs";
 import { askFilm, checkPoster, freshRun, overdue, putIntro, today as dayNum } from "../tools/tmdb-fresh.mjs";
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -46,7 +49,7 @@ const udev = (uid) => "u_" + uid.slice(0, 40);
 let schemaMem = "";
 function schemaVer() {
   if (schemaMem) return schemaMem;
-  const src = [schemaAll, monthInit, meetInit].map(String).join("\n");
+  const src = [schemaAll, monthInit, meetInit, listsInit].map(String).join("\n");
   let a = 0x811c9dc5, b = 5381;
   for (let i = 0; i < src.length; i++) { const c = src.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = (Math.imul(b, 33) + c) | 0; }
   return (schemaMem = `${src.length}-${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`);
@@ -68,6 +71,7 @@ function schemaAll(sql) {
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'bn'").toArray().length) for (const c of ["bn INTEGER NOT NULL DEFAULT 0", "bt INTEGER NOT NULL DEFAULT 0", "bd TEXT NOT NULL DEFAULT ''", "bs TEXT NOT NULL DEFAULT ''"]) sql.exec("ALTER TABLE users ADD COLUMN " + c);
   monthInit(sql); // 每月限定（web/month.js）
   meetInit(sql); // 揪人看電影（web/meet.js）
+  listsInit(sql); // 片單（web/lists.js）
   // how = 觀影方式（後來才加的欄位）：cinema 電影院／second 二輪電影院／stream 串流，可以複選，用逗號接
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'how'").toArray().length) sql.exec("ALTER TABLE entries ADD COLUMN how TEXT NOT NULL DEFAULT ''");
   // more = 同一部片看了不只一次時，較早的那幾次（JSON：[{ seen, loc, wth }]）；seen／loc／wth 這三欄永遠是最近的那一次
@@ -928,6 +932,7 @@ function blockCut(sql, a, b) {
   untagAll(sql, b, a);
   untagAll(sql, a, b);
   sql.exec("DELETE FROM entry_likes WHERE (uid = ? AND by = ?) OR (uid = ? AND by = ?)", a, b, b, a);
+  listsCut(sql, a, b);
   sql.exec('DELETE FROM activity WHERE ("to" = ? AND actor = ?) OR ("to" = ? AND actor = ?)', a.slice(0, 40), b, b.slice(0, 40), a);
 }
 const BELL_MAX = 200, BELL_DAY = 3; // 最多開幾個人的鈴鐺；同一個人一天最多通知幾則新貼文
@@ -1000,6 +1005,7 @@ export function wipeRows(sql, uid) {
   sql.exec("DELETE FROM users WHERE uid = ?", uid);
   monthWipe(sql, uid);
   meetWipe(sql, uid);
+  listsWipe(sql, uid);
   sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);
   sql.exec("DELETE FROM gifts WHERE uid = ?", uid);
   sql.exec("DELETE FROM year_tops WHERE uid = ?", uid);
@@ -1058,6 +1064,11 @@ function entryFull(sql, viewer, r) {
     const vs = viewsOf(r);
     if (vs.length) out.vs = vs.map((v) => ({ seen: v.seen, ...(v.loc ? { loc: v.loc } : {}), ...(v.tm ? { tm: v.tm } : {}), w: v.wth.split(",").filter(Boolean).map((id) => one(sql, "SELECT * FROM users WHERE uid = ? AND hidden = 0", id)).filter(Boolean).map(userOut) }));
   }
+  return withOut(sql, viewer, r, out);
+}
+/** 「今年看過」一次列一整年：只給片名、日期、分數、地點、跟誰看、看過幾次，不帶貼文內容、照片和特典件數 */
+const entrySlim = (sql, viewer, r) => { const { x, sp, pn, ed, ...out } = entryOut(r); return withOut(sql, viewer, r, { ...out, x: "", sp: 0 }); };
+function withOut(sql, viewer, r, out) {
   const ids = String(r.wth || "").split(",").filter(Boolean);
   if (!ids.length) return out;
   const w = []; let wn = 0;
@@ -1126,6 +1137,7 @@ export function growth(sql) {
       gift: cnt("SELECT COUNT(DISTINCT uid) AS u, COUNT(*) AS n FROM gifts"),
       photo: cnt("SELECT COUNT(DISTINCT uid) AS u, COUNT(*) AS n FROM uploads WHERE gone = 0 AND kind != 'stub'"),
       top: cnt("SELECT COUNT(DISTINCT uid) AS u, COUNT(*) AS n FROM year_tops"), grid: cnt("SELECT COUNT(DISTINCT uid) AS u, COUNT(*) AS n FROM year_grids"),
+      list: cnt("SELECT COUNT(DISTINCT uid) AS u, COUNT(*) AS n FROM lists"), llike: cnt("SELECT COUNT(DISTINCT by) AS u, COUNT(*) AS n FROM list_likes"),
       bell: cnt("SELECT COUNT(DISTINCT a) AS u, COUNT(*) AS n FROM bells"),
     },
   };
@@ -1284,11 +1296,14 @@ async function inviteCount(sql, uid, code) {
 }
 /** viewer 看得到 u 的片單、貼文、粉絲和追蹤名單嗎：公開帳號誰都可以；不公開的只有本人和他同意追蹤的人 */
 const canSee = (sql, viewer, u) => !!u.pub || u.uid === viewer || !!(viewer && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", viewer, u.uid));
-function counts(sql, uid, onlyPublic) {
-  const w = onlyPublic ? " AND priv = 0" : "";
+/** full = 個人頁的五個數字連同「今年」「片單」；不公開帳號沒追蹤的人看不到那兩個。今年：別人只算每部片最近一次觀影，自己的每一次都算 */
+function counts(sql, uid, onlyPublic, full = false) {
+  const w = onlyPublic ? " AND priv = 0" : "", y = String(thisYear());
+  const e = one(sql, "SELECT COUNT(*) AS films, SUM(x != '') AS notes, SUM(seen GLOB ?" + (onlyPublic ? "" : " OR more GLOB ?") + ") AS year FROM entries WHERE uid = ?" + w, y + "-[0-9][0-9]*", ...(onlyPublic ? [] : [`*"seen":"${y}-[0-9][0-9]*`]), uid);
   return {
-    films: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + w, uid).c,
-    notes: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ? AND x != ''" + w, uid).c,
+    films: e.films,
+    notes: e.notes || 0,
+    ...(full ? { year: e.year || 0, lists: listCount(sql, uid, onlyPublic) } : {}),
     // giftsPub = 別人看得到的張數（分享出去的名片用這個，不把「只有自己看得到」的片算進去）
     ...(onlyPublic ? {} : { giftsPub: one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ? AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)", uid, uid).c }),
     gifts: one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ?" + (onlyPublic ? " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)" : ""), ...(onlyPublic ? [uid, uid] : [uid])).c,
@@ -1831,6 +1846,8 @@ export async function social(hub, path, b, ip = "") {
     }
     return json(withAuthors(sql, r, uid, m));
   }
+  const listCtx = { sql, uid, me, hub, canSee, blockedBy, blockedEither, keyNow, okKey, okDev, cleanTitle, cleanBio, bioHasContact, LINKY, userOut, notify, quotaOk, tooFast, viewsOf, entrySlim };
+  { const r = await lists(listCtx, op, b); if (r) return r; }
   if (op === "profile") {
     const u = /^[a-z0-9]{7}$/.test(String(b.code || "")) ? one(sql, "SELECT * FROM users WHERE code = ?", String(b.code)) : one(sql, "SELECT * FROM users WHERE name = ?", String(b.name || ""));
     if (!u || (u.hidden && u.uid !== uid) || blockedBy(sql, u.uid, uid)) return json({ error: "not found" }, 404); // 被他封鎖的人：跟找不到一樣
@@ -1850,7 +1867,7 @@ export async function social(hub, path, b, ip = "") {
       const rows = all(sql, "SELECT x.name, x.color, x.emoji, x.photo, x.bn, x.bd, x.bl, x.mem, x.mh FROM follows mine JOIN follows theirs ON theirs.a = mine.b AND theirs.b = ? JOIN users x ON x.uid = mine.b AND x.pub = 1 AND x.hidden = 0 WHERE mine.a = ? ORDER BY theirs.at DESC LIMIT 50", u.uid, uid);
       if (rows.length) mutual = { list: rows.slice(0, 3).map(userOut), more: Math.max(0, rows.length - 3) };
     }
-    return json({ ok: true, ...(fme ? { fme: 1 } : {}), ...(!self && !u.pub ? { priv: 1 } : {}), user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u), ...linksOut(u), ...bgsOut(sql, u) }, self, since: u.at, counts: counts(sql, u.uid, !self), dist, list, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT 10", ...(self ? [u.uid] : [u.uid, u.uid])).map(giftOut), following: !!(uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)), ...(u.pub ? {} : { private: true }), ...(mutual ? { mutual } : {}), ...(iBlocked ? { blocked: 1 } : {}), ...(uid && !self && one(sql, "SELECT 1 AS x FROM bells WHERE a = ? AND b = ?", uid, u.uid) ? { bell: 1 } : {}), favs: favPubOf(sql, u.uid) });
+    return json({ ok: true, ...(fme ? { fme: 1 } : {}), ...(!self && !u.pub ? { priv: 1 } : {}), user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u), ...linksOut(u), ...bgsOut(sql, u) }, self, since: u.at, counts: counts(sql, u.uid, !self, true), ...(listCount(sql, u.uid, !self) ? { lists: listCards(listCtx, u.uid, self) } : {}), dist, list, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT 10", ...(self ? [u.uid] : [u.uid, u.uid])).map(giftOut), following: !!(uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)), ...(u.pub ? {} : { private: true }), ...(mutual ? { mutual } : {}), ...(iBlocked ? { blocked: 1 } : {}), ...(uid && !self && one(sql, "SELECT 1 AS x FROM bells WHERE a = ? AND b = ?", uid, u.uid) ? { bell: 1 } : {}), favs: favPubOf(sql, u.uid) });
   }
   if (op === "gifts") {
     // 特典收藏牆：不給暱稱 = 自己的；別人的要看得到他的個人頁才行，而且設成「只有自己看得到」的那幾部片不列
@@ -1975,7 +1992,7 @@ export async function social(hub, path, b, ip = "") {
     return json(r.error ? r : { ...r, plan: MONTHS, weeks: WEEKS }, r.error ? 400 : 200);
   }
   const seenOf = () => one(sql, 'SELECT at, dev FROM activity_seen WHERE "to" = ?', uid.slice(0, 40)) || { at: 0, dev: 0 };
-  if (op === "me") return json({ ok: true, ...((n) => (n ? { meets: n } : {}))(meetCount(sql, uid)), ...((s) => ({ unread: one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', uid.slice(0, 40), s.at).c, ...(s.dev ? { dev: s.dev } : {}) }))(seenOf()), ...(isAdmin ? { admin: true } : {}), user: me ? { ...userOut(me), bio: me.bio || "", code: codeOf(sql, me), ...linksOut(me), ...bgsOut(sql, me), pub: !!me.pub, hidden: !!me.hidden, canRename: Date.now() - me.named > RENAME_EVERY, inv: inviteN(sql, uid), ...(me.mem ? { mem: me.mem, ...(me.mh ? { mh: 1 } : {}) } : {}) } : null, counts: counts(sql, uid, false) });
+  if (op === "me") return json({ ok: true, ...((n) => (n ? { meets: n } : {}))(meetCount(sql, uid)), ...((s) => ({ unread: one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', uid.slice(0, 40), s.at).c, ...(s.dev ? { dev: s.dev } : {}) }))(seenOf()), ...(isAdmin ? { admin: true } : {}), user: me ? { ...userOut(me), bio: me.bio || "", code: codeOf(sql, me), ...linksOut(me), ...bgsOut(sql, me), pub: !!me.pub, hidden: !!me.hidden, canRename: Date.now() - me.named > RENAME_EVERY, inv: inviteN(sql, uid), ...(me.mem ? { mem: me.mem, ...(me.mh ? { mh: 1 } : {}) } : {}) } : null, counts: counts(sql, uid, false, true) });
   if (op === "invite") {
     if (!me) return json({ error: "need name" }, 409); // 還沒取暱稱：朋友不知道是誰邀請的，先去取
     const list = all(sql, "SELECT u.*, i.at AS iat FROM invites i JOIN users u ON u.uid = i.uid WHERE i.by = ? AND i.uid != '' ORDER BY i.at", uid);
@@ -2012,6 +2029,15 @@ export async function social(hub, path, b, ip = "") {
         const key = "like:" + r.k;
         let it = votes[key];
         if (!it) { it = votes[key] = { kind: "like", k: r.k, title: r.title, at: r.at, n: 0, who: [], ...(r.at > seen ? { fresh: 1 } : {}) }; items.push(it); }
+        it.n++;
+        const a = actorOf(r.actor); if (a && it.who.length < 2 && !it.who.some((x) => x.name === a.name)) it.who.push(a);
+      } else if (r.kind === "llike") {
+        // 喜歡我的片單：同一份的合成一列；沒有公開個人頁的寫「有人」
+        const l = likeNote(sql, r);
+        if (!l) continue;
+        const key = "llike:" + r.k;
+        let it = votes[key];
+        if (!it) { it = votes[key] = { kind: "llike", ...l, at: r.at, n: 0, who: [], ...(r.at > seen ? { fresh: 1 } : {}) }; items.push(it); }
         it.n++;
         const a = actorOf(r.actor); if (a && it.who.length < 2 && !it.who.some((x) => x.name === a.name)) it.who.push(a);
       } else if (r.kind === "reply") {
@@ -2928,7 +2954,7 @@ export function filmMove(sql, from, to, only, dry) {
 /** 改記編號（不搬資料）：k 底下記著 fid 的片單、特典改記成 nf。dry = 只算不寫 */
 export function fidRetag(sql, k, fid, nf, dry) {
   const entries = one(sql, "SELECT COUNT(*) AS c FROM entries WHERE k = ? AND fid = ?", k, fid).c, gifts = one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE k = ? AND fid = ?", k, fid).c;
-  if (!dry) { sql.exec("UPDATE entries SET fid = ? WHERE k = ? AND fid = ?", nf, k, fid); sql.exec("UPDATE gifts SET fid = ? WHERE k = ? AND fid = ?", nf, k, fid); }
+  if (!dry) { sql.exec("UPDATE entries SET fid = ? WHERE k = ? AND fid = ?", nf, k, fid); sql.exec("UPDATE gifts SET fid = ? WHERE k = ? AND fid = ?", nf, k, fid); listsRetag(sql, keyNow, k, fid, nf); }
   return { entries, gifts };
 }
 /** 復原一次「分開」之後：把那條例外拿掉 */
@@ -2975,6 +3001,7 @@ export function filmAudit(sql) {
 }
 export function socialAdmin(hub, b) {
   const sql = hub.state.storage.sql;
+  if (["lists", "list-hide", "list-clear"].indexOf(b.op) >= 0) return listsAdmin({ sql, keyNow }, b);
   const row = (u) => ({ ...userOut(u), pub: !!u.pub, hidden: !!u.hidden, films: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?", u.uid).c, reports: all(sql, "SELECT why, COUNT(*) AS c FROM user_reports WHERE uid = ? GROUP BY why", u.uid).reduce((o, r) => ({ ...o, [r.why]: r.c }), {}) });
   const u = b.name ? one(sql, "SELECT * FROM users WHERE name = ?", String(b.name)) : null;
   if (b.op === "hide" || b.op === "rename" || b.op === "clear") {

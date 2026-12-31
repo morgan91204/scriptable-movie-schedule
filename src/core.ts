@@ -39,6 +39,7 @@ export interface Pick {
 export interface Settings {
   diarySort?: string; // 片單、貼文清單的排法（DIARY_SORTS 的 id）
   giftSort?: string; // 特典收藏的排法（GIFT_SORTS 的 id）
+  listTourSeen?: number; // 個人頁「今年、片單」的示範看過了
   meetTourSeen?: number; // 揪人看的示範看過了
   meetFilmTourSeen?: number; // 電影頁分享選單「揪人看」的示範看過了
   lessTourSeen?: number; // 看過「少看這位片友」的示範了（每台裝置一次）
@@ -5108,6 +5109,30 @@ export const favRelease = (f: FavMovie): string | undefined => {
   const y = id && l.some((x) => x.fid !== id) ? Math.max(0, ...l.filter((x) => x.fid === id && x.src !== "片庫").map((x) => x.year)) || favYear(f, id) : 0;
   return y ? `${y}-01-01` : undefined;
 };
+/** 片單裡的一部片（web/lists.js）：k 片名鍵、t 片名、i 電影編號、y 上映年（只有沒編號的才存） */
+export interface ListFilm { k: string; t: string; i?: string; y?: number }
+/** 清單上的一份片單：nf 幾部、n 幾人喜歡、up 更新時間、f 前五部（疊海報用） */
+export interface ListCard { code: string; t: string; x?: string; nf: number; n: number; up: number; priv?: number; hidden?: number; f: ListFilm[]; by?: Profile; rep?: number }
+export interface ListFull { code: string; t: string; x?: string; nf: number; n: number; up: number; films: ListFilm[]; by: Profile; mine?: number; priv?: number; hidden?: number; pub?: number; my?: number }
+export const LIST_MAX = 30, LIST_FILMS = 100;
+export const listFav = (f: ListFilm): FavMovie => ({ key: f.k, title: f.t, at: 0, ...(f.i && /^tt\d+$/.test(f.i) ? { fid: f.i } : f.y ? { fid: `k:${favBase({ title: f.t })}|${f.y}` } : {}), ...(f.y ? { y: f.y } : {}) });
+/** 片單裡這部片是哪一年的（照編號查，查不到回 0）、海報要照哪一年找；片名有同名的別部片、又沒有編號和年份可以分的，ok 是 false（寧可不放海報） */
+export function listFilmInfo(f: ListFilm): { y: number; release?: string; ok: boolean } {
+  const fav = listFav(f), tt = /^tt\d+$/.test(f.i || "") ? f.i! : "";
+  if (tt) return { y: favYear(fav, tt), release: favRelease(fav), ok: true };
+  const cf = catalogHit(f.t), same = (filmIxNow && filmIxNow.by[favBase(fav)]) || [];
+  if (f.i && cf && `tm${cf.tmdb}` === f.i) return { y: cf.y || 0, ok: true };
+  if (f.y) return { y: f.y, release: `${f.y}-01-01`, ok: true };
+  return { y: 0, ok: new Set(same.map((x) => x.fid)).size < 2 };
+}
+/** 挑進片單時記成哪一部：跟評分、收藏同一套認定（dataKey、電影編號）；沒有編號的才記上映年 */
+export async function listFilmOf(title: string, release?: string | null, fid?: string): Promise<ListFilm> {
+  await dataReady();
+  const rel = release || releaseOf(title) || undefined, k = dataKey(title, rel);
+  const i = /^(tt|tm)\d+$/.test(fid || "") ? fid! : isMono(title) ? "" : await fidForKey(k).catch(() => "");
+  const y = Number(String(rel || "").slice(0, 4)) || 0;
+  return { k, t: title, ...(/^(tt|tm)\d+$/.test(i) ? { i } : y ? { y } : {}) };
+}
 /** 舊的收藏補出品年（只多一格）：有編號、查得到才補，補過就不再動。只存在這台，不觸發同步（免得久沒開的裝置蓋掉新的） */
 export function favFill(s: Settings): boolean {
   if (!filmIxNow) return false;
@@ -6797,7 +6822,7 @@ export async function socialCall(op: string, body: Record<string, unknown> = {})
 }
 const SOCIAL_ERR: Record<string, string> = {
   "not signed in": "登入已經失效，請重新登入", "need name": "先取一個暱稱，朋友才知道是誰邀請的", busy: "伺服器暫時忙不過來，請稍後再試", "too many": "操作太頻繁，請稍後再試", "bad handle": "社群帳號只要填帳號名稱（英文、數字、底線、句點）", "bad name": "暱稱要 2～16 個字，只能用中英文、數字和底線", "name taken": "這個暱稱有人用了，換一個",
-  "rename later": "暱稱 14 天內只能改一次", "too many avatars": "今天換太多次頭像了（每天 5 次）", "too many stubs": "今天回報太多次了，明天再回報", "in use": "現在用的這張不能移除，先換一張再移除", "avatar gone": "這張照片已經不在了", "bad photo": "這張照片不能用，請重新上傳", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "too many gifts": "特典記到上限了（一部片 20 張、總共 500 張）", "no links": "名稱和影城不能放網址或帳號", "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
+  "rename later": "暱稱 14 天內只能改一次", "too many avatars": "今天換太多次頭像了（每天 5 次）", "too many stubs": "今天回報太多次了，明天再回報", "in use": "現在用的這張不能移除，先換一張再移除", "avatar gone": "這張照片已經不在了", "bad photo": "這張照片不能用，請重新上傳", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "too many gifts": "特典記到上限了（一部片 20 張、總共 500 張）", "no links": "名稱和影城不能放網址或帳號", "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "list gone": "這份片單看不到了", "no name": "還沒取名稱", "too long": "名稱最多 30 個字、介紹最多 200 個字", "no films": "至少要有一部電影", "too many films": "一份片單最多 100 部", "too many lists": "最多 30 份片單，先刪掉用不到的", "own list": "這是你自己的片單", "no profile": "先取一個暱稱", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
 };
 /** 帳號功能：做不成就丟出看得懂的錯誤 */
 export async function social<T = any>(op: string, body: Record<string, unknown> = {}): Promise<T> {
@@ -6877,7 +6902,7 @@ export interface FeedRef { n: string; k: string; r?: string; o?: number }
 export interface FeedSug { name: string; color: string; emoji?: string; ph?: string; mb?: number; n: number; same?: number }
 export interface FeedLikes { id?: number; n: number; my?: number; who?: string[]; c?: number; c1?: { name: string; x: string } }
 /** 通知頁的一列：up 有人推我的貼文／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
-export interface Activity { id?: number; note?: number /* 是哪一則貼文（編號） */; kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "post" | "follow" | "request" | "accepted" | "invite" | "meet" | "meetset"; seat?: number /* 邀請：是第幾位 */; at: number; n: number; who: { name: string; color: string; emoji?: string; ph?: string; bg?: string; mb?: number }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
+export interface Activity { id?: number; note?: number /* 是哪一則貼文（編號） */; kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "post" | "follow" | "request" | "accepted" | "invite" | "meet" | "meetset" | "llike" /* 喜歡我的片單：k 是片單代號、title 是名稱 */; seat?: number /* 邀請：是第幾位 */; at: number; n: number; who: { name: string; color: string; emoji?: string; ph?: string; bg?: string; mb?: number }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
 /** 通知上的時間：剛剛、幾分鐘、幾小時、幾天，再久就寫日期 */
 /** 首頁的年度回顧卡片（期間限定）：12 月顯示今年的、1 月顯示去年的；其他月份不顯示（回傳 0） */
 export function yearCardYear(): number {
@@ -6895,7 +6920,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "wfilt" | "stream" | "streamgo" | "pick" | "pickgo" | "pkfilm" | "pknow" | "pknowgo" | "textsize" | "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "bvideo" | "bvshare" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
+export function useEvent(e: "wfilt" | "stream" | "streamgo" | "pick" | "pickgo" | "pkfilm" | "pknow" | "pknowgo" | "textsize" | "mcard" | "mshare" | "lopen" | "lshare" | "lsave" | "llink" | "yrlist" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "bvideo" | "bvshare" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {
@@ -7045,7 +7070,7 @@ export function agoLabel(at: number): string {
   if (m < 60 * 24 * 30) return `${Math.floor(m / 1440)} 天`;
   return noteDate(at);
 }
-export interface SocialCounts { films: number; notes: number; following: number; followers: number; gifts?: number; giftsPub?: number }
+export interface SocialCounts { films: number; notes: number; following: number; followers: number; gifts?: number; giftsPub?: number; year?: number /* 今年看過幾部 */; lists?: number /* 幾份片單 */ }
 export const PROFILE_COLORS: { id: string; hex: string }[] = [
   { id: "blue", hex: "#0a84ff" }, { id: "green", hex: "#30b158" }, { id: "orange", hex: "#ff9f0a" }, { id: "red", hex: "#ff453a" },
   { id: "purple", hex: "#bf5af2" }, { id: "pink", hex: "#ff375f" }, { id: "teal", hex: "#40c8e0" }, { id: "gray", hex: "#8e8e93" },

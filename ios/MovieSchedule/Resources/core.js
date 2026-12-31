@@ -50,6 +50,8 @@
     INDIE: () => INDIE,
     INTRO_NOW_URL: () => INTRO_NOW_URL,
     INVITE_CODE: () => INVITE_CODE,
+    LIST_FILMS: () => LIST_FILMS,
+    LIST_MAX: () => LIST_MAX,
     LUX_AT: () => LUX_AT,
     MAC_STATE: () => MAC_STATE,
     MAPS_LABEL: () => MAPS_LABEL,
@@ -347,6 +349,9 @@
     lateHome: () => lateHome,
     lateIsTonight: () => lateIsTonight,
     linkMovies: () => linkMovies,
+    listFav: () => listFav,
+    listFilmInfo: () => listFilmInfo,
+    listFilmOf: () => listFilmOf,
     loadAbroad: () => loadAbroad,
     loadBoxFor: () => loadBoxFor,
     loadBoxOffice: () => loadBoxOffice,
@@ -5636,6 +5641,24 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const y = id && l.some((x) => x.fid !== id) ? Math.max(0, ...l.filter((x) => x.fid === id && x.src !== "片庫").map((x) => x.year)) || favYear(f, id) : 0;
     return y ? `${y}-01-01` : void 0;
   };
+  var LIST_MAX = 30;
+  var LIST_FILMS = 100;
+  var listFav = (f) => ({ key: f.k, title: f.t, at: 0, ...f.i && /^tt\d+$/.test(f.i) ? { fid: f.i } : f.y ? { fid: `k:${favBase({ title: f.t })}|${f.y}` } : {}, ...f.y ? { y: f.y } : {} });
+  function listFilmInfo(f) {
+    const fav = listFav(f), tt = /^tt\d+$/.test(f.i || "") ? f.i : "";
+    if (tt) return { y: favYear(fav, tt), release: favRelease(fav), ok: true };
+    const cf = catalogHit(f.t), same = filmIxNow && filmIxNow.by[favBase(fav)] || [];
+    if (f.i && cf && `tm${cf.tmdb}` === f.i) return { y: cf.y || 0, ok: true };
+    if (f.y) return { y: f.y, release: `${f.y}-01-01`, ok: true };
+    return { y: 0, ok: new Set(same.map((x) => x.fid)).size < 2 };
+  }
+  async function listFilmOf(title, release, fid) {
+    await dataReady();
+    const rel = release || releaseOf(title) || void 0, k = dataKey(title, rel);
+    const i = /^(tt|tm)\d+$/.test(fid || "") ? fid : isMono(title) ? "" : await fidForKey(k).catch(() => "");
+    const y = Number(String(rel || "").slice(0, 4)) || 0;
+    return { k, t: title, .../^(tt|tm)\d+$/.test(i) ? { i } : y ? { y } : {} };
+  }
   function favFill(s) {
     if (!filmIxNow) return false;
     let hit = false;
@@ -7101,6 +7124,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）",
     "bad week": "年份、週次或版本不對",
     "forbidden": "只有管理員可以操作",
+    "list gone": "這份片單看不到了",
+    "no name": "還沒取名稱",
+    "too long": "名稱最多 30 個字、介紹最多 200 個字",
+    "no films": "至少要有一部電影",
+    "too many films": "一份片單最多 100 部",
+    "too many lists": "最多 30 份片單，先刪掉用不到的",
+    "own list": "這是你自己的片單",
+    "no profile": "先取一個暱稱",
     "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式"
   };
   async function social(op, body = {}) {
@@ -9096,7 +9127,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.31-1723",
+    version: "2026.12.31-2046",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

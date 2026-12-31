@@ -1,7 +1,7 @@
 // 文字放大檢查：用本機建好的網頁版（web/site/，先跑 ./build.sh）＋正式網站的資料，把每一頁用不同寬度、不同文字倍率打開，
 // 找出被切掉、超出框、疊在一起、超出螢幕的字。改版面後跑一次；有問題就結束碼 1。
 // node tools/textsize-check.mjs [頁面,…|all] [寬度:倍率,…] [截圖資料夾] [full = 截整頁]
-import { launch, demo, open, settle, tab, SHOTS } from "./promo-shots.mjs";
+import { launch, demo, open, settle, tab, SHOTS, LISTS } from "./promo-shots.mjs";
 import { measure } from "./textsize-measure.mjs";
 import { ADMIN } from "./admin-shots.mjs";
 import fs from "fs"; import path from "path";
@@ -9,8 +9,8 @@ const [,, pp="all", mm="320:1,320:1.5,390:1,390:1.2,390:1.5,1024:1.5", out="", f
 const site="https://movietimetw.com"; const b=await launch(), d=await demo();
 const click=(p,t)=>p.locator("#root .item, #root button").filter({hasText:t}).first().click();
 const setting=async(p)=>{await tab(p,"個人頁");await p.locator("[aria-label=設定],.bar button").last().click();await settle(p,900);};
-const X={...SHOTS,...ADMIN,login:{go:async p=>{await tab(p,"個人頁");await p.locator("#root .me-login .btn").click();await p.locator(".lq-q.on").waitFor();await settle(p,500);}},qrOk:{inn:true,url:()=>"/?ql=12345678",go:async p=>{await p.locator(".qk-n button").nth(1).click();await settle(p,500);}},settings:{inn:true,go:setting},textsize:{inn:true,go:async p=>{await setting(p);await click(p,"文字大小");await settle(p,600);}},cities:{go:async p=>{await tab(p,"影城");await settle(p,800);}},diarytop:{inn:true,go:async p=>{await tab(p,"個人頁");await settle(p,1500);}},old:{go:async p=>{await tab(p,"電影");await p.getByText("歷年電影",{exact:true}).first().click();await settle(p,2000);}},fest:{go:async p=>{await tab(p,"電影");await p.getByText("影展",{exact:true}).first().click();await settle(p,2000);}}};
-const names=pp==="all"?["home","movies","film","cinema","cities","social","diarytop","diary","soon","old","fest","settings","textsize","login","qrOk"]:pp.split(",");
+const X={...SHOTS,...ADMIN,...LISTS,login:{go:async p=>{await tab(p,"個人頁");await p.locator("#root .me-login .btn").click();await p.locator(".lq-q.on").waitFor();await settle(p,500);}},qrOk:{inn:true,url:()=>"/?ql=12345678",go:async p=>{await p.locator(".qk-n button").nth(1).click();await settle(p,500);}},settings:{inn:true,go:setting},textsize:{inn:true,go:async p=>{await setting(p);await click(p,"文字大小");await settle(p,600);}},cities:{go:async p=>{await tab(p,"影城");await settle(p,800);}},diarytop:{inn:true,go:async p=>{await tab(p,"個人頁");await settle(p,1500);}},old:{go:async p=>{await tab(p,"電影");await p.getByText("歷年電影",{exact:true}).first().click();await settle(p,2000);}},fest:{go:async p=>{await tab(p,"電影");await p.getByText("影展",{exact:true}).first().click();await settle(p,2000);}}};
+const names=pp==="all"?["home","movies","film","cinema","cities","social","diarytop","diary","soon","old","fest","settings","textsize","login","qrOk",...Object.keys(LISTS)]:pp.split(",");
 const modes=mm.split(",").map(x=>x.split(":").map(Number));
 const ver=JSON.parse(fs.readFileSync(ROOT+"/version.json","utf8")).version;
 const jobs=names.flatMap(p=>modes.map(m=>[p,m]));const res=[];

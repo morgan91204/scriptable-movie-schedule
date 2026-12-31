@@ -106,6 +106,16 @@ async function previewOf(q, env, origin) {
     const r = await handleSocial(req, env, "/api/social/invite-who").then((x) => (x.ok ? x.json() : null)).catch(() => null);
     return r && r.user ? { t: `${r.user.name}幫你留了一個位子｜片刻`, d: "在片刻一起看電影：查場次、看影展、寫影評、記錄特典。", img: "/invite-og.jpg?v=2" } : null;
   }
+  // 片單（?l=代號）：公開帳號公開的那幾份寫名稱、暱稱、幾部、介紹，圖用第一部片的海報；看不到的（不公開帳號、只有自己看得到、隱藏、刪掉）一律同一種寫法，不帶名稱和暱稱
+  const lc = p("l").toLowerCase();
+  if (/^[a-z0-9]{8}$/.test(lc)) {
+    const req = new Request(origin + "/api/social/list-get", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: "og-preview", code: lc }) });
+    const l = ((await handleSocial(req, env, "/api/social/list-get").then((x) => (x.ok ? x.json() : null)).catch(() => null)) || {}).list;
+    if (!l) return { t: "片友的片單｜片刻", d: "在片刻整理自己的片單，分享給片友和朋友。", hide: 1 };
+    const f = l.films[0], m = f ? await filmPreview(env, await ogData(env).catch(() => null), /^tt/.test(f.i || "") ? f.i : "", f.t).catch(() => null) : null;
+    const x = String(l.x || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    return { t: `${l.t}｜${l.by.name}的片單｜片刻`, d: [`共 ${l.nf} 部`, x].filter(Boolean).join("｜"), ...(m && m.img ? { img: m.img, small: m.small } : {}), hide: 1 };
+  }
   // 揪人看電影（?mt=代號）：誰揪的、哪部片、幾場；不寫有誰回覆。圖用那部片的，好幾部片就用共用的那張
   const mt = p("mt");
   if (/^[A-Za-z0-9]{10}$/.test(mt)) {

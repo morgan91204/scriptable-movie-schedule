@@ -566,7 +566,7 @@ function weekFilms(data, today) {
 export const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
 const b64uBytes = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 // 用量統計收的功能事件：打開年度回顧、分享年度回顧、分享自己的個人頁、分享別人的個人頁
-const USE_EVENTS = ["wfilt", "textsize", "stream", "streamgo", "pick", "pickgo", "pkfilm", "pknow", "pknowgo", "festlog", "festabr", "mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "ivopen", "ivshare", "ivcopy", "ivqr", "ivcard", "ivlink", "mbopen", "mbcard", "mtheme", "mover", "mticket", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "meetnew", "meetopen", "meetans", "meetlogin", "spage", "block", "bell", "stub", "stubrep", "badge", "badgeone", "badgeun", "badgeset", "bvideo", "bvshare", "tone", "month", "duo", "five", "pticket", "railweek", "railhot", "railoff", "railx", "apptest", "apptestgo", "apptestin", "favc", "favm", "favp", "favi", "os-app", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-s", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（s iPhone App、g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
+const USE_EVENTS = ["wfilt", "textsize", "stream", "streamgo", "pick", "pickgo", "pkfilm", "pknow", "pknowgo", "festlog", "festabr", "mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "ivopen", "ivshare", "ivcopy", "ivqr", "ivcard", "ivlink", "mbopen", "mbcard", "mtheme", "mover", "mticket", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "meetnew", "meetopen", "meetans", "meetlogin", "spage", "block", "bell", "stub", "stubrep", "badge", "badgeone", "badgeun", "badgeset", "bvideo", "bvshare", "tone", "month", "duo", "five", "pticket", "railweek", "railhot", "railoff", "railx", "apptest", "apptestgo", "apptestin", "favc", "favm", "favp", "favi", "os-app", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-s", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p", "lopen", "lshare", "lsave", "llink", "yrlist"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（s iPhone App、g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
 const USE_VER = /^v:[sg]:\d[\d.]{0,11}(\(\d{1,8}\))?$/; // App 版本：v:s:0.1.0(123) iPhone App、v:g:1.0.9 Android App（一天一次，只數幾台）
 const USE_WEB = /^w:[sg]:20\d\d\.\d\d\.\d\d-\d{4}$/; // 手機 App 裡跑的是哪一版網頁程式（App 會自己換新版）：w:s:2026.12.25-1131，算法跟 App 版本一樣
 const APP_NEW = /^(new|was)-[sg]$/; // 手機 App（s iPhone、g Android）裝好後第一次打開：new 新裝的、was 這項統計上線前就裝了的。一台只送一次，存在 app_new（不帶代號，不會過期）
@@ -1032,7 +1032,7 @@ export class PushHub {
     const theirs = await S.get("lm:" + who.idh);
     if ((await S.get("lk:" + who.idh)) || (theirs && theirs.alt)) return json({ error: `這個 ${NAME} 帳號已經連結到別的片刻帳號了` }, 409);
     const has = (q, ...a) => { try { return sql.exec(q + " LIMIT 1", ...a).toArray().length > 0; } catch (_) { return false; } }; // 社群資料表還沒建好＝沒有紀錄
-    if (["users", "entries", "gifts", "year_tops", "year_grids", "uploads"].some((t) => has(`SELECT 1 FROM ${t} WHERE uid = ?`, who.idh)) || has("SELECT 1 FROM follows WHERE a = ?", who.idh) || has("SELECT 1 FROM follow_reqs WHERE a = ?", who.idh))
+    if (["users", "entries", "gifts", "year_tops", "year_grids", "uploads", "lists"].some((t) => has(`SELECT 1 FROM ${t} WHERE uid = ?`, who.idh)) || has("SELECT 1 FROM list_likes WHERE by = ?", who.idh) || has("SELECT 1 FROM follows WHERE a = ?", who.idh) || has("SELECT 1 FROM follow_reqs WHERE a = ?", who.idh))
       return json({ error: `這個 ${NAME} 帳號在片刻已經有自己的紀錄，不能連結。要連結的話，先用它登入，刪掉那邊的帳號資料` }, 409);
     const old = await S.get("u:" + who.idh);
     await S.put({ ["lk:" + who.idh]: uid, ["lm:" + uid]: { ...lm, alt: who.idh } });
@@ -2466,7 +2466,7 @@ export async function handleMac(req, env, path) {
 export async function handleSocial(req, env, path) {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   // 上傳特典照片（已在手機縮好，約 0.2～1MB 的 base64）放寬到 5MB；其他動作照舊 2 萬字元
-  const body = await readMax(req, path === "/api/social/gift-upload" ? 5e6 : 20000);
+  const body = await readMax(req, path === "/api/social/gift-upload" ? 5e6 : /^\/api\/social\/list-(save|priv)$/.test(path) ? 80000 /* 一份片單最多 100 部，片名長的會超過 2 萬 */ : 20000);
   if (!body) return tooLarge();
   const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
   return hub.fetch(new Request("https://hub" + path.replace("/api/social", "/social"), { method: "POST", body, headers: { "content-type": "application/json", "x-ip": req.headers.get("cf-connecting-ip") || "" } }));
