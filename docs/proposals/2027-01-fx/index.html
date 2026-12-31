@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>徽章光影對照</title>
+<meta name="claude:search" content="片刻 App 新做的立體徽章（收音機、百合、兩面旗）和暱稱旁小圖示的前後對照頁：左邊是現在的樣子，右邊加上淡淡的光或加濃的色彩，可以拖動中線比較、換徽章、看解鎖動畫。深藍底的 3D 展示。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:#080d24;color:#eef1ff;font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:24px}
+h1{margin:0 0 4px;font-size:28px;line-height:1.2}h2{margin:0 0 8px;font-size:17px;line-height:1.35}p{margin:0}
+.sub,small{color:#aab4dc}
+#st{position:relative;width:100%;max-width:480px;aspect-ratio:1;margin:0 auto;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 50% 46%,#22357f,#0c1438 58%,#080d24);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+#st canvas{display:block;width:100%;height:100%}
+#line{position:absolute;inset:0 auto 0 50%;width:44px;margin-left:-22px;background:linear-gradient(#fff,#fff) center/2px 100% no-repeat;opacity:.85;cursor:ew-resize;touch-action:none}
+#line::after{content:"";position:absolute;left:50%;bottom:16px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:#fff}
+#line:focus-visible{outline:2px solid #8fb0ff;outline-offset:4px}
+#line svg{position:absolute;z-index:1;left:50%;bottom:16px;width:28px;height:28px;margin-left:-14px}
+.tag{position:absolute;top:12px;padding:2px 8px;border-radius:6px;background:rgba(6,10,30,.72);font-size:14px}
+.tag.l{left:12px}.tag.r{right:12px}
+[data-mode=raw] .r,[data-mode=fx] .l,[data-mode=raw] #line,[data-mode=fx] #line{display:none}
+.ctl{display:grid;gap:16px;align-content:start}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 4px;border:0;border-radius:12px;background:#1a244f;color:#d5dcf8;cursor:pointer}
+button[aria-pressed=true]{background:#2f62f0;color:#fff;font-weight:600}
+button:focus-visible{outline:2px solid #8fb0ff;outline-offset:2px}
+.row.two{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ih,.ir{display:grid;grid-template-columns:repeat(2,64px minmax(0,1fr));align-items:center;gap:0 12px}
+.ih{grid-template-columns:repeat(2,minmax(0,1fr));color:#aab4dc;font-size:15px;margin-bottom:8px}
+.ir{padding:12px 0;border-top:1px solid #25305f}
+.big,.nm i{display:block;position:relative}.big{width:56px;height:56px}.nm{display:flex;align-items:center;gap:4px;font-weight:600}.nm i{width:18px;height:18px;flex:none}
+.big svg,.nm svg{display:block;width:100%;height:100%}
+.fx{animation:gl 4s ease-in-out infinite}
+@keyframes gl{0%,55%,100%{filter:none}28%{filter:brightness(1.22) drop-shadow(0 0 5px rgba(255,255,255,.55))}}
+@media(prefers-reduced-motion:reduce){.fx{animation:none;filter:brightness(1.1) drop-shadow(0 0 3px rgba(255,255,255,.4))}}
+@media(min-width:820px){main{grid-template-columns:480px minmax(0,1fr);column-gap:32px}header,.icons{grid-column:1/-1}}
+</style></head><body><main>
+<header><h1>徽章光影對照</h1><p class="sub">換成新做的徽章和小圖示。這是原型，App 沒有改；徽章背面是示範資料。</p></header>
+<div id="st" data-mode="split"><span class="tag l">現在</span><span class="tag r">加上效果</span>
+<div id="line" role="slider" tabindex="0" aria-label="對照的位置" aria-valuemin="4" aria-valuemax="96" aria-valuenow="50"><svg viewBox="0 0 28 28" fill="none" stroke="#101a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 10l-4 4 4 4M17 10l4 4-4 4"/></svg></div></div>
+<div class="ctl">
+<section><h2>徽章</h2><div class="row two"><button data-k="id" data-v="ama">阿嬤講的話</button><button data-k="id" data-v="hist">歷史不忘</button><button data-k="id" data-v="trans">跨性別現身日</button><button data-k="id" data-v="rainbow">國際不再恐同日</button></div></section>
+<section><h2>加哪一種</h2><div class="row"><button data-k="fx" data-v="glow">光</button><button data-k="fx" data-v="color">色彩</button><button data-k="fx" data-v="both">光和色彩</button></div></section>
+<section><h2>怎麼看</h2><div class="row"><button data-k="mode" data-v="raw">現在</button><button data-k="mode" data-v="split">左右對照</button><button data-k="mode" data-v="fx">加上效果</button></div></section>
+<section><h2>動作</h2><div class="row"><button id="spin">轉一圈</button><button id="un">解鎖</button></div></section>
+</div>
+<section class="icons"><h2>暱稱旁的小圖示</h2><div class="ih"><span>現在</span><span>加上光</span></div><div id="ic"></div></section>
+</main>
+<script type="module" src="fx.js"></script></body></html>
