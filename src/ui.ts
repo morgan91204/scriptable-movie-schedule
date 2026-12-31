@@ -1375,8 +1375,8 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .av.hasph{background:var(--chip)!important;font-size:0!important}
 .av>img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
 .av.emo{font-size:18px;font-weight:400}
-/* 會員外框：頭像外面一圈細的漸層，畫在框外、不佔位置 */
-.av.mb::after{content:"";position:absolute;inset:-3.5px;border-radius:50%;padding:1.8px;background:conic-gradient(from 210deg,#ffb03a,#ff6a4d,#d94fa0,#6d7cff,#ffb03a);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+/* 會員外框：頭像外面一圈細的金邊（使用者定的，2026-12-31；原本是彩色漸層），畫在框外、不佔位置 */
+.av.mb::after{content:"";position:absolute;inset:-3.5px;border-radius:50%;padding:1.8px;background:conic-gradient(from 210deg,#d9a021,#f6d675,#c98a12,#f2c84b,#a8730c,#d9a021);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 .av.big.mb::after{inset:-6px;padding:3px}.pf-top .av.big.mb{width:76px;height:76px;margin:6px}/* 會員的外圈算在 88 裡面：有沒有會員，暱稱都從同一條線開始 */
 .tab-av .av.mb{width:21px;height:21px}.tab-av .av.emo.mb{font-size:14px}.tab-av .av.mb::after{inset:-3px;padding:1.6px}.tab.on .tab-av .av.mb{box-shadow:none}
 .nt-by.inline .av.emo{font-size:11px}

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-2217
+// @movie-schedule-app 電影行程 v2026.12.31-2218
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1704,8 +1704,8 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .av.hasph{background:var(--chip)!important;font-size:0!important}
 .av>img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
 .av.emo{font-size:18px;font-weight:400}
-/* 會員外框：頭像外面一圈細的漸層，畫在框外、不佔位置 */
-.av.mb::after{content:"";position:absolute;inset:-3.5px;border-radius:50%;padding:1.8px;background:conic-gradient(from 210deg,#ffb03a,#ff6a4d,#d94fa0,#6d7cff,#ffb03a);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+/* 會員外框：頭像外面一圈細的金邊（使用者定的，2026-12-31；原本是彩色漸層），畫在框外、不佔位置 */
+.av.mb::after{content:"";position:absolute;inset:-3.5px;border-radius:50%;padding:1.8px;background:conic-gradient(from 210deg,#d9a021,#f6d675,#c98a12,#f2c84b,#a8730c,#d9a021);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 .av.big.mb::after{inset:-6px;padding:3px}.pf-top .av.big.mb{width:76px;height:76px;margin:6px}/* 會員的外圈算在 88 裡面：有沒有會員，暱稱都從同一條線開始 */
 .tab-av .av.mb{width:21px;height:21px}.tab-av .av.emo.mb{font-size:14px}.tab-av .av.mb::after{inset:-3px;padding:1.6px}.tab.on .tab-av .av.mb{box-shadow:none}
 .nt-by.inline .av.emo{font-size:11px}
@@ -4046,6 +4046,7 @@ var CHANGELOG = [
       { kind: "new", text: "可以做自己的片單：挑幾部片、取個名字、寫一句介紹，分享給片友或朋友。從「我的個人頁」的「片單」進去；看到喜歡的片單可以按「喜歡」，對方會收到通知" },
       { kind: "new", text: "個人頁多了「今年」：今年看過幾部，點進去照月份排，以前的年份也找得到。別人看到的只算每部片最近一次觀影，不含只有自己看得到的" },
       { kind: "better", text: "個人頁最上面重新排過：頭像、暱稱、數字和按鈕更清楚" },
+      { kind: "better", text: "片刻會員的大頭貼外圈改成金色" },
       { kind: "new", text: "匯出我的資料：完整備份多了片單" },
       { kind: "better", text: "影城頁的地址右邊多了複製圖示" },
       { kind: "better", text: "還沒有紀錄的頁面（看過、貼文、特典、待看清單、揪人看…）重新設計，看得出可以從哪裡開始" },

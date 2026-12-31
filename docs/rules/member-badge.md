@@ -10,7 +10,7 @@
   - 邀請、會員的各頁都不能下拉（使用者定的，2026-12）：新增這類頁面時 `Page` 帶 `still`，滿版頁用 `.mb-full`。
   - 邀請頁、會員頁用連結邀請（使用者定的，2026-12）：主要按鈕「邀請朋友」滿版放最上面、打開手機內建的分享選單（`inviteShare`），下面「複製連結」（`inviteCopy`）和「QR Code 圖卡」各半，邀請頁不另外放連結本身（使用者選的，2026-12-24）；會員頁的圖片上照舊放連結膠囊（`invitePill`，點了就複製）；QR Code 只放在圖卡上，中間一定放片刻標誌。
   - 會員外框公開顯示、本人可以關。不承諾未來免廣告。會員功能不可以把現在免費的功能收走。
-  - 會員外框：伺服器由 `userOut` 帶 `mb`（年份；本人關掉就是 `users.mh`，不帶），畫面由 `avatar()` 畫圈；會員頁、導覽的字圈點大頭貼就轉（連點越轉越快、照片縮一下彈回來；使用者定的，2026-12），也可以用手撥，手勢在 `src/ui.ts`；字圈不用 `textPath` 和漸層填色（iPhone 會切掉一塊）；查帳號的 SQL 要多帶 `mem`、`mh`。會員頁 `memberView`、導覽 `unlockView`、觀影總覽 `overviewView`。
+  - 會員外框：伺服器由 `userOut` 帶 `mb`（年份；本人關掉就是 `users.mh`，不帶），畫面由 `avatar()` 畫圈，一律是金邊（使用者定的，2026-12-31）；會員頁、導覽的字圈點大頭貼就轉（連點越轉越快、照片縮一下彈回來；使用者定的，2026-12），也可以用手撥，手勢在 `src/ui.ts`；字圈不用 `textPath` 和漸層填色（iPhone 會切掉一塊）；查帳號的 SQL 要多帶 `mem`、`mh`。會員頁 `memberView`、導覽 `unlockView`、觀影總覽 `overviewView`。
   - 會員圖卡三款（膠卷、拍立得、燈箱）在 `web/shim.ts` 的 `memberPoster`，跟徽章「第五場」的深藍配色一起放在 `tonePick`；最下面那一列跟其他圖卡共用 `cardFoot`。
   - 主題色五款（`APP_COLORS`，顏色在 `src/ui.ts` 的 `[data-theme]`）：新畫面的強調色一律用 `--accent`、`--accent-bg`、`rgba(var(--accent-rgb),…)`，不可以寫死藍色，不然換了主題色會漏掉；只存在這台裝置，圖卡不跟著換。
   - 放映廳是固定的圖（`web/public/invite-hall.jpg`），座位位置在 `HALL_SEATS`，換圖要一起改；銀幕上的字在深淺色模式都用深色。
