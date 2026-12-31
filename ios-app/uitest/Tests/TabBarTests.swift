@@ -98,6 +98,13 @@ final class TabBarTests: XCTestCase {
         return min(kb.frame.minY, bars.min() ?? .greatestFiniteMagnitude)
     }
 
+    /// 打字時標題列要留在手機的時間下面，不可以被推上去
+    func barStays(_ what: String) {
+        let back = web.buttons.matching(NSPredicate(format: "label BEGINSWITH '返回'")).firstMatch
+        print("頁籤：\(what)的返回", back.exists ? "\(back.frame)" : "沒有")
+        wait(5, "\(what)：打字時標題列沒有跑到時間後面") { back.exists && back.frame.minY >= 60 }
+    }
+
     /// 打字的地方不可以被真的鍵盤（連同上面那條「︿﹀✓」）蓋住：寫貼文、意見回饋。電腦版的模擬在 test/kb.mjs
     func testTyping() {
         app.launch()
@@ -121,7 +128,7 @@ final class TabBarTests: XCTestCase {
         print("頁籤：鍵盤", kb.frame, "看得到的到", edge(), "輸入框", box.frame, "工具列", tool.exists ? "\(tool.frame)" : "沒有")
         wait(5, "貼文輸入框在鍵盤上面") { kb.exists && box.frame.minY > 80 && box.frame.minY + 48 <= edge() }
         wait(5, "格式工具列在鍵盤上面") { tool.exists && tool.frame.maxY <= edge() + 1 }
-        app.typeText("one\ntwo\nthree\nfour\nfive\nsix"); sleep(1); shot("22-typed")
+        app.typeText("one\ntwo\nthree\nfour\nfive\nsix"); sleep(1); shot("22-typed"); barStays("記一筆")
         print("頁籤：寫滿六行", box.frame, "看得到的到", edge())
         wait(5, "寫滿六行，最後一行還看得到") { box.frame.maxY <= edge() + 1 }
     }
@@ -139,7 +146,7 @@ final class TabBarTests: XCTestCase {
         let area = web.textViews.firstMatch
         wait(10, "意見回饋有輸入框") { area.exists }
         guard area.exists else { return }
-        area.tap(); sleep(3); app.typeText("one\ntwo\nthree\nfour\nfive\nsix"); sleep(1); shot("23-feedback")
+        area.tap(); sleep(3); app.typeText("one\ntwo\nthree\nfour\nfive\nsix"); sleep(1); shot("23-feedback"); barStays("意見回饋")
         print("頁籤：意見回饋", area.frame, "看得到的到", edge())
         wait(5, "意見回饋：寫滿六行，最後一行還看得到") { kb.exists && area.frame.minY > 60 && area.frame.minY + 150 <= edge() }
     }

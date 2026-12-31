@@ -37,6 +37,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 html.boxed,html.boxed body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.boxed #root{position:relative;height:100%;overflow-x:hidden;overflow-y:auto}
 html.boxed .page:not(.nw){min-height:100%} /* .nw（記一筆、編輯貼文）自己照看得到的範圍定高度：鍵盤打開時要縮得下去，不可以被這條撐回整個螢幕 */
+html.boxed .page:not(.nw)>.bar{top:var(--kb-top,0px)} /* 鍵盤把整個畫面往上推時，標題列跟著看得到的範圍往下移（barFit） */
 /* 返回手勢（iPhone App）：上一頁墊在 #root 下面；移動的是標題列和內容，頁籤列留在原地 */
 .under{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--bg);will-change:transform}
 .under-dim{position:fixed;inset:0;background:#000;opacity:.12}
@@ -3251,6 +3252,22 @@ document.addEventListener('focusin',function(e){var p=document.querySelector('.p
 document.addEventListener('focusout',function(){var p=document.querySelector('.page.nw');if(!p)return;clearTimeout(nwOff);nwOff=setTimeout(function(){var q=document.querySelector('.page.nw');if(q&&!nwTyping(q))q.classList.remove('typing');},400);});
 (function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',nwFit);vv.addEventListener('scroll',nwFit);
   document.addEventListener('focusin',function(){setTimeout(nwFit,60);setTimeout(nwFit,350);});document.addEventListener('focusout',function(){setTimeout(nwFit,120);setTimeout(nwFit,450);});})();
+// 一般頁面（意見回饋、編輯個人檔案…）打字：iPhone 有時會把整個畫面往上推，標題列跑到手機的時間後面。
+// 標題列先跟著看得到的範圍走；停下來之後把推上去的距離改成捲 #root、整頁推回 0（推不回去就維持標題列跟著走）。記一筆（nwFit）、面板（sheetFit）、對話框自己處理
+(function(){var vv=window.visualViewport,b=window.__box;if(!vv||!b)return;var css=document.documentElement.style,t=0,tries=0,touch=false;
+  function plain(){var a=document.activeElement;return !!(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&b.contains(a)&&!a.closest('.page.nw,.sh,.dlg-wrap'));}
+  function fit(){if(vv.scale>1.01)return;var o=Math.round(vv.offsetTop);
+    if(window.innerHeight-vv.height<=120&&o<=1){tries=0;clearTimeout(t);css.removeProperty('--kb-top');b.style.height='';return;}
+    css.setProperty('--kb-top',Math.max(0,o)+'px');
+    if(o>1&&tries<3){clearTimeout(t);t=setTimeout(home,150);}}
+  function home(){var o=vv.offsetTop;if(o<=1||vv.scale>1.01||!plain())return;if(touch){t=setTimeout(home,300);return;}
+    tries++;b.style.height=Math.round(vv.height)+'px'; // 縮成鍵盤上面那一塊，短的頁面才有得捲
+    var y=b.scrollTop;b.scrollTop=y+o;var d=b.scrollTop-y;window.__home();
+    setTimeout(function(){if(vv.offsetTop>1){b.scrollTop-=d;tries=3;}fit();},300);}
+  document.addEventListener('touchstart',function(){touch=true;},{passive:true});
+  document.addEventListener('touchend',function(e){if(!e.touches.length)touch=false;},{passive:true});document.addEventListener('touchcancel',function(){touch=false;},{passive:true});
+  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);
+  document.addEventListener('focusin',function(){setTimeout(fit,60);setTimeout(fit,350);});document.addEventListener('focusout',function(){setTimeout(fit,120);setTimeout(fit,450);});})();
 // iPhone 的毛病：鍵盤收起來（或從別的 App 切回來）之後，畫面有時沒有歸位，整個版面比看得到的範圍高出一截，
 // 結果上面的標題列跑到螢幕外、底部的頁籤列浮在畫面中間。發現有這個落差、又沒有在打字時，輕輕捲一下逼它重新對齊
 (function(){var vv=window.visualViewport;if(!vv)return;
