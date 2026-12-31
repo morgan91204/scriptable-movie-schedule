@@ -1441,6 +1441,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .pf-bio{margin-top:8px;font-size:var(--t-sub);line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}
 .pf-note{margin-top:8px;font-size:var(--t-cap);color:var(--fg2);overflow-wrap:anywhere}
 .pf-mutual{display:flex;align-items:center;gap:9px;width:100%;margin-top:12px;padding:0;text-align:left;font-size:var(--t-foot);color:var(--fg2);line-height:1.35}
+.pf-mutual>span:last-child{min-width:0;text-wrap:balance}/* 換行時兩行差不多長，不要只掉一個字 */
 .pf-faces{flex:none;display:inline-flex}
 .pf-faces .av{width:26px;height:26px;font-size:13px;margin-left:-8px;box-shadow:0 0 0 2px var(--card)}
 .pf-faces .av:first-child{margin-left:0}
@@ -1516,7 +1517,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .ac-acts .ac-btn{flex:1 1 0;max-width:150px;text-align:center}
 .us-lock{margin-left:5px;font-style:normal;font-size:var(--t-cap2)}
 /* 粉絲、追蹤中：暱稱下面一行小字；點擊範圍 44px 高，排版上不多佔高度 */
-.pf-fol{display:flex;flex-wrap:wrap;gap:24px 16px;margin-top:4px}
+.pf-fol{display:flex;flex-wrap:wrap;gap:24px 16px;margin-top:10px}
 .pf-fol>*{display:flex;align-items:baseline;gap:var(--gap-xs);padding:12px 8px;margin:-12px -8px;font-size:var(--t-sub);line-height:calc(20px*var(--fs));color:var(--fg)}/* 一行小字，上下各多 12：點擊範圍 44 */
 .pf-fol b{font-weight:700;font-variant-numeric:tabular-nums}.pf-fol>*>span{color:var(--fg2);white-space:nowrap}
 /* 片單：清單上的一份（海報疊著、名稱、幾部・幾人喜歡、介紹兩行） */
