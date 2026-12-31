@@ -52,6 +52,8 @@ const PAGES = {
   // 個人卡片最擠的時候：三個社群帳號、徽章、數字很大、自我介紹兩行；沒有自我介紹
   meFull: { inn: true, data: (d) => cardOf(d, { th: "a", ig: "b", tw: "c", bg: "moon", bio: "海報獵人です。一週看一部，最喜歡坐第五排。" }, { followers: 1283, following: 356, films: 1288, year: 129, notes: 412, lists: 28, gifts: 334 }), go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
   meSoc: { inn: true, data: (d) => cardOf(d, { th: "a", ig: "b", tw: "c", bio: "" }, {}), go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
+  meSoc1: { inn: true, data: (d) => cardOf(d, { ig: "b" }, {}), go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
+  meSoc2: { inn: true, data: (d) => cardOf(d, { th: "a", ig: "b" }, {}), go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
   ...NONE, // 新帳號的空畫面
   ...LISTS, // 片單、今年（promo-shots.mjs）
   settings: { inn: true, go: setting }, textSize: { inn: true, go: async (p) => { await setting(p); await p.locator("#root .item", { hasText: "文字大小" }).first().click(); await p.locator(".tz").waitFor(); await settle(p, 500); } }, shareApp: { inn: true, go: async (p) => { await setting(p); await p.getByText("把片刻分享給朋友", { exact: true }).first().click(); await p.locator(".fixbar").waitFor(); await settle(p, 500); } }, log: { inn: true, go: async (p) => { await setting(p); await p.locator("#root .item", { hasText: "更新內容" }).first().click(); await p.locator(".cl-h").first().waitFor(); await settle(p, 400); } }, about: { inn: true, go: async (p) => { await setting(p); await p.getByText("關於片刻", { exact: true }).first().click(); await p.locator(".tmdb-cr").waitFor(); await settle(p, 900); } }, meet: SHOTS.meet, watch: SHOTS.watch,
