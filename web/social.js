@@ -978,6 +978,37 @@ async function dropPostImgs(hub, sql, rows) {
     sql.exec("UPDATE uploads SET gone = 1, share = 0, rm = ? WHERE id = ?", ok ? 1 : 2, up.id);
   }
 }
+/** 分享的特典照片現在能不能給別人看到、選用：上傳的人把那部片設成「只有自己看得到」就不行（改回公開就恢復）。
+ *  那部片 = 上傳時的片名鍵，加上他自己用這張照片記的特典現在在哪個鍵（管理員分開同名的片時，特典會搬、上傳紀錄不搬）。t = 查詢裡 uploads 的名字 */
+const upOpen = (t) => `NOT EXISTS (SELECT 1 FROM entries e WHERE e.uid = ${t}.uid AND e.k = ${t}.m AND e.priv = 1) AND NOT EXISTS (SELECT 1 FROM gifts g JOIN entries e ON e.uid = g.uid AND e.k = g.k WHERE g.uid = ${t}.uid AND g.img = ${t}.url AND e.priv = 1)`;
+/** 刪除帳號：社群資料表裡跟這個帳號識別碼有關的列全部清掉（片單、上傳的照片要先問評分伺服器和 ImgBB，在 wipe 那裡一批一批做）。新增資料表時記得加進來 */
+export function wipeRows(sql, uid) {
+  sql.exec("DELETE FROM stub_reports WHERE uid = ?", uid);
+  sql.exec("DELETE FROM follows WHERE a = ? OR b = ?", uid, uid);
+  sql.exec("DELETE FROM follow_reqs WHERE a = ? OR b = ?", uid, uid);
+  sql.exec("DELETE FROM blocks WHERE a = ? OR b = ?", uid, uid);
+  sql.exec("DELETE FROM bells WHERE a = ? OR b = ?", uid, uid);
+  sql.exec("DELETE FROM lesses WHERE a = ? OR b = ?", uid, uid);
+  sql.exec('DELETE FROM push_hold WHERE "to" = ? OR actor = ?', uid.slice(0, 40), uid);
+  sql.exec('DELETE FROM activity WHERE "to" = ? OR actor = ?', uid.slice(0, 40), uid);
+  sql.exec('DELETE FROM activity_seen WHERE "to" = ?', uid.slice(0, 40));
+  sql.exec("DELETE FROM feed_seen WHERE uid = ?", uid);
+  sql.exec("DELETE FROM user_reports WHERE uid = ? OR by = ?", uid, uid);
+  sql.exec("DELETE FROM upload_reports WHERE by = ?", uid);
+  sql.exec("UPDATE invites SET uid = '' WHERE uid = ?", uid); // 邀請：拿掉帳號識別碼，只留再雜湊過的那一段（邀請我的人人數不倒扣、同一個帳號重來不會再算一次）；我邀請過誰則清掉
+  sql.exec("UPDATE invites SET by = '' WHERE by = ?", uid);
+  sql.exec("DELETE FROM users WHERE uid = ?", uid);
+  monthWipe(sql, uid);
+  meetWipe(sql, uid);
+  sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);
+  sql.exec("DELETE FROM gifts WHERE uid = ?", uid);
+  sql.exec("DELETE FROM year_tops WHERE uid = ?", uid);
+  sql.exec("DELETE FROM year_grids WHERE uid = ?", uid);
+  sql.exec("DELETE FROM fav_pub WHERE uid = ?", uid);
+  sql.exec("DELETE FROM entry_likes WHERE uid = ? OR by = ?", uid, uid);
+  sql.exec("DELETE FROM post_imgs WHERE uid = ?", uid);
+  untagAll(sql, uid);
+}
 /** 把某個帳號從所有人的「一起看」裡拿掉（刪除帳號時）。取消追蹤不拿掉：名字留著，只是不能點（見 entryFull 的 go） */
 function untagAll(sql, uid, owner) {
   for (const r of sql.exec("SELECT uid, k, wth, more FROM entries WHERE (instr(wth, ?) > 0 OR instr(more, ?) > 0)" + (owner ? " AND uid = ?" : ""), uid, uid, ...(owner ? [owner] : [])).toArray())
@@ -2122,13 +2153,14 @@ export async function social(hub, path, b, ip = "") {
     return json({ ok: true, list: all(sql, "SELECT u.* FROM follows f1 JOIN follows f2 ON f2.a = f1.b AND f2.b = f1.a JOIN users u ON u.uid = f1.b AND u.hidden = 0 WHERE f1.a = ? ORDER BY u.name LIMIT 200", uid).map(userOut) });
   }
   if (op === "entry-untag") {
-    // 把自己從別人那一筆的「一起看」裡拿掉
+    // 把自己從別人那一筆的「一起看」裡拿掉。沒有標到我的都當作已經拿掉、回一樣的內容；重按一次也不會變成錯誤
     if (!okKey(m)) return json({ error: "bad request" }, 400);
     const u = one(sql, "SELECT uid FROM users WHERE name = ?", String(b.name || ""));
     const e = u ? one(sql, "SELECT wth, more FROM entries WHERE uid = ? AND k = ?", u.uid, m) : null;
-    if (!e) return json({ error: "not found" }, 404);
+    const now = !!e && String(e.wth || "").split(",").indexOf(uid) >= 0;
+    if (!now && !(e && moreOf(e).some((v) => v.wth.split(",").indexOf(uid) >= 0))) return json({ ok: true });
     // 只拿掉一次：最近那一次有標我就拿那一次（別人看得到的就是那一次）；沒有才拿掉較早那幾次裡的
-    if (String(e.wth || "").split(",").indexOf(uid) >= 0) sql.exec("UPDATE entries SET wth = ? WHERE uid = ? AND k = ?", untagStr(e.wth, uid), u.uid, m);
+    if (now) sql.exec("UPDATE entries SET wth = ? WHERE uid = ? AND k = ?", untagStr(e.wth, uid), u.uid, m);
     else sql.exec("UPDATE entries SET more = ? WHERE uid = ? AND k = ?", moreStr(moreOf(e).map((v) => ({ ...v, wth: untagStr(v.wth, uid) }))), u.uid, m);
     sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND kind = \'tag\'', uid.slice(0, 40), u.uid, m);
     return json({ ok: true });
@@ -2421,30 +2453,7 @@ export async function social(hub, path, b, ip = "") {
       if (failed) await hub.adminPush({ title: "有照片要手動刪除", body: "有人刪除了帳號，他上傳的照片沒有自動刪成功。到 管理員專區 → 使用者上傳的照片 處理。", tag: "admin:upload-rm" }).catch(() => 0);
       const upLeft = one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE uid = ?", uid).c;
       if (upLeft) return json({ ok: true, left: upLeft });
-      sql.exec("DELETE FROM stub_reports WHERE uid = ?", uid);
-      sql.exec("DELETE FROM follows WHERE a = ? OR b = ?", uid, uid);
-      sql.exec("DELETE FROM follow_reqs WHERE a = ? OR b = ?", uid, uid);
-      sql.exec("DELETE FROM blocks WHERE a = ? OR b = ?", uid, uid);
-      sql.exec("DELETE FROM bells WHERE a = ? OR b = ?", uid, uid);
-      sql.exec("DELETE FROM lesses WHERE a = ? OR b = ?", uid, uid);
-      sql.exec('DELETE FROM push_hold WHERE "to" = ? OR actor = ?', uid.slice(0, 40), uid);
-      sql.exec('DELETE FROM activity WHERE "to" = ? OR actor = ?', uid.slice(0, 40), uid);
-      sql.exec('DELETE FROM activity_seen WHERE "to" = ?', uid.slice(0, 40));
-      sql.exec("DELETE FROM feed_seen WHERE uid = ?", uid);
-      sql.exec("DELETE FROM user_reports WHERE uid = ? OR by = ?", uid, uid);
-      sql.exec("UPDATE invites SET uid = '' WHERE uid = ?", uid); // 邀請：拿掉帳號識別碼，只留再雜湊過的那一段（邀請我的人人數不倒扣、同一個帳號重來不會再算一次）；我邀請過誰則清掉
-      sql.exec("UPDATE invites SET by = '' WHERE by = ?", uid);
-      sql.exec("DELETE FROM users WHERE uid = ?", uid);
-      monthWipe(sql, uid);
-      meetWipe(sql, uid);
-      sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);
-      sql.exec("DELETE FROM gifts WHERE uid = ?", uid);
-      sql.exec("DELETE FROM year_tops WHERE uid = ?", uid);
-      sql.exec("DELETE FROM year_grids WHERE uid = ?", uid);
-      sql.exec("DELETE FROM fav_pub WHERE uid = ?", uid);
-      sql.exec("DELETE FROM entry_likes WHERE uid = ? OR by = ?", uid, uid);
-      sql.exec("DELETE FROM post_imgs WHERE uid = ?", uid);
-      untagAll(sql, uid);
+      wipeRows(sql, uid);
     }
     return json({ ok: true, left });
   }
@@ -2545,10 +2554,10 @@ export async function social(hub, path, b, ip = "") {
     return json({ ok: true, open, list: all(sql, "SELECT r.id, r.cinema, r.paper, r.dir, r.color, r.year, r.note, r.url, r.at, r.done, COALESCE(s.name, '') AS name FROM stub_reports r LEFT JOIN users s ON s.uid = r.uid ORDER BY r.done, r.id DESC LIMIT 60") });
   }
   if (op === "gift-shared") {
-    // 記錄特典：這部片大家分享的照片（新的在前，最多 12 張），顯示上傳的人的暱稱（不公開帳號寫「片友」）；own = 自己上傳過的這部片照片有沒有分享
+    // 記錄特典：這部片大家分享的照片（新的在前，最多 12 張），顯示上傳的人的暱稱（不公開帳號寫「片友」）；他把這部片設成只有自己看得到的不列（upOpen）；own = 自己上傳過的這部片照片有沒有分享
     if (!uid) return need();
     if (typeof m !== "string" || !m) return json({ error: "bad request" }, 400);
-    const list = all(sql, "SELECT u.url, CASE WHEN s.pub = 1 THEN s.name ELSE '' END AS name FROM uploads u LEFT JOIN users s ON s.uid = u.uid WHERE u.m = ? AND u.share = 1 AND u.gone = 0 AND u.uid != ? AND COALESCE(s.hidden, 0) = 0 ORDER BY u.id DESC LIMIT 12", m, uid);
+    const list = all(sql, "SELECT u.url, CASE WHEN s.pub = 1 THEN s.name ELSE '' END AS name FROM uploads u LEFT JOIN users s ON s.uid = u.uid WHERE u.m = ? AND u.share = 1 AND u.gone = 0 AND u.uid != ? AND COALESCE(s.hidden, 0) = 0 AND " + upOpen("u") + " ORDER BY u.id DESC LIMIT 12", m, uid);
     const own = {};
     for (const r of all(sql, "SELECT url, share FROM uploads WHERE uid = ? AND m = ? AND gone = 0", uid, m)) own[r.url] = !!r.share;
     return json({ ok: true, list, own });
@@ -2567,7 +2576,7 @@ export async function social(hub, path, b, ip = "") {
     const img = String(b.img || "");
     if (img && img !== g.img) {
       if (/^https:\/\/i\.ibb\.co\//.test(img)) {
-        const up = one(sql, "SELECT * FROM uploads WHERE url = ? AND gone = 0 AND kind NOT IN ('avatar', 'stub') AND (uid = ? OR uid = ? OR (share = 1 AND m = ?))", img, uid, g.uid, g.k);
+        const up = one(sql, "SELECT * FROM uploads WHERE url = ? AND gone = 0 AND kind NOT IN ('avatar', 'stub') AND (uid = ? OR uid = ? OR (share = 1 AND m = ? AND " + upOpen("uploads") + "))", img, uid, g.uid, g.k);
         if (!up) return json({ error: "bad request" }, 400);
         if (up.uid === uid && g.uid !== uid) sql.exec("UPDATE uploads SET uid = ?, m = ?, share = 0 WHERE id = ?", g.uid, g.k, up.id);
       } else {
@@ -2681,7 +2690,7 @@ export async function social(hub, path, b, ip = "") {
       let wall = [];
       try { wall = hit ? JSON.parse(hit.v).map((x) => x.p) : []; } catch (_) {}
       // 使用者上傳的照片：要是這個帳號自己傳的，或別人分享在這部片的；管理員拿掉的都不收
-      const mine = (x) => /^https:\/\/i\.ibb\.co\//.test(x) && !!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND gone = 0 AND kind NOT IN ('avatar', 'stub') AND (uid = ? OR (share = 1 AND m = ?))", x, uid, m);
+      const mine = (x) => /^https:\/\/i\.ibb\.co\//.test(x) && !!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND gone = 0 AND kind NOT IN ('avatar', 'stub') AND (uid = ? OR (share = 1 AND m = ? AND " + upOpen("uploads") + "))", x, uid, m);
       if (fresh.some((x) => wall.indexOf(x) < 0 && !mine(x))) return json({ error: "bad request" }, 400);
     }
     // 自己上傳的照片：照表單上的開關改成分享／不分享（只改這部片、這次選的那幾張）

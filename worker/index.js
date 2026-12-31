@@ -284,7 +284,7 @@ export class AccountRpc extends WorkerEntrypoint {
     }
     return { films: r.films, posts: r.posts, done: r.ready && !r.unknown.length };
   }
-  /** 沒登入的人留言、推噓、檢舉前先問：這個來源 10 分鐘內是不是太多次了（IP 只在計次的那 10 分鐘留著）。true = 可以 */
+  /** 沒登入的人留言、推噓、檢舉、送意見回饋前先問：這個來源 10 分鐘內是不是太多次了（IP 只在計次的那 10 分鐘留著）。true = 可以 */
   async anonOk(ip, kind) { return !ANON_IP[kind] || anonHit(this.env, ip, kind); }
   async report(m, by, id, why) {
     if (!okMovie(m) || !(okAccountDev(by) || okDevice(by)) || !Number.isInteger(id) || REPORT_WHY.indexOf(why) < 0) return { error: "bad request" };
@@ -374,8 +374,8 @@ function tooMany(req) {
 const LIMIT_MAX = 60;
 const LIMIT_WINDOW = 600e3;
 // 沒登入的人另外算（使用者同意的，2026-12-30；登入的不受這幾項限制）：裝置代號可以隨便編，所以照來源 IP 算。
-// 同一個 IP 10 分鐘內最多：talk 貼文和留言、act 推噓、rep 檢舉。手機網路、學校常常很多人共用一個 IP，不要再往下調
-const ANON_IP = { talk: 10, act: 60, rep: 10 };
+// 同一個 IP 10 分鐘內最多：talk 貼文和留言、act 推噓、rep 檢舉、fb 意見回饋（網頁伺服器來問）。手機網路、學校常常很多人共用一個 IP，不要再往下調
+const ANON_IP = { talk: 10, act: 60, rep: 10, fb: 5 };
 // 換 IP 也擋得住的一層：同一則貼文一天（台灣時間）最多收到幾則沒登入的留言（整串一起算）、幾個沒登入的推噓
 const ANON_REPLY_DAY = 20, ANON_VOTE_DAY = 50;
 /** 計次用的來源：IPv6 一戶（一支手機）就有整段位址可以換，只看前 64 位元 */

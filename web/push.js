@@ -6,7 +6,7 @@ import { DATA_FLOWS, flowLate } from "../src/flows.ts";
 import { stripEventWords } from "../src/event-name.ts";
 import { evNote, evPlan, evRows, evScope } from "./push-ev.js";
 import { monthPushLine } from "./month.js";
-import { social, noteOf, filmFresh, filmLate, tmdbSweep, holdFlush, growth, usageMore, adminCards, filmNames, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
+import { social, wipeRows, noteOf, filmFresh, filmLate, tmdbSweep, holdFlush, growth, usageMore, adminCards, filmNames, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
 //   open  開放場次了：片單上出現這部片（之前沒有）
@@ -632,7 +632,7 @@ const FB_MORE = 3, FB_MORE_DAY = 10; // 站長回覆後可以接著補充幾次�
 const fbMore = (log) => { let n = 0; for (let i = log.length - 1; i >= 0 && log[i].by; i--) n++; return n < FB_MORE && log.length < FB_LOG_MAX - 10 && log.some((e) => !e.by && e.text); };
 /** 一則回饋的處理紀錄（管理員每按一次多一筆：時間、狀態、回覆）。改版前的只有一個狀態和一則回覆：當成一筆 */
 const fbLog = (f) => Array.isArray(f.log) ? f.log : (f.reply || (f.status && f.status !== "new")) ? [{ at: f.rat || f.at, status: f.status, text: f.reply || "" }] : [];
-const FB_TEXT_MAX = 500, FB_PER_DAY = 5, FB_ALL_PER_DAY = 300, FB_KEEP = 2000;
+const FB_TEXT_MAX = 500, FB_PER_DAY = 5, FB_ALL_PER_DAY = 300 /* 沒登入的全部加起來；登入的另外算一份，也是這麼多 */, FB_KEEP = 2000;
 /** 整理使用者打的字：去掉控制字元和看不見的字元（換行留著），連續三行以上的空行併成一行 */
 const cleanText = (x) => String(x == null ? "" : x).normalize("NFC").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, "").replace(/\n{3,}/g, "\n\n").trim();
 const okDev = (d) => typeof d === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(d);
@@ -677,7 +677,7 @@ export class PushHub {
     if (path === "/notice") { if (b && Array.isArray(b.es) && b.es.length) await this.useEvent(b, req.headers.get("x-day") || ""); return this.notice(b || {}); } // 開機時的用量回報跟著問公告一起來（見 core.ts 的 queueUse）
     if (path === "/use") return json(await this.useEvent(b || {}, req.headers.get("x-day") || ""));
     if (path.startsWith("/sync/")) return this.sync(path, b || {});
-    if (path.startsWith("/feedback/")) return this.feedback(path, b || {});
+    if (path.startsWith("/feedback/")) return this.feedback(path, b || {}, req.headers.get("x-ip") || "");
     if (path.startsWith("/social/")) return social(this, path, b || {}, req.headers.get("x-ip") || "");
     const endpoint = String((b.subscription && b.subscription.endpoint) || b.endpoint || "");
     if (!okEndpoint(endpoint, this.env) || endpoint.length > 1000) return json({ error: "bad endpoint" }, 400);
@@ -1382,11 +1382,21 @@ export class PushHub {
       this.pairs.drop(sess.uid);
       // 連結的登入方式一起拿掉；用過 Apple 登入的，向 Apple 撤銷授權
       const lm = await this.state.storage.get("lm:" + sess.uid);
-      for (const idh of [sess.uid, lm && lm.alt].filter(Boolean)) { await this.appleDrop(idh); await this.state.storage.delete("lk:" + idh); }
-      await this.state.storage.delete(["lm:" + sess.uid, "lq:" + sess.uid]);
-      await this.state.storage.delete(ukey);
-      await this.state.storage.delete("fu:" + String(sess.uid).slice(0, 40)); // 回饋不再跟這個帳號連在一起
-      await this.pushUnlink(String(sess.uid).slice(0, 40));
+      const ids = [sess.uid, lm && lm.alt].filter(Boolean).map(String), us = ids.map((x) => x.slice(0, 40));
+      for (const idh of ids) await this.appleDrop(idh);
+      for (const idh of ids) await this.state.storage.delete(["lk:", "lm:", "lq:", "u:"].map((p) => p + idh));
+      // 登入後送過的意見回饋整則刪掉（使用者定的，2026-12-31）；要在 pushUnlink 前面，等著送的回饋通知才會一起拿掉
+      await this.feedbackDrop((await this.feedbackAll()).filter((f) => us.indexOf(f.u) >= 0));
+      const fq = await this.state.storage.get("fq"), au = await this.state.storage.get("au");
+      if (fq && fq.by && us.some((u) => fq.by["u:" + u] || fq.by["r:u:" + u])) { for (const u of us) { delete fq.by["u:" + u]; delete fq.by["r:u:" + u]; } await this.state.storage.put("fq", fq); }
+      if (au && us.some((u) => au[u])) { for (const u of us) delete au[u]; await this.state.storage.put("au", au); }
+      for (const u of us) {
+        await this.state.storage.delete("fu:" + u);
+        await this.pushUnlink(u);
+        // 今天的用量代號換成隨機的：人數照算，但不再是這個帳號
+        this.state.storage.sql.exec("UPDATE usage_ids SET id = replace(id, ?, ?) WHERE instr(id, ?) > 0", u, crypto.randomUUID().replace(/-/g, ""), u);
+      }
+      if (ids[1]) wipeRows(this.state.storage.sql, ids[1]); // 連結之前用另一種登入留下的零星紀錄（這個帳號自己的在 /social/wipe 清過了）
       const all = await this.state.storage.list({ prefix: "t:" });
       for (const [k, v] of all) if (v && v.uid === sess.uid) await this.state.storage.delete(k);
       return json({ ok: true });
@@ -2005,23 +2015,73 @@ export class PushHub {
     }
     return json({ ok: true, root: this.rootAdmins(), extra, me });
   }
+  /** 沒登入的意見回饋：同一個來源 10 分鐘內是不是太多次了（裝置代號可以隨便編，所以照 IP；上限在評分伺服器的 ANON_IP.fb）。問不到就放行 */
+  async fbFast(ip) {
+    const rate = this.env.RATE;
+    return !!ip && !!rate && (await Promise.resolve().then(() => rate.anonOk(ip, "fb")).catch(() => true)) === false;
+  }
+  /** 意見回饋的每日次數：沒登入的照裝置、登入的照帳號（換裝置代號也一樣），全站總數兩邊各算各的。超過回 null；可以就回加好一次的那一份，由呼叫的人跟內容一起存 */
+  async fbQuota(kind, d, uid, max) {
+    const day = new Date().toISOString().slice(0, 10), old = (await this.state.storage.get("fq")) || {};
+    const q = old.day === day ? old : { day, all: 0, by: {} }, k = kind + (uid ? "u:" + uid : d), sum = uid ? "inn" : "all";
+    if ((q.by[k] || 0) >= max || (q[sum] || 0) >= FB_ALL_PER_DAY) return null;
+    q.by[k] = (q.by[k] || 0) + 1; q[sum] = (q[sum] || 0) + 1;
+    return q;
+  }
+  /** 全部的意見回饋（刪除帳號、清以前留下的時候用；平常不要整批讀） */
+  async feedbackAll() {
+    const out = [];
+    for (let after = ""; ; ) {
+      const got = await this.state.storage.list({ prefix: "f:", limit: 500, ...(after ? { startAfter: after } : {}) });
+      for (const [k, f] of got) { after = k; if (f && f.id) out.push(f); }
+      if (got.size < 500) return out;
+    }
+  }
+  /** 整則刪掉幾則意見回饋：內容、送出那台裝置的清單、等著送給那台裝置的處理通知、總數 */
+  async feedbackDrop(list) {
+    const st = this.state.storage, byDev = {};
+    for (const f of list) { await st.delete("f:" + f.id); (byDev[f.d] ||= []).push(f.id); }
+    for (const [d, gone] of Object.entries(byDev)) {
+      const left = ((await st.get("fd:" + d)) || []).filter((x) => gone.indexOf(x) < 0);
+      if (left.length) await st.put("fd:" + d, left); else await st.delete("fd:" + d);
+      for (const id of (await st.get("pd:" + d)) || []) for (const at of ["pq:" + id, "nl:" + id.slice(2)]) {
+        const q = (await st.get(at)) || [], keep = q.filter((n) => !gone.some((x) => n.tag === "fb:" + x));
+        if (keep.length === q.length) continue;
+        if (keep.length) await st.put(at, keep); else await st.delete(at);
+      }
+    }
+    if (list.length) await st.put("fn", Math.max(0, ((await st.get("fn")) || 0) - list.length));
+  }
+  /** 以前刪掉的帳號留下的意見回饋（2026-12-31 之前刪帳號不會刪回饋）。gone = 那個帳號在伺服器上已經沒有任何紀錄；
+   *  back = 帳號還在，但這一則不在它的清單裡（可能是刪掉後又用同一種登入回來，也可能是更早的回饋），只算不刪。go = 真的刪掉 gone 那些 */
+  async feedbackGone(go) {
+    const st = this.state.storage, sql = st.sql, all = (await this.feedbackAll()).filter((f) => f.u), live = {}, sess = new Set();
+    for (const [, v] of await st.list({ prefix: "t:" })) if (v && v.uid) sess.add(String(v.uid).slice(0, 40));
+    for (const u of new Set(all.map((f) => f.u))) {
+      live[u] = sess.has(u) || ["users", "entries", "gifts"].some((t) => sql.exec(`SELECT 1 FROM ${t} WHERE uid >= ? AND uid < ? LIMIT 1`, u, u + "g").toArray().length > 0);
+      for (const p of ["u:", "lm:", "lk:"]) if (!live[u]) live[u] = (await st.list({ prefix: p + u, limit: 1 })).size > 0;
+    }
+    const gone = all.filter((f) => !live[f.u]), lists = {};
+    let back = 0;
+    for (const f of all) if (live[f.u]) { const l = (lists[f.u] ||= (await st.get("fu:" + f.u)) || []); if (l.length < 60 && l.indexOf(f.id) < 0) back++; }
+    if (go) { await this.feedbackDrop(gone); for (const u of new Set(gone.map((f) => f.u))) await st.delete("fu:" + u); }
+    return { gone: gone.length, accounts: new Set(gone.map((f) => f.u)).size, back, deleted: go ? gone.length : 0 };
+  }
   /** 意見回饋（使用者這一邊）：send 送出／mine 看自己送過的和回覆。用裝置的匿名代號認人（跟評分同一組），不用登入；有登入的另外記在帳號上（fu:…），換裝置也看得到 */
-  async feedback(path, b) {
+  async feedback(path, b, ip = "") {
     const d = b.d;
     if (!okDev(d)) return json({ error: "bad request" }, 400);
-    const ids = (await this.state.storage.get("fd:" + d)) || [];
+    let ids = (await this.state.storage.get("fd:" + d)) || [];
     // 有登入的話，回饋和站長的回覆跟著帳號走：這個帳號在別台裝置送過的也看得到
     let uid = "";
     if (/^[0-9a-f]{64}$/.test(String(b.token || ""))) { const sess = await this.state.storage.get("t:" + (await sha256hex(String(b.token)))); if (sess) uid = String(sess.uid).slice(0, 40); }
     if (path === "/feedback/send") {
       const text = cleanText(b.text);
       if (FB_CATS.indexOf(b.cat) < 0 || Array.from(text).length < 5 || Array.from(text).length > FB_TEXT_MAX) return json({ error: "bad request" }, 400);
-      // 擋洗版：一台裝置一天 5 則，全部加起來一天 300 則
-      const day = new Date().toISOString().slice(0, 10);
-      const quota = (await this.state.storage.get("fq")) || {};
-      const q = quota.day === day ? quota : { day, all: 0, by: {} };
-      if ((q.by[d] || 0) >= FB_PER_DAY || q.all >= FB_ALL_PER_DAY) return json({ error: "too many" }, 429);
-      q.by[d] = (q.by[d] || 0) + 1; q.all++;
+      if (!uid && (await this.fbFast(ip))) return json({ error: "too fast" }, 429);
+      ids = (await this.state.storage.get("fd:" + d)) || []; // 剛才問過評分伺服器，這段時間可能又送了一則：重讀再接
+      const q = await this.fbQuota("", d, uid, FB_PER_DAY);
+      if (!q) return json({ error: "too many" }, 429);
       const at = Date.now();
       const id = String(at) + "-" + Math.random().toString(36).slice(2, 8);
       const clip = (x, n) => String(x || "").replace(/[^\w .:+-]/g, "").slice(0, n);
@@ -2040,16 +2100,15 @@ export class PushHub {
       // 接在站長的回覆後面補充：只能回自己送的；沒收到回應再按一次（內容一樣）不會多一筆
       const text = cleanText(b.text), id = String(b.id || "").slice(0, 40), n = Array.from(text).length;
       if (!n || n > FB_TEXT_MAX) return json({ error: "bad request" }, 400);
+      if (!uid && (await this.fbFast(ip))) return json({ error: "too fast" }, 429);
       const own = ids.indexOf(id) >= 0 || (uid && ((await this.state.storage.get("fu:" + uid)) || []).indexOf(id) >= 0);
       const f = own ? await this.state.storage.get("f:" + id) : null;
       if (!f) return json({ error: "這則回饋已經不在了" }, 404);
       const log = fbLog(f).slice(), last = log[log.length - 1];
       if (!(last && last.by && last.text === text)) {
         if (!fbMore(log)) return json({ error: "等站長回覆後才能再補充" }, 409);
-        const day = new Date().toISOString().slice(0, 10), quota = (await this.state.storage.get("fq")) || {};
-        const q = quota.day === day ? quota : { day, all: 0, by: {} }, k = "r:" + d;
-        if ((q.by[k] || 0) >= FB_MORE_DAY || q.all >= FB_ALL_PER_DAY) return json({ error: "too many" }, 429);
-        q.by[k] = (q.by[k] || 0) + 1; q.all++;
+        const q = await this.fbQuota("r:", d, uid, FB_MORE_DAY);
+        if (!q) return json({ error: "too many" }, 429);
         if (f.status === "done") f.status = "new"; // 處理完的又有補充：回到待處理；「暫不處理」維持，只通知
         log.push({ at: Math.max(Date.now(), last.at + 1), status: f.status, text, by: "u" });
         f.log = log;
@@ -2071,6 +2130,7 @@ export class PushHub {
   /** 意見回饋（管理員這一邊）：list 列出（新的在前）／update 回覆、改狀態／delete 刪除。不會回傳裝置代號 */
   async adminFeedback(b) {
     let push = null;
+    if (b.op === "gone") return json({ ok: true, ...(await this.feedbackGone(b.go === true)) }); // 以前刪掉的帳號留下的（tools/fb-gone.mjs）：先算筆數，go 才刪
     if (b.op === "update" || b.op === "delete") {
       const key = "f:" + String(b.id || "");
       const f = await this.state.storage.get(key);
@@ -2280,13 +2340,31 @@ export class PushHub {
   }
 }
 
+/** 讀請求的內容，邊讀邊算實際大小：超過 max 就停、回 null（呼叫的人回 413）。content-length 只拿來提早擋，沒附的不當成 0 */
+async function readMax(req, max) {
+  if (Number(req.headers.get("content-length") || 0) > max) return null;
+  const parts = []; let n = 0;
+  if (req.body) for (const rd = req.body.getReader(); ; ) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > max) { rd.cancel().catch(() => 0); return null; }
+    parts.push(value);
+  }
+  if (parts.length === 1) return parts[0];
+  const out = new Uint8Array(n); let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.byteLength; }
+  return out;
+}
+const tooLarge = () => json({ error: "too large" }, 413);
 /** worker.js 把 /api/push/* 交給這裡 */
 export async function handlePush(req, env, path) {
   if (path === "/api/push/key") return json({ key: VAPID_PUBLIC });
   if (req.method !== "POST") return json({ error: "method" }, 405);
-  if (Number(req.headers.get("content-length") || 0) > 60000) return json({ error: "too large" }, 413);
+  const body = await readMax(req, 60000);
+  if (!body) return tooLarge();
   const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
-  return hub.fetch(new Request("https://hub" + path.replace("/api/push", ""), { method: "POST", body: await req.text(), headers: { "content-type": "application/json", "x-day": req.headers.get("x-day") || "" } }));
+  return hub.fetch(new Request("https://hub" + path.replace("/api/push", ""), { method: "POST", body, headers: { "content-type": "application/json", "x-day": req.headers.get("x-day") || "" } }));
 }
 // ── Mac Mini 讀的官網場次 ──
 // 秀泰、新光、威秀擋雲端機房的連線，由站長自己的 Mac Mini（住家網路、一般的 Safari，每小時一次）讀公開的場次頁，
@@ -2330,49 +2408,49 @@ export async function handleMac(req, env, path) {
   if (shotKey.length >= 16 && timingSafeEqual(got, shotKey)) {
     if (!/^\/mac\/put\/[a-z]{2,6}-s[1-4]$/.test(sub)) return json({ error: "not allowed" }, 403);
     if (req.method !== "PUT" && req.method !== "POST") return json({ error: "method" }, 405);
-    if (Number(req.headers.get("content-length") || 0) > MAC_MAX) return json({ error: "too large" }, 413);
-    return hub.fetch(new Request("https://hub" + sub, { method: "POST", body: await req.arrayBuffer() }));
+    const body = await readMax(req, MAC_MAX);
+    return body ? hub.fetch(new Request("https://hub" + sub, { method: "POST", body })) : tooLarge();
   }
   if (want.length < 16) return json({ error: "not available" }, 404);
   if (!timingSafeEqual(got, want)) return json({ error: "bad key" }, 401);
   if (/^\/mac\/put\//.test(sub)) {
     if (req.method !== "PUT" && req.method !== "POST") return json({ error: "method" }, 405);
-    if (Number(req.headers.get("content-length") || 0) > MAC_MAX) return json({ error: "too large" }, 413);
-    return hub.fetch(new Request("https://hub" + sub, { method: "POST", body: await req.arrayBuffer() }));
+    const body = await readMax(req, MAC_MAX);
+    return body ? hub.fetch(new Request("https://hub" + sub, { method: "POST", body })) : tooLarge();
   }
   // 整批上傳（見 PushHub.mac 的 /mac/batch）：內容不在這裡讀，原樣交給 hub 拆（這裡每個請求能用的運算時間很短）
   if (sub === "/mac/batch") {
     if (req.method !== "POST") return json({ error: "method" }, 405);
     if (!/^multipart\/form-data/i.test(req.headers.get("content-type") || "")) return json({ error: "bad form" }, 400);
     const len = Number(req.headers.get("content-length") || 0);
-    if (!len || len > MAC_BATCH_MAX) return json({ error: "too large" }, 413);
+    if (!len || len > MAC_BATCH_MAX) /* 沒附長度的一律不收：這裡不讀內容，沒辦法自己算 */ return json({ error: "too large" }, 413);
     return hub.fetch(new Request("https://hub/mac/batch", { method: "POST", body: req.body, headers: { "content-type": req.headers.get("content-type") } }));
   }
   // 待處理通知（tools/todo.mjs）：資料流程來拿盤點用的片名清單、回報算出來的待處理項目
   if (sub === "/mac/testers") { // iPhone 測試群組有幾個人（tools/testers.mjs）
     if (req.method !== "POST") return json({ error: "method" }, 405);
-    if (Number(req.headers.get("content-length") || 0) > 2000) return json({ error: "too large" }, 413);
-    return hub.fetch(new Request("https://hub/mac/testers", { method: "POST", body: await req.text() }));
+    const body = await readMax(req, 2000);
+    return body ? hub.fetch(new Request("https://hub/mac/testers", { method: "POST", body })) : tooLarge();
   }
   if (sub === "/mac/fbdiff") { // Facebook 場次圖跟開眼對不上（tools/fbsched.mjs）
     if (req.method !== "POST") return json({ error: "method" }, 405);
-    if (Number(req.headers.get("content-length") || 0) > 300000) return json({ error: "too large" }, 413);
-    return hub.fetch(new Request("https://hub/mac/fbdiff", { method: "POST", body: await req.text() }));
+    const body = await readMax(req, 300000);
+    return body ? hub.fetch(new Request("https://hub/mac/fbdiff", { method: "POST", body })) : tooLarge();
   }
   if (sub === "/mac/readfail") { // 讀場次圖連續失敗（tools/readfail.mjs）
     if (req.method !== "POST") return json({ error: "method" }, 405);
-    if (Number(req.headers.get("content-length") || 0) > 2000) return json({ error: "too large" }, 413);
-    return hub.fetch(new Request("https://hub/mac/readfail", { method: "POST", body: await req.text() }));
+    const body = await readMax(req, 2000);
+    return body ? hub.fetch(new Request("https://hub/mac/readfail", { method: "POST", body })) : tooLarge();
   }
   if (sub === "/mac/zero") { // 每間影城今天有幾場（tools/spare.mjs）
     if (req.method !== "POST") return json({ error: "method" }, 405);
-    if (Number(req.headers.get("content-length") || 0) > 50000) return json({ error: "too large" }, 413);
-    return hub.fetch(new Request("https://hub/mac/zero", { method: "POST", body: await req.text() }));
+    const body = await readMax(req, 50000);
+    return body ? hub.fetch(new Request("https://hub/mac/zero", { method: "POST", body })) : tooLarge();
   }
   if (sub === "/mac/todo") {
     if (req.method !== "POST") return json({ error: "method" }, 405);
-    if (Number(req.headers.get("content-length") || 0) > 300000) return json({ error: "too large" }, 413);
-    return hub.fetch(new Request("https://hub/mac/todo", { method: "POST", body: await req.text() }));
+    const body = await readMax(req, 300000);
+    return body ? hub.fetch(new Request("https://hub/mac/todo", { method: "POST", body })) : tooLarge();
   }
   if (req.method !== "GET" || !/^\/mac\/(get\/[a-z0-9-]{1,30}|index|audit|bundle)$/.test(sub)) return json({ error: "not found" }, 404);
   return hub.fetch(new Request("https://hub" + sub + (sub === "/mac/bundle" ? new URL(req.url).search : "")));
@@ -2381,24 +2459,27 @@ export async function handleMac(req, env, path) {
 export async function handleSocial(req, env, path) {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   // 上傳特典照片（已在手機縮好，約 0.2～1MB 的 base64）放寬到 5MB；其他動作照舊 2 萬字元
-  if (Number(req.headers.get("content-length") || 0) > (path === "/api/social/gift-upload" ? 5e6 : 20000)) return json({ error: "too large" }, 413);
+  const body = await readMax(req, path === "/api/social/gift-upload" ? 5e6 : 20000);
+  if (!body) return tooLarge();
   const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
-  return hub.fetch(new Request("https://hub" + path.replace("/api/social", "/social"), { method: "POST", body: await req.text(), headers: { "content-type": "application/json", "x-ip": req.headers.get("cf-connecting-ip") || "" } }));
+  return hub.fetch(new Request("https://hub" + path.replace("/api/social", "/social"), { method: "POST", body, headers: { "content-type": "application/json", "x-ip": req.headers.get("cf-connecting-ip") || "" } }));
 }
 /** worker.js 把 /api/feedback/* 交給這裡（意見回饋；跟通知用同一個儲存空間） */
 export async function handleFeedback(req, env, path) {
   if (req.method !== "POST") return json({ error: "method" }, 405);
-  if (Number(req.headers.get("content-length") || 0) > 8000) return json({ error: "too large" }, 413);
+  const body = await readMax(req, 8000);
+  if (!body) return tooLarge();
   const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
-  return hub.fetch(new Request("https://hub" + path.replace("/api/feedback", "/feedback"), { method: "POST", body: await req.text(), headers: { "content-type": "application/json" } }));
+  return hub.fetch(new Request("https://hub" + path.replace("/api/feedback", "/feedback"), { method: "POST", body, headers: { "content-type": "application/json", "x-ip": req.headers.get("cf-connecting-ip") || "" } }));
 }
 /** worker.js 把 /api/sync/* 交給這裡（跟通知用同一個儲存空間） */
 export async function handleSync(req, env, path) {
   if (req.method !== "POST") return json({ error: "method" }, 405);
-  if (Number(req.headers.get("content-length") || 0) > 150000) return json({ error: "too large" }, 413);
+  const sent = await readMax(req, 150000);
+  if (!sent) return tooLarge();
   const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
   // 電腦要 QR Code：來源只用來限制同時幾組（放在記憶體 2 分鐘），瀏覽器名稱只用來告訴手機是哪一種電腦；都由這裡填，不收對方自己寫的
-  const body = path === "/api/sync/qr-new" ? JSON.stringify({ ip: req.headers.get("cf-connecting-ip") || "", ua: String(req.headers.get("user-agent") || "").slice(0, 400) }) : await req.text();
+  const body = path === "/api/sync/qr-new" ? JSON.stringify({ ip: req.headers.get("cf-connecting-ip") || "", ua: String(req.headers.get("user-agent") || "").slice(0, 400) }) : sent;
   return hub.fetch(new Request("https://hub" + path.replace("/api/sync", "/sync"), { method: "POST", body, headers: { "content-type": "application/json" } }));
 }
 export async function runPush(env) {
