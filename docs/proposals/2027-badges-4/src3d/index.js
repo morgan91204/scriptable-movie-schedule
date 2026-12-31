@@ -13,7 +13,7 @@ export function badge(id,t){const m=mats(),b=ALL[id].make(t,m),g=new T.Group(),q
   let x=null;const setText=t=>{if(x){x.material.map.dispose();x.material.alphaMap&&x.material.alphaMap.dispose();x.material.dispose();x.geometry.dispose();(b.inner||b.g).remove(x);}x=b.write?b.write(t):engrave(t,b.rows,b.zb,b.ink,b.lo);b.wrap&&b.wrap(x);(b.inner||b.g).add(x);};setText(t);const P=poser(id,b,g,q,h);return{g,setText,label:ALL[id].label,...P,roll:b.roll,hang:b.hang,ba:0};}
 const TILT={can:.40}; // 罐頭是真的圓柱，從上面多看一點，蓋子才看得到
 // 罐頭可以往任何方向翻（其他枚只有左右）：記的是整個姿勢，不是兩個角度。放手後照甩的力道滾一段，慢下來再停到最近的一面
-const X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0),FREE={can:{top:Math.PI/2-.10,base:-Math.PI/2+.08,yaw:-.22}};
+const X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0),FREE={can:{top:Math.PI/2-.10,base:-Math.PI/2+.015,yaw:-.22}};
 const qa=(tilt,a)=>new T.Quaternion().setFromAxisAngle(X,tilt).multiply(new T.Quaternion().setFromAxisAngle(Y,a));
 export function stage(id,t,o={}){let tb=TILT[id]||.1;
   const cv=document.createElement('canvas');cv.className='bx-cv';const v=maker(cv,{keep:o.keep,z:4.55});v.s.environment=studio(v.r);
