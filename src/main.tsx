@@ -9366,7 +9366,7 @@ class App {
     );
   }
   /** 手機這一頭：掃到（或輸入）的那一台電腦。ask 問要不要登入、bad 不能用（err）、done 登入好了 */
-  qrP: { code: string; st: "ask" | "bad" | "done"; dev: string; opts: number[]; pick: number; err: string } | null = null;
+  qrP: { code: string; st: "ask" | "bad" | "done"; dev: string; opts: number[]; pick: number; err: string; can?: boolean /* 手機這次登入是管理員 */; adm?: boolean /* 電腦也給管理員權限（預設關） */ } | null = null;
   qrOpen(code: string): void { this.qrP = null; this.go(() => this.qrOkView(code), "讀取中…"); }
   async qrOkView(code: string): Promise<string> {
     const sy = this.sync(), leave = () => { this.qrP = null; this.back(); };
@@ -9380,7 +9380,7 @@ class App {
     if (!this.qrP || this.qrP.code !== code) {
       const r = await sy.qrPeek(code);
       const ok = r && r.ok && Array.isArray(r.opts);
-      this.qrP = { code, st: ok ? "ask" : "bad", dev: ok ? String(r.dev || "電腦") : "", opts: ok ? r.opts.map(Number) : [], pick: 0, err: ok ? "" : r && r.error && r.error !== "not signed in" ? r.error : r ? "登入已經失效，請重新登入再掃一次" : "連不上網路，請再試一次" };
+      this.qrP = { code, st: ok ? "ask" : "bad", dev: ok ? String(r.dev || "電腦") : "", opts: ok ? r.opts.map(Number) : [], pick: 0, can: !!(ok && r.adm), err: ok ? "" : r && r.error && r.error !== "not signed in" ? r.error : r ? "登入已經失效，請重新登入再掃一次" : "連不上網路，請再試一次" };
       if (ok && !(this.meMem && this.meMem.data.user)) await Promise.race([social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number; dev?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; }, () => undefined), sleep(1500)]);
     }
     const p = this.qrP;
@@ -9392,7 +9392,7 @@ class App {
     );
     if (p.st === "done") return page(
       <>
-        <Section><div class="qk"><b>電腦登入好了</b><p>用完別人的電腦要記得登出。忘了的話，到「設定 → 同步與登出」按「登出其他裝置」。</p></div></Section>
+        <Section><div class="qk"><b>電腦登入好了</b>{p.adm ? <p>那台電腦 12 小時內可以用管理員專區，時間到會自動關掉。</p> : null}<p>用完別人的電腦要記得登出。忘了的話，到「設定 → 同步與登出」按「登出其他裝置」。</p></div></Section>
         <button class="btn primary" onTap={leave}>完成</button>
       </>
     );
@@ -9400,8 +9400,8 @@ class App {
     const stop = async () => { this.qrP = null; this.back(); await sy.qrNo(code); };
     const ok = async () => {
       if (!p.pick) { p.err = "先選電腦上顯示的數字"; return; }
-      const r = await sy.qrOk(code, p.pick);
-      if (r && r.ok) { p.st = "done"; p.err = ""; return; }
+      const r = await sy.qrOk(code, p.pick, !!(p.can && p.adm));
+      if (r && r.ok) { p.adm = !!r.adm; p.st = "done"; p.err = ""; return; }
       if (!r) { p.err = "連不上網路，請再按一次"; return; }
       p.st = "bad"; p.err = r.error === "not signed in" ? "登入已經失效，請重新登入再掃一次" : r.error || "沒有登入成功，請在電腦上重新產生 QR Code";
     };
@@ -9414,6 +9414,7 @@ class App {
         <Section title="選電腦上顯示的數字">
           <div class="qk-n" role="group" aria-label="電腦上顯示的數字">{p.opts.map((n) => <button type="button" class={n === p.pick ? "on" : ""} aria-pressed={n === p.pick ? "true" : "false"} onTap={() => { p.pick = n; p.err = ""; }}>{String(n)}</button>)}</div>
         </Section>
+        {p.can ? <Section hint="打開後 12 小時會自動關掉。"><Item sw={!!p.adm} title="電腦也可以用管理員專區" chevron={false} onTap={() => { p.adm = !p.adm; }} /></Section> : null}
         {p.err ? <p class="hint why">{esc(p.err)}。</p> : null}
         <div class="qk-2"><button class="btn secondary" onTap={stop}>取消</button><button class="btn primary" onTap={ok}>登入</button></div>
       </>, stop

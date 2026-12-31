@@ -52,6 +52,7 @@ const PAGES = {
   watchMany: { inn: true, set: many, go: SHOTS.watch.go }, watchAt: { inn: true, set: many, go: watchAt }, watchOn: { inn: true, set: many, go: async (p) => { await watchAt(p); await p.locator(".fs-row", { hasText: "Netflix" }).click(); await p.waitForTimeout(300); await p.locator(".sh-r").click(); await settle(p, 1500); } }, // 待看清單片很多：平常、選平台的面板、篩選後
   // 用手機登入電腦：電腦的登入頁（手機掃之前、之後）、手機的確認頁、輸入代碼、同步與登出（示範資料在 promo-shots 的 sync/qr-…）
   login: { go: async (p) => { await tab(p, "個人頁"); await p.locator("#root .me-login .btn").click(); await p.locator(".lq-q.on,.lq-q b").first().waitFor(); await settle(p, 500); } }, loginSeen: { go: async (p) => { await p.route("**/api/sync/qr-poll", (r) => r.fulfill({ json: { ok: true, st: "seen", num: 47 } })); await tab(p, "個人頁"); await p.locator("#root .me-login .btn").click(); await p.locator(".lq-q b").waitFor(); await settle(p, 500); } },
+  qrOkAdm: { inn: true, url: () => "/?ql=87654321", go: async (p) => { await p.locator(".qk-n button").nth(1).click(); await p.getByText("電腦也可以用管理員專區").click(); await settle(p, 500); } }, // 管理員看到的，開關打開
   qrOk: { inn: true, url: () => "/?ql=12345678", go: async (p) => { await p.locator(".qk-n button").nth(1).click(); await settle(p, 500); } }, qrOut: { url: () => "/?ql=12345678", go: async (p) => { await p.locator(".qk").waitFor(); await settle(p, 500); } },
   sync: { inn: true, go: async (p) => { await setting(p); await p.getByText("同步與登出", { exact: true }).first().click(); await p.getByText("登出其他裝置", { exact: true }).waitFor(); await settle(p, 500); } },
   ...ADMIN,

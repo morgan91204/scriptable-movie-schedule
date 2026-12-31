@@ -1548,7 +1548,7 @@ export async function social(hub, path, b, ip = "") {
     const sess = await hub.state.storage.get("t:" + (await sha256hex(String(b.token))));
     if (!sess) return json({ error: "not signed in" }, 401);
     uid = sess.uid;
-    isAdmin = !!sess.adm && (await hub.isAdmin(sess.adm)); // 設定頁要不要多出「管理員專區」那一列
+    isAdmin = await hub.adminSess(sess); // 設定頁要不要多出「管理員專區」那一列
     if (isAdmin && op === "me") await hub.adminSeen(uid, sess.adm); // 之後有新的檢舉、回饋才通知得到他
     if (op === "me") hub.usageAccount(uid); // 用量統計：今天有幾個登入的帳號打開過（過了當天只留人數）
   }

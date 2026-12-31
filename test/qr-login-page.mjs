@@ -13,7 +13,7 @@ const storage = {
   delete: async (k) => (Array.isArray(k) ? k : [k]).forEach((x) => kv.delete(x)), getAlarm: async () => null, setAlarm: async () => {}, deleteAlarm: async () => {},
   list: async ({ prefix = "" }) => new Map([...kv].filter(([k]) => k.startsWith(prefix))),
 };
-const hub = new PushHub({ storage, waitUntil() {}, blockConcurrencyWhile: (f) => f() }, {}), env = { PUSH: { idFromName: () => "hub", get: () => hub } };
+const hub = new PushHub({ storage, waitUntil() {}, blockConcurrencyWhile: (f) => f() }, { ADMIN_EMAILS: "boss@example.com" }), env = { PUSH: { idFromName: () => "hub", get: () => hub } };
 const PHONE = "0".repeat(64), sess = () => [...kv].filter(([k]) => k.startsWith("t:")).length; // 示範帳號的登入憑證（promo-shots 的 open）
 kv.set("t:" + sha(PHONE), { uid: "me", at: 1 });
 const site = "https://movietimetw.com", ROOT = new URL("../web/site", import.meta.url).pathname;
@@ -42,6 +42,7 @@ eq("電腦顯示 QR Code 和 8 個數字", /^\d{8}$/.test(code), true);
 
 const ph = await start(IPHONE, { inn: true, w: 390, h: 844, url: `/s?ql=${code}&openExternalBrowser=1` });
 await ph.locator(".qk-n button").first().waitFor(); await settle(ph, 500); await shot(ph, "2-phone-ask");
+const plain = await ph.getByText("電腦也可以用管理員專區").count();
 eq("手機看得到是哪種電腦", await ph.getByText("Windows・Chrome").count(), 1);
 await pc.locator(".lq-q b").waitFor(); await shot(pc, "3-pc-number");
 const num = () => pc.locator(".lq-q b").innerText(), press = (p, t) => p.locator("#root button", { hasText: new RegExp(`^${t}$`) }).first().click();
@@ -56,7 +57,7 @@ await press(pc, "重新產生"); await pc.locator(".lq-q.on svg").waitFor(); con
 eq("重新產生換一組", code !== old, true);
 await press(ph, "返回"); await settle(ph, 800);
 // 這次用輸入的
-await ph.locator(".tabbar button", { hasText: "個人頁" }).click(); await settle(ph, 1200); await ph.locator("[aria-label=設定],.bar button").last().click(); await settle(ph, 900);
+await ph.locator(".tabbar button", { hasText: "個人頁" }).click(); await settle(ph, 1200); await ph.locator(".bell.gear").click(); await settle(ph, 900);
 await ph.getByText("同步與登出", { exact: true }).first().click(); await ph.getByText("登入電腦", { exact: true }).waitFor(); await settle(ph, 400); await shot(ph, "6-phone-sync");
 await ph.getByText("登入電腦", { exact: true }).click(); await ph.locator("input[name=qc]").fill("123"); await press(ph, "下一步");
 eq("少填數字會說明", await ph.locator(".hint.why").innerText(), "要填 8 個數字。"); await shot(ph, "7-phone-type");
@@ -80,4 +81,13 @@ eq("離開登入頁：不再問伺服器", asks, 0);
 const no = await start(IPHONE, { w: 390, h: 844, url: "/s?ql=11112222" }); await no.getByText("這裡還沒登入片刻").waitFor(); await settle(no, 400); await shot(no, "11-phone-nologin"); eq("手機沒登入：說明怎麼做、列出代碼", await no.getByText("1111 2222").count(), 1);
 await no.locator("#root .btn.primary").click(); await no.locator(".si").waitFor(); eq("手機的登入頁沒有 QR Code", await no.locator(".lq").count(), 0);
 const t = await start(WIN, { w: 1280, h: 860, set: { qrTourSeen: 0 } }); await settle(t, 1500); await toLogin(t); await t.locator(".tour").waitFor({ timeout: 8000 }); await t.waitForTimeout(600); await shot(t, "12-pc-tour"); eq("電腦第一次有示範", await t.locator(".tour").count(), 1);
+// 管理員的手機：多一個開關，預設關；打開後電腦的管理員權限 12 小時
+const SW = "電腦也可以用管理員專區"; eq("一般帳號的手機看不到管理員開關", plain, 0);
+kv.set("t:" + sha(PHONE), { uid: "me", at: 1, adm: "boss@example.com" });
+await login(); code = await typed(); const am = await start(IPHONE, { inn: true, w: 390, h: 844, url: `/s?ql=${code}` }); await am.locator(".qk-n button").first().waitFor(); await pc.locator(".lq-q b").waitFor();
+const tg = am.locator(".item", { hasText: SW }).locator("[role=switch]"); eq("管理員開關預設是關的", await tg.getAttribute("aria-checked"), "false");
+await press(am, await num()); await am.getByText(SW).click(); await settle(am, 400); eq("打開了，選好的數字還在", [await tg.getAttribute("aria-checked"), await am.locator(".qk-n .on").count()], ["true", 1]); await shot(am, "13-phone-admin");
+await press(am, "登入"); await am.getByText("電腦登入好了").waitFor(); await shot(am, "14-phone-admin-done"); eq("寫明電腦可以用多久", await am.getByText("那台電腦 12 小時內可以用管理員專區").count(), 1);
+await pc.getByText("已登入，自動同步中").waitFor({ timeout: 30000 });
+eq("電腦有管理員權限、有期限", [...kv.values()].filter((v) => v && v.qr).map((v) => [v.adm, Math.round((v.admTill - v.at) / 60e3)]), [["boss@example.com", 720]]);
 await b.close(); console.log(bad ? `\n${bad} 項不對` : "\n全部通過"); process.exit(bad ? 1 : 0);

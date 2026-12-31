@@ -11,7 +11,7 @@ socialInit(sql);
 socialInit(sql); // 再跑一次不會壞（每次伺服器醒來都會跑）
 const kv = new Map(), pushed = [];
 const hub = {
-  env: {}, bump() {}, usageAccount() {}, isAdmin: async () => false, adminPush: async () => 0,
+  env: {}, bump() {}, usageAccount() {}, isAdmin: async () => false, adminSess: async () => false, adminPush: async () => 0,
   socialPush: async (to, kind, note) => { pushed.push({ to, kind, title: note.title, body: note.body }); return 1; },
   state: { waitUntil() {}, storage: { sql, get: async (k) => kv.get(k) } },
 };

@@ -22,6 +22,7 @@ const SUBJECT = "https://movietimetw.com/about/"; // 推送服務出問題時可
 const NOTIFY_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/notify.json";
 // 只接受各家瀏覽器的推送服務，其他網址一律不送（不讓這個端點被拿去打別的網站）
 const PUSH_HOSTS = [/\.push\.apple\.com$/, /^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /^android\.googleapis\.com$/];
+const QR_ADM = 12 * 3600e3; // 用 QR Code 登入的電腦，管理員權限給多久（使用者定的，2026-12-31）
 const KINDS = ["open", "rel", "end", "fest", "favc", "ev", "fmt", "pre", "rate", "week", "flist", "cweek", "reply", "follow", "admin", "news", "ppl"]; // ppl = 收藏的影人有新片（見 peoplePlan）； news = 站長公告（沒特別關掉就算開著）； reply、follow = 有人回覆我的貼文、有人追蹤我（事情發生當下就推，見 socialPush）
 // 跟著收藏的片走的通知（依序判斷）；week、flist 是不用收藏也會發的
 const FAV_KINDS = ["open", "rel", "pre", "ev", "favc", "fmt", "rate", "end", "fest"];
@@ -1114,19 +1115,21 @@ export class PushHub {
       return json({ ok: true, at });
     }
     // 是不是管理員：這張登入憑證登入時的 email 在管理員名單裡，而且現在還在名單裡（被移除就立刻失效）
-    const admin = !!sess.adm && (await this.isAdmin(sess.adm));
+    const admin = await this.adminSess(sess);
     if (path === "/sync/who") return json({ ok: true, admin, ways: sess.byKey || sess.qr ? null : await this.waysOf(sess.uid), ...(sess.qr ? { qr: 1 } : {}) });
-    // 手機這一頭：看是哪一台電腦、同意、取消。電腦拿到的憑證記 qr：沒有管理員權限、不能改登入方式、不能再同意別台
+    // 手機這一頭：看是哪一台電腦、同意、取消。電腦拿到的憑證記 qr：不能改登入方式、不能再同意別台；
+    // 管理員權限預設沒有，管理員在手機上打開了才給（adm），admTill 過了就失效、帳號還登入著
     if (path === "/sync/qr-peek" || path === "/sync/qr-ok" || path === "/sync/qr-no") {
       if (sess.byKey || sess.qr) return json({ error: "這台不能用來登入別台裝置，請用手機操作" }, 403);
       if (path === "/sync/qr-no") { this.pairs.cancel(b.code, sess.uid); return json({ ok: true }); }
       const r = path === "/sync/qr-peek" ? this.pairs.peek(b.code, sess.uid) : this.pairs.approve(b.code, sess.uid, b.pick);
       if (r.error) return json({ error: r.error }, r.status);
-      if (path === "/sync/qr-peek") return json(r);
-      await this.state.storage.put("t:" + (await sha256hex(r.token)), { uid: sess.uid, at: Date.now(), qr: 1 });
+      if (path === "/sync/qr-peek") return json(admin ? { ...r, adm: 1 } : r); // adm：手機才顯示那個開關
+      const adm = admin && b.adm === true;
+      await this.state.storage.put("t:" + (await sha256hex(r.token)), { uid: sess.uid, at: Date.now(), qr: 1, ...(adm ? { adm: sess.adm, admTill: Date.now() + QR_ADM } : {}) });
       r.done();
       this.bump("qr-login");
-      return json({ ok: true });
+      return json({ ok: true, ...(adm ? { adm: 1 } : {}) });
     }
     // 登出其他裝置：這個帳號其他的登入憑證全部作廢，那些裝置的推播也不再連著帳號（這一台由 App 馬上重新連回來）
     if (path === "/sync/out-others") {
@@ -1348,6 +1351,8 @@ export class PushHub {
         return json({ ok: true, users, list: Object.values(out), merges: mergeLogList(this.state.storage.sql), late: (await this.state.storage.get("tmdb-late")) || [] });
       }
       if (path === "/sync/users") return socialAdmin(this, b.body || {});
+      // 用 QR Code 登入的電腦只能看名單：能加人的話，12 小時的期限就擋不住了
+      if (path === "/sync/admins" && sess.qr && (b.body || {}).op !== "list") return json({ error: "這台是用 QR Code 登入的，要改名單請用手機操作" }, 403);
       return path === "/sync/admins" ? this.adminList(b.body || {}, sess.adm) : this.adminFeedback(b.body || {});
     }
     // 管理員專區：貼文的人工審核。轉給評分伺服器的管理入口（服務綁定，外面連不到）
@@ -1996,6 +2001,8 @@ export class PushHub {
     if (JSON.stringify(plan.sent) !== JSON.stringify(old)) await this.state.storage.put("flowalert", plan.sent); // 先記再發，有變才寫
     return used + (plan.note ? (await this.adminPush(plan.note)) || 0 : 0);
   }
+  /** 這張登入憑證現在有沒有管理員權限（用 QR Code 登入的有期限）。判斷權限一律問這裡，不直接看 adm */
+  async adminSess(sess) { return !!sess.adm && !(sess.qr && !(sess.admTill > Date.now())) && (await this.isAdmin(sess.adm)); }
   async isAdmin(email) {
     if (this.rootAdmins().indexOf(email) >= 0) return true;
     return ((await this.state.storage.get("admins")) || []).indexOf(email) >= 0;

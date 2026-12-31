@@ -41,11 +41,27 @@ const got = await call("qr-poll", q), again = await call("qr-poll", q);
 eq("電腦拿到登入憑證；回應掉了再問一次是同一張", [got.st, /^[0-9a-f]{64}$/.test(got.token), again.token === got.token], ["ok", true, true]);
 const PC = got.token;
 eq("電腦登入的是同一個帳號，資料庫只存雜湊", [kv.get("t:" + sha(PC)).uid === me, [...kv].some(([k, v]) => (k + JSON.stringify(v)).includes(PC))], [true, false]);
-eq("管理員的手機：電腦沒有管理員權限", [(await call("who", { token: T })).admin, (({ admin, ways, qr }) => [admin, ways, qr])(await call("who", { token: PC }))], [true, [false, null, 1]]);
+eq("管理員的手機、沒打開開關：電腦沒有管理員權限", [(await call("who", { token: T })).admin, (({ admin, ways, qr }) => [admin, ways, qr])(await call("who", { token: PC }))], [true, [false, null, 1]]);
 eq("電腦進不了管理員功能", (await call("users", { token: PC, body: {} })).http, 403);
 eq("電腦不能改登入方式、不能再同意別台", [(await call("link", { token: PC })).http, (await call("unlink", { token: PC })).http, (await call("qr-peek", { token: PC, code: "00000000" })).http, (await call("qr-ok", { token: PC, code: "00000000" })).http], [403, 403, 403, 403]);
 eq("管理金鑰登入的也不能同意", (await call("qr-peek", { token: tok("key"), code: "00000000" })).http, 403);
 eq("電腦可以讀寫設定", [(await call("put", { token: PC, data: { a: 1 } })).ok, (await call("get", { token: T })).data], [true, { a: 1 }]);
+
+// 管理員在手機上打開「電腦也可以用管理員專區」
+const pair = async (phone, more = {}) => { const n = await call("qr-new"), k = await call("qr-peek", { token: phone, code: n.code }), r = await call("qr-ok", { token: phone, code: n.code, pick: numOf(n.code), ...more }); return { can: k.adm, adm: r.adm, token: (await call("qr-poll", n)).token }; };
+const social = async (token) => (await (await hub.fetch(new Request("https://hub/social/me", { method: "POST", body: JSON.stringify({ token }) }))).json()).admin === true;
+const A = await pair(T, { adm: true }), AK = "t:" + sha(A.token);
+eq("打開了：電腦有管理員權限，同步和社群兩邊都認", [A.can, A.adm, (await call("who", { token: A.token })).admin, await social(A.token), await social(PC)], [1, 1, true, true, false]);
+eq("期限 12 小時", Math.round((kv.get(AK).admTill - kv.get(AK).at) / 60e3), 720);
+eq("電腦可以看管理員名單，不能加人、移除", [(await call("admins", { token: A.token, body: { op: "list" } })).http, (await call("admins", { token: A.token, body: { op: "add", email: "x@example.com" } })).http, (await call("admins", { token: A.token, body: { op: "remove", email: "x@example.com" } })).http, kv.get("admins")], [200, 403, 403, undefined]);
+eq("有管理員權限的電腦一樣不能改登入方式、不能同意別台", [(await call("link", { token: A.token })).http, (await call("qr-peek", { token: A.token, code: "00000000" })).http], [403, 403]);
+kv.set(AK, { ...kv.get(AK), admTill: Date.now() - 1 });
+eq("過了期限：管理員權限沒了，帳號還登入著", [(await call("who", { token: A.token })).ok, (await call("who", { token: A.token })).admin, await social(A.token), (await call("users", { token: A.token, body: {} })).http], [true, false, false, 403]);
+const N = await pair(tok("tab"), { adm: true });
+eq("不是管理員的手機：沒有開關，硬送也不給", [N.can, N.adm, (await call("who", { token: N.token })).admin, "adm" in kv.get("t:" + sha(N.token))], [undefined, undefined, false, false]);
+kv.set("admins", ["helper@example.com"]); sess("helper", other, { adm: "helper@example.com" });
+const H = await pair(tok("helper"), { adm: true }), before = (await call("who", { token: H.token })).admin; kv.set("admins", []);
+eq("移出管理員名單：電腦的權限立刻沒了", [before, (await call("who", { token: H.token })).admin], [true, false]); kv.delete("admins");
 
 const w = await call("qr-new"); await call("qr-peek", { token: T, code: w.code });
 const wrong = hub.pairs.map.get(w.code).opts.find((n) => n !== numOf(w.code));

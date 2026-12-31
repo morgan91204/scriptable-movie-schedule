@@ -1868,7 +1868,7 @@ g.__sync = {
     location.reload();
   },
   async qrPeek(code: string): Promise<any> { return syncPost("qr-peek", { token: lsGet(SY.token), code }).catch(() => null); },
-  async qrOk(code: string, pick: number): Promise<any> { return syncPost("qr-ok", { token: lsGet(SY.token), code, pick }).catch(() => null); },
+  async qrOk(code: string, pick: number, adm = false): Promise<any> { return syncPost("qr-ok", { token: lsGet(SY.token), code, pick, ...(adm ? { adm } : {}) }).catch(() => null); },
   async qrNo(code: string): Promise<void> { await syncPost("qr-no", { token: lsGet(SY.token), code }).catch(() => null); },
   /** 登出其他裝置。伺服器會把這個帳號的推播全部解開，所以忘掉上次送過的內容，接著的 pushSync 才會把這台連回來。沒成功回 false */
   async outOthers(): Promise<boolean> {

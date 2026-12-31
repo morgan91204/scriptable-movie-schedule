@@ -9,7 +9,7 @@ const db = new DatabaseSync(":memory:");
 const sql = { exec(q, ...a) { const st = db.prepare(q); const rows = st.columns().length ? st.all(...a) : (st.run(...a), []); return { toArray: () => rows }; } };
 socialInit(sql); socialInit(sql);
 const kv = new Map(), pushed = [];
-const hub = { env: {}, bump() {}, usageAccount() {}, isAdmin: async () => false, adminPush: async () => 0, socialPush: async (to, kind, note) => { pushed.push({ to, kind, ...note }); return 1; }, state: { waitUntil() {}, storage: { sql, get: async (k) => kv.get(k) } } };
+const hub = { env: {}, bump() {}, usageAccount() {}, isAdmin: async () => false, adminSess: async () => false, adminPush: async () => 0, socialPush: async (to, kind, note) => { pushed.push({ to, kind, ...note }); return 1; }, state: { waitUntil() {}, storage: { sql, get: async (k) => kv.get(k) } } };
 const call = async (token, op, body = {}) => { const r = await social(hub, "/social/" + op, { ...(token ? { token } : {}), ...body }); return { st: r.status, ...(await r.json()) }; };
 const login = async (name) => { const token = await sha("token|" + name), uid = await sha("片刻|" + name); kv.set("t:" + (await sha(token)), { uid }); return token; };
 const dev = (n) => ({ d: ("device-" + n).padEnd(20, "x") });
