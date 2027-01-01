@@ -269,7 +269,9 @@ shot("12-again");
   ok("換新版：下載好的，下次打開換上、回報能用", await until(() => state().seen === "2099.01.01-0000" && state().ok === true, 30000), state());
   ok("換新版：畫面正常", await until(() => page.evaluate(() => !!document.querySelector(".tabbar")))); shot("13-live");
   const said = await page.evaluate(() => window.__liveCheck && window.__liveCheck()); // 正式網站在最前面擋掉了：要照實說沒成功（busy = App 剛好自己在檢查）
-  ok("換新版：連不到網站時，「檢查更新」說沒成功", ["fail", "busy"].includes(said), said);
+  // 測試版（wip/ 分支建的，live.json 有 hold）不問網站：一律回「已經是最新」
+  if (JSON.parse(fs.readFileSync(path.join(www, "live.json"), "utf8")).hold) ok("換新版：測試版不問網站，「檢查更新」說已經是最新", said === "latest", said);
+  else ok("換新版：連不到網站時，「檢查更新」說沒成功", ["fail", "busy"].includes(said), said);
   const was = state().cur;
   give("2099.01.02-0000", "throw new Error('壞的')", { cur: was });
   ok("換新版：打不開的 20 秒後自己退回上一版", await until(() => { const s = state(); return (s.bad || []).includes("2099.01.02-0000") && s.cur && s.cur.v === was.v && s.ok === true; }, 60000), state());
