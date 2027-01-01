@@ -6,6 +6,8 @@ import { DATA_FLOWS, flowLate } from "../src/flows.ts";
 import { stripEventWords } from "../src/event-name.ts";
 import { evNote, evPlan, evRows, evScope } from "./push-ev.js";
 import { monthPushLine } from "./month.js";
+import { noTv } from "../tools/tv-core.mjs";
+import { tvDue } from "./tv.js";
 import { social, wipeRows, noteOf, filmFresh, filmLate, tmdbSweep, holdFlush, growth, usageMore, adminCards, filmNames, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
@@ -679,7 +681,13 @@ export class PushHub {
     if (path === "/use") return json(await this.useEvent(b || {}, req.headers.get("x-day") || ""));
     if (path.startsWith("/sync/")) return this.sync(path, b || {});
     if (path.startsWith("/feedback/")) return this.feedback(path, b || {}, req.headers.get("x-ip") || "");
-    if (path.startsWith("/social/")) return social(this, path, b || {}, req.headers.get("x-ip") || "");
+    if (path.startsWith("/social/")) {
+      const r = await social(this, path, b || {}, req.headers.get("x-ip") || "");
+      if (b && b.tv) return r;
+      // 舊版 App（沒帶 tv）不認得影集，點了會開到別部片：清單的查詢已經只給電影，這裡是最後一道（通知、片單、討論區…）
+      const text = await r.text();
+      return new Response(text.includes('"tv:') ? JSON.stringify(noTv(JSON.parse(text))) : text, r);
+    }
     const endpoint = String((b.subscription && b.subscription.endpoint) || b.endpoint || "");
     if (!okEndpoint(endpoint, this.env) || endpoint.length > 1000) return json({ error: "bad endpoint" }, 400);
     const id = "s:" + (await idOf(endpoint));
@@ -880,6 +888,7 @@ export class PushHub {
       if (js.length <= AUDIT_MAX) await this.state.storage.put("auditmem", { at: Date.now(), json: js }).catch(() => 0); else await this.state.storage.delete("auditmem").catch(() => 0);
       return json({ ok: true, list });
     }
+    if (path === "/mac/tv-due") return json({ ok: true, list: tvDue(this.state.storage.sql) }); // 評分流程要查分數的影集（tools/tv-ratings.mjs）
     if (path === "/mac/testers") return this.testersPut(await req.json().catch(() => null));
     if (path === "/mac/todo") {
       let b = null; try { b = await req.json(); } catch (_) {}
@@ -1109,6 +1118,8 @@ export class PushHub {
       const had = {};
       for (const f of (old && old.data && Array.isArray(old.data.favMovies) ? old.data.favMovies : [])) if (f && !f.fest && typeof f.key === "string" && /^(tt\d{6,10}|tm\d{1,9})$/.test(String(f.fid || ""))) had[f.key] = f;
       if (Array.isArray(data.favMovies)) for (const f of data.favMovies) if (f && !f.fest && typeof f.key === "string" && had[f.key] && (!f.fid || String(f.fid).startsWith("k:")) && (Number(f.at) || 0) === (Number(had[f.key].at) || 0) /* 加入時間不同＝拿掉之後另外收的，可能是同名的另一部，不蓋 */) { f.fid = had[f.key].fid; if (had[f.key].y) f.y = had[f.key].y; }
+      // 舊版 App 不認得影集，送來的整份裡沒有這兩項：沿用原有的，不可以清掉（docs/rules/tv.md）
+      for (const f of ["favShows", "watchShows"]) if (data[f] === undefined && old && old.data && old.data[f] !== undefined) data[f] = old.data[f];
       const at = Math.max(Date.now(), cur + 1); // 同一毫秒兩次也要分得出來
       if (data.mt && typeof data.mt === "object") for (const k of Object.keys(data.mt)) data.mt[k] = Math.min(Number(data.mt[k]) || 0, at); // 時鐘快的裝置不可以一直算最後改的
       await this.state.storage.put(ukey, { data, at });
@@ -1159,7 +1170,7 @@ export class PushHub {
         // 不匯出：登入憑證、推播訂閱（裡面有推送金鑰）、管理員名單、各種快取和用量統計
         const sql = this.state.storage.sql, q = b.body;
         const HIDE = { activity: " AND kind NOT IN ('meet', 'meetset')" }; // 通知紀錄裡揪人看的那幾筆（片名、時間、參加的人）一樣不進備份
-        const SKIP = { meets: 1, meet_ans: 1, meet_quota: 1 /* 揪人：7 天後要刪乾淨，不進備份 */, genre_find: 1, film_pick: 1 /* TMDB 查到的暫存 */, write_quota: 1, usage: 1, usage_ids: 1, schema_ver: 1, push_hold: 1 /* 等著合併的推播，半小時就清掉 */ };
+        const SKIP = { meets: 1, meet_ans: 1, meet_quota: 1 /* 揪人：7 天後要刪乾淨，不進備份 */, genre_find: 1, film_pick: 1, tv_cache: 1 /* TMDB 查到的暫存 */, write_quota: 1, usage: 1, usage_ids: 1, schema_ver: 1, push_hold: 1 /* 等著合併的推播，半小時就清掉 */ };
         const tables = sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").toArray().map((r) => r.name).filter((n) => !SKIP[n] && /^[a-z_]+$/.test(n) && !n.startsWith("_cf_"));
         if (q.part === "tables") return json({ ok: true, tables, prefixes: ["u:", "f:", "fd:", "fu:", "lk:", "lm:"] });
         if (q.part === "sql") {
@@ -1820,7 +1831,7 @@ export class PushHub {
     // year = 年度回顧有內容（今年有填了觀影日期的片；1 月看去年）；new = 另一半（沒登入的也算）
     if (!sub.u) return aud === "new";
     const t = todayTPE(), y = Number(t.slice(0, 4)) - (t.slice(5, 7) === "01" ? 1 : 0);
-    const has = sql.exec("SELECT 1 FROM entries WHERE substr(uid, 1, 40) = ? AND seen LIKE ? LIMIT 1", sub.u, y + "-%").toArray().length > 0;
+    const has = sql.exec("SELECT 1 FROM entries WHERE substr(uid, 1, 40) = ? AND seen LIKE ? AND substr(k, 1, 3) != 'tv:' LIMIT 1", sub.u, y + "-%").toArray().length > 0;
     return aud === "year" ? has : !has;
   }
   async broadcastCount(aud, url) {

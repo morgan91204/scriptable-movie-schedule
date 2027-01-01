@@ -114,7 +114,7 @@ export async function monthTodo(hub, sql, uid, posts, viewsOf, now = Date.now())
   const list = th === "start" ? null : await themeList(hub, th);
   if (th !== "start" && !list) return [];
   const wrote = new Set((posts || []).filter((p) => p.at >= monthStart(m)).map((p) => p.k)), out = [];
-  for (const e of rows(sql, "SELECT * FROM entries WHERE uid = ? AND priv = 0 ORDER BY CASE WHEN seen = '?' THEN '' ELSE seen END DESC, at DESC LIMIT 2000", uid)) {
+  for (const e of rows(sql, "SELECT * FROM entries WHERE uid = ? AND priv = 0 AND substr(k, 1, 3) != 'tv:' ORDER BY CASE WHEN seen = '?' THEN '' ELSE seen END DESC, at DESC LIMIT 2000", uid)) {
     if (out.length >= 20) break;
     if (wrote.has(e.k)) continue;
     const v = seenIn(e, m, viewsOf);

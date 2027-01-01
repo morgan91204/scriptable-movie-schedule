@@ -1161,7 +1161,7 @@ export class Index extends DurableObject {
     const not = new Set(Array.isArray(o.not) ? o.not.map(String) : []), only = Array.isArray(o.only) ? new Set(o.only.map((x) => x[0] + "\n" + x[1])) : null;
     const yearOf = (at) => new Date(at + 8 * 3600e3).getUTCFullYear();
     // 一個人的貼文頂多幾千則：整份拿出來在這裡篩、排（條件裡有片名鍵的清單，寫成 SQL 反而麻煩）
-    const mine = this.sql.exec("SELECT k, id, at, sp, s, hidden FROM posts WHERE dev = ? ORDER BY at DESC, id DESC LIMIT 5000", dev).toArray().filter((r) => (o.hid || !r.hidden) && !not.has(r.k));
+    const mine = this.sql.exec("SELECT k, id, at, sp, s, hidden FROM posts WHERE dev = ? ORDER BY at DESC, id DESC LIMIT 5000", dev).toArray().filter((r) => (o.hid || !r.hidden) && !not.has(r.k) && !(o.film && r.k.startsWith("tv:")));
     const years = [...new Set(mine.map((r) => yearOf(r.at)))].sort((a, b) => b - a).map(String);
     const yr = /^20\d\d$/.test(String(o.yr || "")) ? Number(o.yr) : 0;
     const rows = mine.filter((r) => (o.sc === "hi" ? r.s >= 8 : o.sc === "mid" ? r.s >= 5 && r.s <= 7 : o.sc === "lo" ? r.s >= 1 && r.s <= 4 : true)
@@ -1177,11 +1177,11 @@ export class Index extends DurableObject {
     const by = (Array.isArray(refs) ? refs : []).slice(0, 1000).map(([k, id]) => { const r = this.sql.exec("SELECT dev FROM posts WHERE k = ? AND id = ?", String(k), Number(id) || 0).toArray()[0]; return r ? r.dev.slice(2) : ""; });
     return { ready: this.sql.exec("SELECT 1 FROM meta WHERE k = 'posts_ready'").toArray().length > 0, by };
   }
-  /** 徽章用：這個帳號寫過貼文、算數的片，照第一次算進去的順序（一部片算一次、同一天最多 BADGE_DAY 部；被隱藏的、not 裡的不算）。
+  /** 徽章用（只算電影，影集的貼文不算；使用者定的，2027-01-01）：這個帳號寫過貼文、算數的片，照第一次算進去的順序（一部片算一次、同一天最多 BADGE_DAY 部；被隱藏的、not 裡的不算）。
    *  unknown = 還沒看過內容的舊貼文在哪幾部片（呼叫的人重新同步那幾部之後再問一次） */
   badgeFilms(dev, not = [], since = 0) {
     const skip = new Set(Array.isArray(not) ? not.map(String) : []), unknown = new Set(), seen = new Set(), day = {}, films = [];
-    for (const r of this.sql.exec("SELECT k, id, at, q FROM posts WHERE dev = ? AND hidden = 0 ORDER BY at, id LIMIT 5000", dev)) {
+    for (const r of this.sql.exec("SELECT k, id, at, q FROM posts WHERE dev = ? AND hidden = 0 AND substr(k, 1, 3) != 'tv:' ORDER BY at, id LIMIT 5000", dev)) {
       if (skip.has(r.k) || seen.has(r.k)) continue;
       if (r.q === -1) { unknown.add(r.k); continue; }
       if (!r.q) continue;
@@ -1193,7 +1193,7 @@ export class Index extends DurableObject {
     }
     return { ready: this.sql.exec("SELECT 1 FROM meta WHERE k = 'posts_ready'").toArray().length > 0, films, unknown: [...unknown],
       // since 以後每一則算數的貼文（每月主題用；同一部片再寫一則也列）
-      posts: since ? this.sql.exec("SELECT k, at FROM posts WHERE dev = ? AND hidden = 0 AND q = 1 AND at >= ? ORDER BY at, id LIMIT 3000", dev, Number(since) || 0).toArray().filter((r) => !skip.has(r.k)) : [] };
+      posts: since ? this.sql.exec("SELECT k, at FROM posts WHERE dev = ? AND hidden = 0 AND q = 1 AND at >= ? AND substr(k, 1, 3) != 'tv:' ORDER BY at, id LIMIT 3000", dev, Number(since) || 0).toArray().filter((r) => !skip.has(r.k)) : [] };
   }
   /** 補登舊貼文用：有短評的片名鍵，從 after 之後拿 n 個（照字母順序，可以分批、可以重跑） */
   noteKeys(after, n) { return this.sql.exec("SELECT k FROM notes WHERE k > ? ORDER BY k LIMIT ?", String(after || ""), n).toArray().map((r) => r.k); }

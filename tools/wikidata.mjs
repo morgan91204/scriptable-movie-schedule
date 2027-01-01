@@ -3,9 +3,10 @@
 // 維基媒體規定請求要附聯絡方式，所以這裡的用戶端名稱帶了網站網址——這是「對外請求不帶識別資料」的唯一例外（見 CLAUDE.md），不要拿掉、也不要用在別的服務。
 const UA = "twmovietime-data/1.0 (https://movietimetw.com)";
 const API = "https://query.wikidata.org/sparql";
-/** 一批 IMDb 編號（最多 200 個）→ { 編號: [爛番茄電影頁的代稱…] }；維基數據沒有的編號是空陣列。
+/** 一批 IMDb 編號（最多 200 個）→ { 編號: [爛番茄頁的代稱…] }；維基數據沒有的編號是空陣列。
+ *  kind：m 電影頁（預設）、tv 影集頁（整部的，不含單季；使用者同意影集也可以查，2027-01-01）。
  *  被限速或出錯回 null（呼叫的人這一輪就停，不重試；下一輪再查） */
-export async function rtSlugs(ids) {
+export async function rtSlugs(ids, kind = "m") {
   const list = ids.filter((x) => /^tt\d{6,10}$/.test(x)).slice(0, 200);
   if (!list.length) return {};
   const query = `SELECT ?i ?r WHERE { VALUES ?i { ${list.map((x) => `"${x}"`).join(" ")} } ?f wdt:P345 ?i . ?f wdt:P1258 ?r }`;
@@ -16,7 +17,7 @@ export async function rtSlugs(ids) {
   try { d = await r.json(); } catch (_) { return null; }
   const out = Object.fromEntries(list.map((x) => [x, []]));
   for (const row of (d.results && d.results.bindings) || []) {
-    const id = row.i && row.i.value, m = String((row.r && row.r.value) || "").match(/^m\/([\w-]{1,120})$/); // 只收電影頁（m/…），影集頁不算
+    const id = row.i && row.i.value, m = String((row.r && row.r.value) || "").match(kind === "tv" ? /^tv\/([\w-]{1,120})$/ : /^m\/([\w-]{1,120})$/); // 電影只收 m/…、影集只收 tv/…
     if (out[id] && m && out[id].indexOf(m[1]) < 0) out[id].push(m[1]);
   }
   return out;
