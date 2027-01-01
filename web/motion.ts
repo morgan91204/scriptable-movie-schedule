@@ -25,6 +25,12 @@ w.__glide = (el: HTMLElement, from: number, to: number, v = 0, s = 0.3): number 
   el.animate(f.map((y) => ({ transform: `translateY(${y}px)` })), { duration: msOf(f) });
   return msOf(f);
 };
+/** 手指又抓住了：停掉還在跑的動畫，回傳現在停在哪裡（接著從這裡拉） */
+w.__catch = (el: HTMLElement): number => {
+  const y = new DOMMatrix(getComputedStyle(el).transform).m42;
+  el.getAnimations().forEach((a) => a.cancel());
+  return y;
+};
 /** 放下的那一列：從手放開的地方滑進新的位置（可正可負） */
 w.__land = (el: HTMLElement, off: number): void => {
   if (still.matches || Math.abs(off) < 1) return;
@@ -35,10 +41,9 @@ w.__land = (el: HTMLElement, off: number): void => {
 // ── 收起來的面板、確認框、小選單：畫面已經換好了，原本那一份的影子滑下去／淡掉 ──
 const shadowOf = (e: HTMLElement): HTMLElement => {
   const c = e.cloneNode(true) as HTMLElement, a = e.querySelectorAll<HTMLElement>("*"), b = c.querySelectorAll<HTMLElement>("*");
-  a.forEach((x, i) => { if (x.tagName === "TEXTAREA" || x.tagName === "INPUT") (b[i] as HTMLInputElement).value = (x as HTMLInputElement).value; });
+  a.forEach((x, i) => { if (x.tagName === "TEXTAREA" || (x.tagName === "INPUT" && (x as HTMLInputElement).type !== "file")) (b[i] as HTMLInputElement).value = (x as HTMLInputElement).value; });
   for (const x of [c, ...Array.from(b)]) for (const k of x.getAttributeNames()) if (/^(data-|on|id$|name$|autofocus|aria-live|role$)/.test(k)) x.removeAttribute(k); // 只剩樣子：點不到、讀不到、表單也收不到
   c.setAttribute("aria-hidden", "true"); c.setAttribute("inert", "");
-  c.style.pointerEvents = "none"; c.style.animation = "none"; c.style.transition = "none";
   return c;
 };
 type Left = { kind: string; el: HTMLElement; bg?: HTMLElement; src: HTMLElement; tops: [number, number][] };
@@ -56,15 +61,26 @@ const leaving = (root: HTMLElement, html: string): Left[] => {
   }
   return out;
 };
-let gone: HTMLElement[] = [];
+// 影子放在自己的圖層（shadow root）：App 到處用 document.querySelector(".sh,.dlg-wrap…") 判斷「有沒有面板開著」，
+// 影子不可以被找到，不然剛收起來那一下不能返回、不能下拉，鍵盤收起時還會去改它的高度
+let gone: HTMLElement[] = [], looks: CSSStyleSheet[] | null = null;
+const layer = (): { host: HTMLElement; box: HTMLElement } | null => {
+  try {
+    if (!looks) { const make = (css: string) => { const s = new CSSStyleSheet(); s.replaceSync(css); return s; }; looks = [make(Array.from(document.head.querySelectorAll("style")).map((s) => s.textContent || "").join("\n")), make("*,*::before,*::after{animation:none!important;transition:none!important;pointer-events:none!important}")]; }
+    const host = document.createElement("div"), box = document.createElement("div"), root = host.attachShadow({ mode: "open" });
+    root.adoptedStyleSheets = looks; host.className = "ghost"; host.setAttribute("aria-hidden", "true"); box.className = document.documentElement.className; box.style.display = "contents"; // 文字放大（.fs1、.fs2）的排法跟著
+    root.append(box); return { host, box };
+  } catch (_) { return null; } // Safari 16.3 以前沒有 adoptedStyleSheets：直接收掉，跟原本一樣
+};
 const leave = (l: Left): void => {
-  const all = [l.bg, l.el].filter(Boolean) as HTMLElement[], sheet = l.kind === ".sh", ms = sheet ? 280 : 140;
-  for (const e of all) { document.body.appendChild(e); gone.push(e); }
+  const on = layer(), sheet = l.kind === ".sh", ms = sheet ? 280 : 140;
+  if (!on) return;
+  if (l.bg) on.box.append(l.bg); on.box.append(l.el); document.body.append(on.host); gone.push(on.host);
   const kids = l.tops.length ? l.el.querySelectorAll("*") : null;
   for (const [i, y] of l.tops) if (kids![i]) kids![i].scrollTop = y;
   const fade = (e: HTMLElement) => e.animate({ opacity: [1, 0] }, { duration: ms, easing: "ease-out", fill: "forwards" });
   if (sheet) { l.el.animate({ transform: ["none", "translateY(100%)"] }, { duration: ms, easing: EASE, fill: "forwards" }); if (l.bg) fade(l.bg); } else fade(l.el);
-  setTimeout(() => { for (const e of all) e.remove(); gone = gone.filter((e) => !all.includes(e)); }, ms);
+  setTimeout(() => { on.host.remove(); gone = gone.filter((e) => e !== on.host); }, ms);
 };
 
 // ── 底部頁籤：選到的那塊底色滑過去（iPhone App 用系統自己的，不播） ──
@@ -86,7 +102,9 @@ document.addEventListener("click", (e) => {
   const box = el?.closest(".po-vote,.ls-like");
   tap = el ? { el, on: el.getAttribute("aria-pressed") === "true", at: Date.now(), nums: box ? Array.from(box.querySelectorAll<HTMLElement>(".po-v b,.ls-n")).map((n) => [n, n.textContent || ""]) : [] } : null;
 }, true);
+const rolling = new WeakMap<HTMLElement, () => void>();
 const roll = (b: HTMLElement, from: number, to: number): void => {
+  rolling.get(b)?.(); // 上一次還沒滾完又按了：先收乾淨，不然兩次的收尾會互相拆
   if (!canAnimate) return; // Safari 17.1 以前：數字直接換
   const mark = () => { const i = document.createElement("i"); i.style.cssText = "display:inline-block;width:0;height:0"; return i; };
   const wrap = document.createElement("span"), nf = new NumberFlow(), m1 = mark(), m2 = mark(), cs = getComputedStyle(b), color = cs.color;
@@ -97,8 +115,8 @@ const roll = (b: HTMLElement, from: number, to: number): void => {
   b.append(m1); wrap.append(m2, nf); b.append(wrap); nf.update(from);
   wrap.style.top = `${m1.getBoundingClientRect().bottom - m2.getBoundingClientRect().bottom}px`; m1.remove(); b.style.color = "transparent";
   nf.update(to);
-  const end = () => { wrap.remove(); if (was === null) { b.getAttribute("style"); b.removeAttribute("style"); } /* 先讀再拿掉：Chrome 沒寫回屬性時只會清成空字串 */ else b.setAttribute("style", was); };
-  setTimeout(end, 460);
+  const t = setTimeout(() => end(), 460), end = () => { clearTimeout(t); rolling.delete(b); wrap.remove(); if (was === null) { b.getAttribute("style"); b.removeAttribute("style"); } /* 先讀再拿掉：Chrome 沒寫回屬性時只會清成空字串 */ else b.setAttribute("style", was); };
+  rolling.set(b, end);
 };
 const tapped = (): void => {
   const t = tap;
@@ -124,7 +142,8 @@ document.addEventListener("load", (e) => {
 
 /** src/ui.ts 的外殼載入完才有 __render：由 web/shim.ts 在 loadHTML 之後呼叫一次 */
 export const withMotion = (draw: (html: string, to: number, soft?: number) => void) => (html: string, to: number, soft?: number): void => {
-  const root = document.getElementById("root")!, out = still.matches || document.querySelector(".under") ? [] : leaving(root, html);
+  const root = document.getElementById("root")!; let out: Left[] = [];
+  try { if (!still.matches && !document.querySelector(".under")) out = leaving(root, html); } catch (e) { console.warn("motion", e); }
   draw(html, to, soft);
   try {
     if (out.length) { for (const e of gone) e.remove(); gone = []; for (const l of out) if (!root.querySelector(l.kind)) leave(l); }

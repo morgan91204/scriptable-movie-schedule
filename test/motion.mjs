@@ -36,21 +36,30 @@ const run = async (calm) => {
   await p.waitForTimeout(700); ok(at + "滾完不留東西、樣式還原", await num.evaluate((e) => e.innerHTML === "10" && !e.hasAttribute("style")), await num.evaluate((e) => e.outerHTML)); await pic("voted");
   // 面板：收起來時影子滑下去，馬上可以點別的，最後不留東西
   const open = async () => { await p.locator("#root [aria-label*=留言]").first().click(); await p.locator("#root .sh").waitFor(); await p.waitForTimeout(700); };
-  const ghost = () => document.querySelector("body>.sh"), none = () => !document.querySelector("body>.sh,body>.sh-bg,body>.dlg-wrap,body>.fp-m");
+  const ghost = () => document.querySelector("body>.ghost")?.shadowRoot.querySelector(".sh"), none = () => !document.querySelector("body>.ghost");
   await open(); await p.mouse.click(195, 60);
   if (calm) ok(at + "面板直接收掉", await until(() => !document.querySelector(".sh")));
   else {
     ok("面板收起來：影子滑下去", await until(ghost)); await p.waitForTimeout(60); await pic("sheet-out");
-    const g = await p.evaluate(() => { const s = document.querySelector("body>.sh"); return s && { act: s.querySelectorAll("[data-act],[name],[id]").length + +s.hasAttribute("data-act"), inert: s.inert, root: !!document.querySelector("#root .sh"), hit: !!document.elementFromPoint(195, 800)?.closest("body>.sh") }; });
+    const g = await p.evaluate(() => { const s = document.querySelector("body>.ghost")?.shadowRoot.querySelector(".sh"); return s && { act: s.querySelectorAll("[data-act],[name],[id]").length + +s.hasAttribute("data-act"), inert: s.inert, root: !!document.querySelector(".sh,.sh-bg"), hit: !!document.elementFromPoint(195, 800)?.closest("body>.ghost") }; });
     ok("影子點不到、沒有按鈕代號、真的面板已經收了", !g || (!g.act && g.inert && !g.root && !g.hit), g); ok("影子播完就拿掉", await until(none));
   }
   // 用手指往下甩：接著速度滑出去，收掉之後不會再播一次
   const cdp = await c.newCDPSession(p), touch = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 195, y }] });
   const drag = async (to, step) => { const r = await p.locator("#root .sh-hd").boundingBox(), y = r.y + 12; await touch("touchStart", y); for (let d = 0; d <= to; d += step) { await touch("touchMove", y + d); await p.waitForTimeout(12); } await touch("touchEnd"); };
-  await open(); await p.evaluate(() => { window.__twice = 0; new MutationObserver(() => { if (document.querySelector("body>.sh")) window.__twice = 1; }).observe(document.body, { childList: true }); }); await drag(260, 26);
+  await open(); await p.evaluate(() => { window.__twice = 0; new MutationObserver(() => { if (document.querySelector("body>.ghost")) window.__twice = 1; }).observe(document.body, { childList: true }); }); await drag(260, 26);
   ok(at + "往下甩：收掉", await until(() => !document.querySelector(".sh"))); ok(at + "甩掉的不再播一次", await p.evaluate(() => !window.__twice));
   await open(); const top = (await p.locator("#root .sh").boundingBox()).y; await drag(60, 4); await p.waitForTimeout(900);
   ok(at + "拉一點點放開：回到原位、樣式還原", Math.abs((await p.locator("#root .sh").boundingBox()).y - top) < 1 && (await p.locator("#root .sh").evaluate((s) => !s.style.transform && !s.style.transition && !s.getAnimations().length))); await pic("sheet-back");
+  // 彈回去的途中又抓住：跟著手指，不會卡著不動再跳
+  await drag(90, 15); await p.waitForTimeout(60); { const h = await p.locator("#root .sh-hd").boundingBox(), y = h.y + 12, t0 = (await p.locator("#root .sh").boundingBox()).y; await touch("touchStart", y); for (let d = 0; d <= 80; d += 10) { await touch("touchMove", y + d); await p.waitForTimeout(16); } const t1 = (await p.locator("#root .sh").boundingBox()).y; await touch("touchEnd"); ok(at + "彈回途中再抓住：跟著手指", t1 > top + 50 && t1 < t0 + 90, { top, t0, t1 }); await p.waitForTimeout(700); }
+  // 面板裡有選好的檔案（上傳失敗留下的）：照樣收得掉，App 不會停住
+  await p.evaluate(() => { const i = document.createElement("input"); i.type = "file"; i.id = "ff"; document.querySelector("#root .sh").append(i); }); await p.locator("#ff").setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") });
+  await p.mouse.click(195, 60); ok(at + "面板裡選過照片：照樣收得掉", await until(() => !document.querySelector(".sh"))); await p.waitForTimeout(400);
+  // 推了馬上收回：數字不疊在一起，收尾乾淨
+  await p.locator("#root .po-v.u").first().click(); await until((n) => document.querySelector("#root .po-v.u b").firstChild.nodeValue === n, "9"); await p.locator("#root .po-v.u").first().click(); await until((n) => document.querySelector("#root .po-v.u b").firstChild.nodeValue === n, "10");
+  if (!calm) { await p.waitForTimeout(300); ok("推了馬上再按：滾到一半不會露出兩個數字", await num.evaluate((e) => !e.querySelector("number-flow") || getComputedStyle(e).color === "rgba(0, 0, 0, 0)")); }
+  await p.waitForTimeout(600); ok(at + "連按之後不留東西", await num.evaluate((e) => e.innerHTML === "10" && !e.hasAttribute("style")), await num.evaluate((e) => e.outerHTML));
   ok(at + "沒有錯誤", !errs.length, errs); await c.close();
 };
 await Promise.all([run(false), run(true)]);

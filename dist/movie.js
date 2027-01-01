@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.01-2233
+// @movie-schedule-app 電影行程 v2027.01.01-2239
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3481,7 +3481,7 @@ function leEnd(ok){var d=leDg;if(!d)return;leDg=null;document.body.classList.rem
 document.addEventListener('pointerdown',function(e){var t=e.target;if(!t||!t.closest)return;leEat=false;var r=t.closest('.le-r'),g=t.closest('.le-g'),open=r&&r.classList.contains('sw-o');
   if(leShut(r)&&!r)leEat=true; // 有一列開著、點到清單外面：這一下只收回，不算點
   if(!r||e.button||leDg||leSw||t.closest('.le-x'))return;
-  if(g&&!open){e.preventDefault();try{g.setPointerCapture(e.pointerId);}catch(_){}g.focus({preventScroll:true});var rows=leRows(),i=rows.indexOf(r),b=rows.map(function(x){return x.getBoundingClientRect();}),n=b.length-1;
+  if(g&&!open){e.preventDefault();try{g.setPointerCapture(e.pointerId);}catch(_){}g.focus({preventScroll:true});var rows=leRows();if(window.__catch)rows.forEach(window.__catch);var i=rows.indexOf(r),b=rows.map(function(x){return x.getBoundingClientRect();}),n=b.length-1;
     leDg={id:e.pointerId,row:r,rows:rows,i:i,j:i,mid:b.map(function(x){return x.top+window.scrollY+x.height/2;}),h:b[i].height,lo:b[0].top-b[i].top,hi:b[n].bottom-b[i].bottom,y:e.clientY,y0:e.clientY+window.scrollY};
     r.classList.add('up');document.body.classList.add('sorting');requestAnimationFrame(leStep);return;}
   leSw={id:e.pointerId,r:r,x:e.clientX,y:e.clientY,b:open?-80:0,on:0,d:0};});
@@ -3687,7 +3687,7 @@ function shSync(){var s=document.querySelector('.sh');if(!s){shBig=false;return;
       if(!g.bar&&(dx>Math.abs(dy)||(dy<0&&(!full||shBig)))){g=null;return false;}
       if(Math.abs(dy)<6)return g.bar||dy!==0;
       if(s.style.top){if(dy>0){var a=document.activeElement;if(a&&a.blur)a.blur();}g=null;return true;} // 鍵盤開著：往下拉先收鍵盤
-      g.on=true;g.y=y;dy=0;s.classList.remove('in');g.h=s.offsetHeight;
+      var at=window.__catch?Math.max(0,window.__catch(s)):0;g.on=true;g.y=y-at;dy=at;s.classList.remove('in');g.h=s.offsetHeight;
       s.classList.remove('big');g.base=shBig?s.offsetHeight:g.h;s.classList.add('big');g.max=full?s.offsetHeight:g.h;s.classList.toggle('big',shBig&&full);
       s.style.transition='none';}
     var now=Date.now();if(now>g.lt){g.v=g.v*.4+(y-g.ly)/(now-g.lt)*.6;g.ly=y;g.lt=now;}
