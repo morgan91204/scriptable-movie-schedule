@@ -14847,6 +14847,7 @@ class App {
       );
     };
     const sel = [...board.selCountries, ...board.selIssuers, ...board.selGenres]; // 選了哪些國別、發行商、類別
+    const canFilt = !!(board.genres.length || countries.length || board.issuers.length); // 資料都讀不到時沒有東西可以篩
     const clearSel = () => { this.boxCountry = []; this.boxIssuer = []; this.boxGenre = []; this.boxStatus = ""; };
     // 現正上映最上面那一行：篩了什麼、幾部；票房排行寫清楚算到哪一天
     const keep = board.asOf && board.order !== "week" ? 2 : 3;
@@ -14897,7 +14898,7 @@ class App {
           <>
             <div class="srow">
               <Search mag value={this.movieQuery} placeholder={narrow ? "搜尋片名" : "在現正上映裡搜尋片名"} onInput={(t) => { this.movieQuery = t; }} />
-              {board.genres.length || countries.length || board.issuers.length ? <button class={"flt" + (sel.length ? " on" : "")} aria-haspopup="dialog" aria-label={sel.length ? `篩選，選了 ${sel.length} 項` : "篩選"} onTap={() => { this.filt = "box.more"; this.filtAnim = true; this.settings.filtTourSeen = this.settings.filtTourSeen || Date.now(); saveSettings(this.settings); }}>{FUNNEL}篩選{sel.length ? <em>{sel.length}</em> : null}</button> : null}
+              {canFilt ? <button class={"flt" + (sel.length ? " on" : "")} aria-haspopup="dialog" aria-label={sel.length ? `篩選，選了 ${sel.length} 項` : "篩選"} onTap={() => { this.filt = "box.more"; this.filtAnim = true; this.settings.filtTourSeen = this.settings.filtTourSeen || Date.now(); saveSettings(this.settings); }}>{FUNNEL}篩選{sel.length ? <em>{sel.length}</em> : null}</button> : null}
             </div>
             <div class="sortbar ord">
               <button class="dir srt" aria-haspopup="dialog" aria-label={`排序：${sortNow}`} onTap={() => { this.filt = "box.sort"; this.filtAnim = true; }}><span>{esc(sortNow)}</span><i class="cv ar d" aria-hidden="true" /></button>
@@ -14909,7 +14910,7 @@ class App {
           </>
         ) : (
           <>
-            <Search mag value={this.movieQuery} placeholder={`在 ${selYears.length > 2 ? selYears.length + " 個年份" : selYears.join("、") + " 年"}的電影裡搜尋`} onInput={(t) => { this.movieQuery = t; }} />
+            <Search mag value={this.movieQuery} placeholder={!selYears.length ? "搜尋片名" : `在 ${selYears.length > 2 ? selYears.length + " 個年份" : selYears.join("、") + " 年"}的電影裡搜尋`} onInput={(t) => { this.movieQuery = t; }} />
             {board.orders.length > 1 ? (
               <div class="sortbar">
                 {dirBtn}
@@ -14924,7 +14925,7 @@ class App {
               years.length > 1 && { id: "box.year", text: selYears.length === years.length ? `${years[years.length - 1]}–${years[0]}` : selYears.length > 2 ? `已選 ${selYears.length} 年` : selYears.join("、"), onTap: () => { this.filt = ""; this.pickQuery = ""; this.go(() => this.boxPickView("year")); } },
               board.rates.length > 1 && { id: "box.rate", text: (board.rates.find((x) => x.id === board.rate) || board.rates[0]).label, note: RATE_NOTE, menu: board.rates.map((x) => ({ label: x.label, on: x.id === board.rate, onTap: () => { this.boxRate = x.id; } })) },
               board.statusPicks ? { id: "box.status", text: board.statusSel ? board.statusPicks.find((x) => x.id === board.statusSel)!.label : "狀態", on: !!board.statusSel, menu: board.statusPicks.map((x) => ({ label: x.label, sub: `${x.count} 部`, on: x.id === (board.statusSel || ""), onTap: () => { this.boxStatus = x.id; } })) } : null,
-              { id: "box.more", text: sel.length ? `更多篩選・${sel.length}` : "更多篩選", on: sel.length > 0 },
+              canFilt && { id: "box.more", text: sel.length ? `更多篩選・${sel.length}` : "更多篩選", on: sel.length > 0 },
             ], sel.length || board.statusSel ? clearSel : undefined)}
             {this.boxSheet(board)}
           </>

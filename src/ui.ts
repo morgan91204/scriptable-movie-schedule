@@ -663,6 +663,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fg .hint{margin:0 0 var(--gap-s);padding:0}.fg .field{margin:0 0 var(--gap-s);background-color:var(--chip)}
 .fg-g .fs-c{min-width:0;padding:0 var(--gap-xs)}.fg-g .fs-c b{max-width:100%;font-size:var(--t-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fg-g.two,.fs2 .fg-g{grid-template-columns:repeat(2,1fr)}.fg-g.two .fs-c b{font-size:var(--t-foot)}
+.sh.fl.kb{max-height:none}
 .sh.kb .fg:last-child{min-height:70vh}
 .fg-rate{padding-bottom:var(--gap-s);border-bottom:1px solid var(--line)}.fg-rate .fs-c{height:var(--h-tap)}.fg-rate .hint{margin:var(--gap-s) 0 0;padding:0}
 .fs-c.on{background:var(--accent-bg);color:#fff}
@@ -3340,11 +3341,12 @@ function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh')
   if(!kb){if(s.style.top){s.style.top='';s.style.bottom='';s.style.height='';}return;}
   var gap='env(safe-area-inset-top,0px) - 8px';
   s.style.height='max(180px,calc('+Math.round(vv.height)+'px - '+gap+'))';s.style.bottom='auto';s.style.top='calc('+Math.round(vv.offsetTop)+'px + env(safe-area-inset-top,0px) + 8px)';
+  if(!was)fgTop();
   // 剛叫出鍵盤：正在回覆的那一則留言捲到看得到的地方
   var t=!was&&s.querySelector('.fc.to'),o=t&&s.querySelector('.sh-body');if(o){var r=t.getBoundingClientRect(),q=o.getBoundingClientRect();if(r.bottom>q.bottom-8)o.scrollTop+=Math.min(r.bottom-q.bottom+8,r.top-q.top-8);else if(r.top<q.top)o.scrollTop+=r.top-q.top-8;}}
-// 篩選面板裡搜尋發行商：點了就把這一組捲到面板最上面，找到的才不會被鍵盤蓋住
-document.addEventListener('focusin',function(e){var t=e.target,g=t&&t.closest&&t.closest('.sh .fg');if(!g||t.tagName!=='INPUT')return;
-  [80,450].forEach(function(ms){setTimeout(function(){var b=g.closest('.sh-body');if(document.activeElement===t&&b)b.scrollTop+=g.getBoundingClientRect().top-b.getBoundingClientRect().top-8;},ms);});});
+// 篩選面板裡搜尋發行商：點了（和鍵盤剛升起時）把這一組捲到面板最上面，找到的才不會被鍵盤蓋住
+function fgTop(){var a=document.activeElement,g=a&&a.tagName==='INPUT'&&a.closest('.sh .fg'),b=g&&g.closest('.sh-body');if(b)b.scrollTop+=g.getBoundingClientRect().top-b.getBoundingClientRect().top-8;}
+document.addEventListener('focusin',function(){setTimeout(fgTop,80);});
 (function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',sheetFit);vv.addEventListener('scroll',sheetFit);
   document.addEventListener('focusin',function(){setTimeout(sheetFit,60);setTimeout(sheetFit,350);});document.addEventListener('focusout',function(){setTimeout(sheetFit,120);setTimeout(sheetFit,450);});})();
 // 底部面板（.sh）可以拉：往下拉收起來；標了 data-full 的（留言）往上拉變滿版，滿版再往下拉回原本的高度，拉得夠低才收。

@@ -56,6 +56,14 @@ const year = async () => {
   ok("歷年電影：格子的部數＝點下去的部數", await until(p, (k) => document.querySelector(".sh-hd b").textContent === `篩選｜${k} 部`, n), n); await s.locator(".sh-r", { hasText: "完成" }).click(); await gone(p); ok("歷年電影：膠囊寫選了幾項", (await p.locator(".fp.on").innerText()) === "更多篩選・1");
   await p.locator(".fp-x").click(); await p.waitForTimeout(500); ok("歷年電影：清除", !(await p.locator(".fp.on").count())); await p.context().close();
 };
-const jobs = [use, year, ...[[320, 1], [375, 1], [390, 1], [320, 1.5], [390, 1.5]].map((a) => () => sizes(...a))];
+// 票房、類別都讀不到：沒有東西可以篩，就不放打開是空的面板；提示字不會少一段
+const noBox = async () => {
+  const bb = { newContext: async (o) => { const c = await b.newContext(o); await c.route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js"), (r) => { const p = new URL(r.request().url()).pathname; return r.fulfill({ path: root + (p === "/" ? "/index.html" : p), contentType: p === "/" ? "text/html" : "text/javascript" }); }); return c; } };
+  const p = await open(bb, d, { site, url: "/", inn: true, set: { textTourSeen: 1 }, scale: 1, w: 390, h: 844, scheme: "light" }); await p.context().route((u) => /boxoffice|ratings-years|meta|genre/.test(decodeURIComponent(u.href)), (r) => r.abort());
+  await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (/boxoffice|ratings-years|meta/.test(k)) localStorage.removeItem(k); }); await p.reload(); await settle(p, 1500); await tab(p, "電影"); await p.getByText("歷年電影", { exact: true }).first().waitFor(); await p.getByText("歷年電影", { exact: true }).first().click(); await p.locator(".content .field").waitFor(); await settle(p, 1500);
+  const ph = await p.locator(".content .field").getAttribute("placeholder"), more = p.locator(".fp", { hasText: "更多篩選" }), n = await more.count(); let empty = false; if (n) { await more.click(); await p.waitForTimeout(600); empty = !(await p.locator(".sh .fg").count()); }
+  ok("票房讀不到：提示字完整、不會打開空的面板", !/在 +年/.test(ph) && !empty, [ph, n, empty]); console.log("  ", ph, n); await p.context().close();
+};
+const jobs = [noBox, use, year, ...[[320, 1], [375, 1], [390, 1], [320, 1.5], [390, 1.5]].map((a) => () => sizes(...a))];
 await Promise.all([0, 1, 2].map(async () => { while (jobs.length) { const j = jobs.shift(); await j().catch((e) => ok(j.name || "寬度", false, String(e).slice(0, 400))); } }));
 await b.close(); console.log(bad ? `${bad} 項沒過` : "全部通過"); process.exit(bad ? 1 : 0);
