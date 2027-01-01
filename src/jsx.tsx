@@ -420,7 +420,7 @@ export function Badges(props: { items: RatingBadge[]; cap?: boolean /* 每個徽
   return (
     <div class={"ratings" + (props.cap ? " cap" : "")}>
       {props.items.map((b) => (
-        <button class={"rate " + b.tier} onTap={b.tier === "none" ? undefined : b.onTap} aria-label={`${b.kind === "tmdb" ? "TMDB" : b.kind === "imdb" ? "IMDb" : b.kind === "tomato" ? "番茄指數" : "爆米花指數"}${b.cap ? (b.tier === "none" ? "，沒有評分" : ` ${b.value}，${b.cap.join("")}`) : ""}`}>
+        <button class={"rate " + b.tier} onTap={b.onTap} aria-label={`${b.kind === "tmdb" ? "TMDB" : b.kind === "imdb" ? "IMDb" : b.kind === "tomato" ? "番茄指數" : "爆米花指數"}${b.cap ? (b.tier === "none" ? "，沒有評分" : ` ${b.value}，${b.cap.join("")}`) : ""}`}>
           <RateMark kind={b.kind} tier={b.tier} />
           <span class="v">{esc(b.value)}</span>
           {b.note ? <span class="n">{esc(b.note)}</span> : null}

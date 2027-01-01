@@ -1126,8 +1126,8 @@ button.fr:active{opacity:.6}
 .rate.mid{background:rgba(255,159,10,.2);color:var(--orange-t)}
 .rate.bad{background:rgba(255,69,58,.18);color:var(--red-t)}
 .rate.none{background:var(--chip);color:var(--fg2);opacity:.8}
-.rate.none .emo{filter:grayscale(1);opacity:.7}
-.rate.none .imdb{opacity:.55}
+.rate.none .emo,.rs-m.none .emo{filter:grayscale(1);opacity:.7}
+.rate.none .imdb,.rs-m.none .imdb,.rs-m.none .tmdb{opacity:.55}
 @media(prefers-color-scheme:dark){.rate.good{color:#30d158}.rate.mid{color:#ffb340}.rate.bad{color:#ff6961}}
 .rate .tmdb,.rs-m .tmdb{background:linear-gradient(90deg,#90cea1,#01b4e4);color:#0d253f;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;height:14px;line-height:1;padding:1px 5px 0;border-radius:var(--r-full);letter-spacing:-.3px}
 .rate.none .tmdb{opacity:.55}

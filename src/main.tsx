@@ -646,6 +646,7 @@ const feedSeen = (): string[] => { const o = seenRead(), t = Date.now() - 10 * 6
 /** 管理員專區「使用者上傳的照片」的一張、一整份 */
 type UpRow = { id: number; url: string; del: string; gone: number; rm?: number; wiped?: number; at: number; name: string; used: number; posted?: number; face?: number; kind?: string; share?: number; rep?: number };
 type UpList = { list: UpRow[]; fails?: { at: number; st: number; msg: string; kb: number }[] };
+const PAGE_SHEETS = /^(luck|rate\.src|fest\.log|film\.stream)/; // 屬於那一頁的面板：離開那一頁就收掉，不會在下一部片自己跳出來
 
 class App {
   ui = new UI();
@@ -716,7 +717,7 @@ class App {
     if (G.__reloadKeep) G.__reloadKeep(); else G.location.reload();
   }
   switchTab(id: string) {
-    if (/^luck/.test(this.filt)) this.filt = "";
+    if (PAGE_SHEETS.test(this.filt)) this.filt = "";
     // 網頁版沒有「設定」頁籤：設定在「我的個人頁」右上角，要開設定就疊在個人頁上面（按返回回到個人頁）
     if (id === "settings" && this.sync()) { this.tab = "me"; this.leaveAsk = ""; this.diaryTab = "mine"; this.diaryOld(); this.diaryUndated = false; this.loadingText = "讀取中…"; this.stack = [() => this.diaryView(false, true), () => this.settingsView()]; return; }
     if (id === "me") { this.diaryTab = "mine"; this.diaryOld(); this.diaryUndated = false; }
@@ -736,7 +737,7 @@ class App {
   }
   back() {
     this.leaveAsk = ""; this.noteDelAsk = null; this.draftDelAsk = ""; this.cardMenu = ""; // 確認框開著就離開：不留到下次進這一頁
-    if (/^luck/.test(this.filt)) this.filt = ""; // 面板開著按瀏覽器的上一頁：下一次查詢不可以自己跳出舊的名單
+    if (PAGE_SHEETS.test(this.filt)) this.filt = ""; // 面板開著按瀏覽器的上一頁：下一次查詢不可以自己跳出舊的名單
     if (this.stack.length > 1) this.stack.pop();
   }
   home() {
@@ -12158,7 +12159,7 @@ class App {
     if (!r) return [];
     const open = r.imdb || r.tmdb || r.tomato || r.popcorn ? () => { this.filt = "rate.src"; this.filtAnim = true; } : undefined; // 四個都沒有就不用打開
     const one = (kind: RatingBadge["kind"], value: string, tier: RatingBadge["tier"], cap: string[]): RatingBadge => ({ kind, value, tier, cap: cap.filter(Boolean), onTap: open });
-    const no = (kind: RatingBadge["kind"]): RatingBadge => ({ kind, value: "-", tier: "none", cap: ["沒有", "評分"] });
+    const no = (kind: RatingBadge["kind"]): RatingBadge => ({ kind, value: "-", tier: "none", cap: ["沒有", "評分"], onTap: open });
     const voted = (n: number) => (n ? [votesShort(n), "人評"] : ["評分"]);
     return [
       r.imdb ? one("imdb", r.imdb.score.toFixed(1), ratingTier("imdb", r.imdb.score), voted(r.imdb.votes)) : no("imdb"),
