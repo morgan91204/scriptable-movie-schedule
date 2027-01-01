@@ -63,7 +63,7 @@ const PAGES = {
   tvWatch: { inn: true, set: { ...TVSET, watchShows: TVFAV }, go: async (p) => { await SHOTS.watch.go(p); await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await settle(p, 800); } },
   // 社群、個人頁、片單裡的影集：示範資料的第二筆換成影集（伺服器回的是片名，App 自己換成影集的鍵）
   tvSocial: { inn: true, set: TVSET, data: tvData, go: SHOTS.social.go }, tvMe: { inn: true, set: TVSET, data: tvData, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); await p.locator(".diary-seg .seg button", { hasText: "影集" }).click(); await settle(p, 1500); } },
-  tvTour: { go: async (p) => { await tab(p, "影集"); await p.locator(".tour").waitFor(); await settle(p, 600); } },
+  tvTour: { set: { tvTourSeen: 0 }, go: async (p) => { await tab(p, "影集"); await p.locator(".tour").waitFor(); await settle(p, 600); } },
   favsTv: { inn: true, set: { ...TVSET, favTab: "t", favShows: TVFAV }, go: favsGo }, favsTvNone: { inn: true, set: { ...TVSET, favTab: "t" }, go: favsGo },
   homeTv: { inn: true, set: { ...TVSET, favTab: "t", favShows: TVFAV }, go: async (p) => { await p.locator(".fav-home .hwk-c").first().waitFor(); await p.locator(".fav-home").scrollIntoViewIfNeeded(); await settle(p, 1500); } },
   homeFind: { inn: true, set: TVSET, go: async (p) => { await p.locator("#root input.field").fill("魷魚遊戲"); await p.locator("#root .pill.none").first().waitFor(); await settle(p, 1500); } }, social: SHOTS.social, me: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
