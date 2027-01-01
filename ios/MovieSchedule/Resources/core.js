@@ -4326,7 +4326,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const w = eventWordOf(title);
     return w ? versions.map((v) => ({ ...v, label: !v.label || v.label === "一般場" ? w : v.label.indexOf(w) >= 0 ? v.label : `${w} ${v.label}` })) : versions;
   };
-  var FORMAT_WORD = "(?:REAL\\s*D(?:\\s*3D)?|INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
+  var FORMAT_WORD = "(?:REAL\\s*D(?:\\s*3D)?|INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕|末日模式)(?:版|廳)?";
   var EGG = "彩蛋版?";
   var FORMAT_IN = "[(（\\[【『]\\s*(?:" + FORMAT_WORD + "|" + EGG + ")(?:[\\s\\-－&＆+＋、,，/／]*(?:" + FORMAT_WORD + "|" + EGG + "))*\\s*[)）\\]】』]";
   var FORMAT_PAREN = new RegExp("\\s*" + FORMAT_IN + "\\s*$", "i");
@@ -4350,6 +4350,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return t !== title && /彩蛋/.test(title) && !/彩蛋/.test(t) ? `${t} 彩蛋版` : t;
   };
   var formatLabels = (title, versions) => {
+    if (stripFormatWords(title) !== title && /末日模式/.test(title)) versions = versions.map((v) => /末日模式/.test(v.label) ? v : { ...v, label: !v.label || v.label === "一般場" ? "末日模式" : `末日模式 ${v.label}` });
     if (stripFormatWords(title) === title || !/INFINITY\s*VISION|[(（\[【]\s*IV(?![A-Z])/i.test(title)) return versions;
     return versions.map((v) => /INFINITY\s*VISION|(?:^|[^A-Z])IV(?![A-Z])/i.test(v.label) ? v : { ...v, label: !v.label || v.label === "一般場" ? "INFINITY VISION" : `INFINITY VISION ${v.label}` });
   };
@@ -9490,7 +9491,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.01-2202",
+    version: "2027.01.01-2236",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

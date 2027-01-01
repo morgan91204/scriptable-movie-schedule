@@ -3722,7 +3722,7 @@ const eventLabels = (title: string, versions: Version[]): Version[] => {
 };
 /** 片名結尾標的放映格式（影廳認證、音效、座椅：「復仇者聯盟:末日崛起(INFINITY VISION)」「…2D」「…【IMAX 3D】」）：不是片名的一部分。
  *  括號裡要全部都是格式字才去掉；沒有括號的只認不會跟片名混淆的幾個。只用在清單併列和找片，不改片名鍵 */
-const FORMAT_WORD = "(?:REAL\\s*D(?:\\s*3D)?|INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
+const FORMAT_WORD = "(?:REAL\\s*D(?:\\s*3D)?|INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕|末日模式)(?:版|廳)?"; // 末日模式：《復仇者聯盟:末日崛起》在 ULTRA、4DX 廳的放映方式（威秀寫在標籤、秀泰寫進片名）
 const EGG = "彩蛋版?"; // 《復仇者聯盟:末日崛起》2026-12-25 起一般場次也放片尾彩蛋的版本：跟原本是同一部片，但不是放映格式（數位、3D、INFINITY VISION 都有）
 const FORMAT_IN = "[(（\\[【『]\\s*(?:" + FORMAT_WORD + "|" + EGG + ")(?:[\\s\\-－&＆+＋、,，/／]*(?:" + FORMAT_WORD + "|" + EGG + "))*\\s*[)）\\]】』]";
 const FORMAT_PAREN = new RegExp("\\s*" + FORMAT_IN + "\\s*$", "i");
@@ -3739,8 +3739,9 @@ function stripFormatRaw(title: string): string {
 }
 /** 一間影城的片單裡只去掉放映格式、留著「彩蛋版」：影城自己把兩種分開列時，看得出是哪一種（「…(INFINITY VISION彩蛋版)」→「… 彩蛋版」） */
 const hallTitle = (title: string): string => { const t = stripFormatWords(title); return t !== title && /彩蛋/.test(title) && !/彩蛋/.test(t) ? `${t} 彩蛋版` : t; };
-/** 片名標了 INFINITY VISION、版本標籤沒寫的：併進別的片名之前補到標籤上，才看得出是哪一種場次 */
+/** 片名標了 INFINITY VISION、末日模式，版本標籤沒寫的：併進別的片名之前補到標籤上，才看得出是哪一種場次 */
 const formatLabels = (title: string, versions: Version[]): Version[] => {
+  if (stripFormatWords(title) !== title && /末日模式/.test(title)) versions = versions.map((v) => (/末日模式/.test(v.label) ? v : { ...v, label: !v.label || v.label === "一般場" ? "末日模式" : `末日模式 ${v.label}` }));
   if (stripFormatWords(title) === title || !/INFINITY\s*VISION|[(（\[【]\s*IV(?![A-Z])/i.test(title)) return versions;
   return versions.map((v) => (/INFINITY\s*VISION|(?:^|[^A-Z])IV(?![A-Z])/i.test(v.label) ? v : { ...v, label: !v.label || v.label === "一般場" ? "INFINITY VISION" : `INFINITY VISION ${v.label}` }));
 };
