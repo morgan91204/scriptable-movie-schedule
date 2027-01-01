@@ -66,6 +66,8 @@ jobs:
         run: |
           cd ios-app
           npm ci
+          # wip/ 分支建的是測試版：不自動換成正式站放出的程式（docs/rules/app-shell.md）
+          case "$GITHUB_REF" in refs/heads/wip/*) export LIVE_HOLD=1;; esac
           node prepare.mjs
           npx cap sync ios
           ls -la ios/App/App/public | head -20

@@ -5,6 +5,7 @@ const req = createRequire(import.meta.url);
 export let chromium;
 for (const name of ["playwright-core", "playwright"]) { try { ({ chromium } = req(name)); break; } catch (_) {} }
 if (!chromium) throw new Error("找不到 playwright");
+import fs from "fs";
 export const launch = () => chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
 const DATA = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/";
 const H = 36e5, DAY = 24 * H, now = Date.now();
@@ -78,12 +79,12 @@ export async function demo(film = "") {
 export const manyWatch = (d) => [...d.watch.slice(0, 3), ...[["奇愛博士：我如何學會停止恐懼並愛上炸彈", "tt0057012"], ["星際效應", "tt0816692"], ["寄生上流", "tt6751668"], ["花樣年華", "tt0118694"], ["牯嶺街少年殺人事件", "tt0101985"], ["媽的多重宇宙", "tt6710474"], ["從前，有個好萊塢", "tt7131622"], ["燃燒女子的畫像", "tt8613070"], ["鐵達尼號", "tt0120338"], ["世界上最爛的人", "tt10370710"], ["陽光普照", "tt9900782"], ["重慶森林", "tt0109424"], ["瘋狂麥斯：憤怒道", "tt1392190"], ["幸福綠皮書", "tt6966692"], ["你的名字", "tt5311514"]].map(([t, fid], i) => ({ key: key(t), title: t, fid, at: now - (20 + i) * H }))];
 export const settings = (d, more = {}) => ({
   favorites: ["vscinemas-xinyi", "vscinemas-jingzhan", "eslite", "showtimes-xinxin", "spot-hs"], ads: 10, homeRail: "hot", railIntro: now, watch: d.watch, favMovies: d.watch.slice(0, 6), favTab: "m", installSeen: true, installOff: true, notifyAsked: 1, notifyNudgeOff: true, logSeen: "9999", noticeSeen: now,
-  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "watch", "pick", "pickNow", "box", "card", "fav", "abroad", "fest", "gift", "invite", "less", "list", "log", "meetFilm", "meet", "month", "people", "record", "stream", "time", "wfilt"].map((k) => [k + "TourSeen", 1])), ...more,
+  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "watch", "pick", "pickNow", "box", "card", "fav", "abroad", "fest", "gift", "invite", "less", "list", "log", "meetFilm", "meet", "month", "people", "record", "stream", "time", "tv", "wfilt"].map((k) => [k + "TourSeen", 1])), ...more,
 });
 /** 開一頁：inn = 用示範帳號登入 */
 export async function open(browser, d, { site, url = "/", inn = false, set = {}, scheme = "dark", scale = 3, w = W, h = HGT }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, colorScheme: scheme, locale: "zh-TW", timezoneId: "Asia/Taipei", hasTouch: true });
-  await ctx.route((u) => u.pathname.startsWith("/api/") && !/^\/api\/(fetch|version|data-status)/.test(u.pathname) && u.origin === new URL(site).origin, (r) => {
+  await ctx.route((u) => u.pathname.startsWith("/api/") && !/^\/api\/(fetch|version|data-status|social\/tv-(show|find|brief))/.test(u.pathname) && u.origin === new URL(site).origin, (r) => {
     const op = new URL(r.request().url()).pathname.replace(/^\/api\/(social\/)?/, "");
     let out = d.social[op] || {};
     const m = (() => { try { return JSON.parse(r.request().postData() || "{}").m; } catch (_) { return ""; } })();
@@ -94,6 +95,7 @@ export async function open(browser, d, { site, url = "/", inn = false, set = {},
     if (op === "sync/qr-peek") out = { dev: "Windows・Chrome", opts: [82, 47, 15], ...((r.request().postData() || "").includes("87654321") ? { adm: 1 } : {}) }; // 87654321：管理員的手機
     if (op === "film-picks") { const kinds = [{ rt: 118, g: [28, 12], s: ["nf"], c: 12 }, { rt: 95, g: [35], s: ["dp"], c: 0 }, { rt: 88, g: [16, 10751, 35], f: ["pt"], c: 6 }, { rt: 142, g: [18, 80] }]; let ids = []; try { ids = JSON.parse(r.request().postData()).ids; } catch (_) {} out = { films: Object.fromEntries(ids.map((x, i) => [x, { tm: 900 + i, y: 2026, i: "示範用的劇情簡介。", ...kinds[i % 4] }])) }; }
     const b = (() => { try { return JSON.parse(r.request().postData() || "{}"); } catch (_) { return {}; } })();
+    if (op === "tv-twin") out = { show: process.env.TV_TWIN ? { id: 93405, t: b.t, y: 2021, c: "韓國", p: "", a: 0 } : null }; // 電影頁的「同名影集」：TV_TWIN=1 才假裝有（檢查畫面用）
     if (op === "profile" && b.name === "阿哲") out = d.social["profile-a"];
     if (op === "lists" && (b.liked || b.name)) out = d.social[b.liked ? "lists-liked" : "lists-a"];
     if (op === "list-get") { const l = (d.social.listFull || {})[b.code]; if (!l) return r.fulfill({ status: 404, json: { error: "list gone" } }); out = { list: l }; }
@@ -102,9 +104,13 @@ export async function open(browser, d, { site, url = "/", inn = false, set = {},
     if (m && op === "entry") out = { entry: d.social.mine.list.find((e) => e.k === m) || null };
     return r.fulfill({ json: { ok: true, ...out } });
   });
+  // 影集的查詢（tv-show、tv-find、tv-brief）問正式站：示範帳號的登入碼是假的，拿掉才不會被當成登入失效
+  await ctx.route((u) => /^\/api\/social\/tv-(show|find|brief)$/.test(u.pathname) && u.origin === new URL(site).origin, (r) => { let b = {}; try { b = JSON.parse(r.request().postData() || "{}"); } catch (_) {} if (!b.token) return r.continue(); delete b.token; return r.continue({ postData: JSON.stringify({ d: "d" + "0".repeat(31), ...b }) }); });
   // 本土串流平台的示範資料（跟上面的 film-streams 同一個電影編號）
   await ctx.route((u) => decodeURIComponent(u.href).includes("/streams-tw.json"), (r) => r.fulfill({ json: { updated: Date.now(), hami: { 27205: [1, "sr"] }, fri: { 27205: [2, "srb"] }, litv: { 27205: ["VOD1", "s"] } } }));
   await ctx.route((u) => decodeURIComponent(u.href).includes("/stream-ids.json"), (r) => r.fulfill({ json: { updated: Date.now(), n: { 27205: "70131314" }, d: {}, a: {}, m: {} } }));
+  // 影集的清單和評分：TV_DATA = 放 tv.json、tv-ratings.json 的資料夾（資料流程在本機試跑的結果），沒給就讀正式的
+  if (process.env.TV_DATA) await ctx.route((u) => /\/tv(-ratings)?\.json$/.test(u.pathname), (r) => { const f = process.env.TV_DATA + new URL(r.request().url()).pathname.replace(/^.*\//, "/"); return fs.existsSync(f) ? r.fulfill({ contentType: "application/json", body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: "" }); });
   await ctx.route((u) => /cloudflareinsights/.test(u.host), (r) => r.abort());
   await ctx.route((u) => /^ratings\./.test(u.host), (r) => (r.request().method() === "GET" ? r.continue() : r.fulfill({ json: { ok: true } })));
   await ctx.addInitScript(([s, inn]) => {

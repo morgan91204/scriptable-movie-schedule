@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.01-2020
+// @movie-schedule-app 電影行程 v2027.01.01-2233
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -72,7 +72,27 @@ var memoStr = (fn) => {
     return v;
   };
 };
-var normTitle = memoStr((t) => t.toLowerCase().replace(/[\s:：·・\-–—_＿!！?？,，.。'"’‘“”「」『』《》〈〉＜＞<>()（）\[\]【】／/]/g, "").replace(/[祕臺裏艶羣峯砲]/g, (c) => VARIANTS[c] || c));
+var TV_KEY = /^tv:[1-9]\d{0,8}$/;
+var isTv = (k) => typeof k === "string" && TV_KEY.test(k);
+var tvId = (k) => isTv(k) ? Number(String(k).slice(3)) : 0;
+var tvMem = /* @__PURE__ */ new Map();
+var tvSeeded = false;
+var TV_NAMES = "tv-names.json";
+function tvSeed() {
+  if (tvSeeded) return;
+  tvSeeded = true;
+  try {
+    for (const b of JSON.parse(platform().cacheGet(TV_NAMES) || "[]")) if (b && b.id > 0 && b.t && !tvMem.has(b.id)) tvMem.set(b.id, b);
+  } catch (_) {
+  }
+}
+var tvKnown = (k) => {
+  tvSeed();
+  return tvMem.get(typeof k === "number" ? k : tvId(k)) || null;
+};
+var shownTitle = (title) => isTv(title) ? (tvKnown(title) || { t: "影集" }).t : title;
+globalThis.__tvName = (s) => isTv(s) ? shownTitle(s) : s;
+var normTitle = memoStr((t) => isTv(t) ? t : t.toLowerCase().replace(/[\s:：·・\-–—_＿!！?？,，.。'"’‘“”「」『』《》〈〉＜＞<>()（）\[\]【】／/]/g, "").replace(/[祕臺裏艶羣峯砲]/g, (c) => VARIANTS[c] || c));
 var REISSUE_WORDS = "全新|加碼|數位|[248]K|修復|重映|重製|再映|經典|紀念|[\\d一二三四五六七八九十百]*週年";
 var DECOR_LEAD = /^\s*(?:[（(\[【][^）)\]】]{1,12}[）)\]】]|[A-Z]\d?-|(?:法文|中文|英文|日文|韓文|台語|國語|粵語)版[-－:：]?)\s*/;
 var DECOR_TAIL = /\s*(?:[（(\[【]\s*(?:真人版|\d{4}|[^）)\]】]{0,8}版)\s*[）)\]】]|[-－:：]?\s*(?:海報)?特別場|[-－:：]?\s*(?:粉絲)?特典場|[-－:：]?\s*LIVE VIEWING|應援場|現場直播|安可重播|特別版|口白場|中文配音版?|(?:日|英|韓|法|國|台)語版)\s*$/;
@@ -81,10 +101,12 @@ var monoCut = (t) => String(t || "").replace(/\s*[（(\[【]\s*黑白版\s*[）)
 var isAudio = (t) => /口述影像/.test(String(t || ""));
 var filmTitle = (t) => {
   const s = String(t || "");
+  if (isTv(s)) return s;
   return isAudio(s) ? s.replace(/\s*[（(\[【]\s*口述影像(?:版|場)?\s*[）)\]】]\s*|口述影像(?:版|場)?/g, " ").replace(/^[\s\-－–—:：]+|[\s\-－–—:：]+$/g, "").replace(/\s+/g, " ") || s : s;
 };
 var baseTitle = memoStr(baseTitleRaw);
 function baseTitleRaw(t) {
+  if (isTv(t)) return t;
   if (isAudio(t)) {
     const o = filmTitle(t);
     return o !== t ? `${baseTitleRaw(o)} 口述影像` : o.trim();
@@ -323,7 +345,7 @@ var LUCIDE = {
 
 // src/jsx.tsx
 var tabSvg = (n) => `<svg viewBox="0 0 24 24">${LUCIDE[n] || ""}</svg>`;
-var TAB_ICONS = { house: tabSvg("house"), people: tabSvg("users"), bell: tabSvg("bell"), film: tabSvg("film"), building: tabSvg("building-2"), gear: tabSvg("settings") };
+var TAB_ICONS = { house: tabSvg("house"), people: tabSvg("users"), bell: tabSvg("bell"), film: tabSvg("film"), building: tabSvg("building-2"), tv: tabSvg("tv"), gear: tabSvg("settings") };
 var LAUREL = (() => {
   let s = "";
   for (let i = 0; i < 6; i++) for (const k of [1, -1]) {
@@ -1300,6 +1322,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-notes{margin-top:6px;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
 .hero-go{display:block;width:100%;margin-top:12px;padding:13px 16px;border-radius:var(--r-card);background:var(--accent-bg);color:#fff;font-size:var(--t-body);font-weight:700;text-align:center}
 .hero-go:active{opacity:.75}
+.hero-go.dim{background:var(--chip);color:var(--fg2)}
+.hero-tag{font-weight:600}
 .fx-step{padding:0 var(--inset);margin-bottom:var(--gap-s);font-size:var(--t-foot);color:var(--fg2)}
 /* 修正資料頁：上面的步驟、固定在最下面的送出鈕、送出後的完成畫面 */
 .rp-steps{display:flex;gap:var(--gap-xs);list-style:none;margin:4px 0 var(--gap-m);padding:0}
@@ -1452,12 +1476,12 @@ button.fr:active{opacity:.6}
 .rate.good{background:rgba(48,209,88,.18);color:var(--green-t)}
 .rate.mid{background:rgba(255,159,10,.2);color:var(--orange-t)}
 .rate.bad{background:rgba(255,69,58,.18);color:var(--red-t)}
-.rate.none{background:var(--chip);color:var(--fg2);opacity:.8}
+.rate.none{background:var(--chip);color:var(--fg2)}
 .rate.none .emo{filter:grayscale(1);opacity:.7}
-.rate.none .imdb{opacity:.55}
+.rate.none .imdb{filter:grayscale(1)}
 @media(prefers-color-scheme:dark){.rate.good{color:#30d158}.rate.mid{color:#ffb340}.rate.bad{color:#ff6961}}
 .rate .tmdb{background:linear-gradient(90deg,#90cea1,#01b4e4);color:#0d253f;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;height:14px;line-height:1;padding:1px 5px 0;border-radius:var(--r-full);letter-spacing:-.3px}
-.rate.none .tmdb{opacity:.55}
+.rate.none .tmdb{filter:grayscale(1)}
 .rate .imdb{background:#f5c518;color:#000;font-size:10px;font-weight:800;padding:1.5px 3.5px;border-radius:3.5px;letter-spacing:-.2px}
 .rate .emo{font-size:13.5px}
 .emo{display:inline-flex;align-items:center}
@@ -4001,6 +4025,9 @@ var scriptablePlatform = {
   }
 };
 
+// src/tv.ts
+var SHOW_KEEP = 10 * 6e4;
+
 // src/nowlink.ts
 var CITY = {
   基隆市: "kl",
@@ -4040,9 +4067,12 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2027-01-01",
+    id: "2027-01-01b",
     date: "2027/01/01",
     items: [
+      { kind: "new", text: "新增「影集」頁籤：熱門、最近首播、即將播出，也可以搜尋全部影集。影集頁看得到評分、預告、哪裡可以線上看、各季和演職員" },
+      { kind: "new", text: "影集也可以評分、寫貼文、收藏、加入待看，記下看完哪一季；個人頁的「看過」分成電影和影集，片單也能加影集" },
+      { kind: "better", text: "「影城」頁籤換成「影集」：找影城從首頁的「依影城找」進去，「電影」右上角的影城圖示也可以；收藏的影城一樣在首頁" },
       { kind: "better", text: "操作起來更順：面板收起來會滑下去、用手指甩會接著你的速度走，底部頁籤和開關會滑過去，推噓的數字會滾動。手機開了「減少動態」的照舊直接換" },
       { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，後面會接著放下週的新片" },
       { kind: "better", text: "分享個人頁的圖卡換成跟個人頁一樣的五個數字：看過、今年、貼文、片單、特典" },

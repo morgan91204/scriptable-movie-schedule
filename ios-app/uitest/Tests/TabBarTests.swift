@@ -39,16 +39,16 @@ final class TabBarTests: XCTestCase {
         print("頁籤：", bar.buttons.allElementsBoundByIndex.map { "\($0.label) \($0.frame)" })
         shot("10-home")
         XCTAssertEqual(bar.buttons.count, 5)
-        for name in ["電影", "影城", "社群", "個人頁", "首頁"] {
+        for name in ["電影", "影集", "社群", "個人頁", "首頁"] {
             tab(name).tap()
             wait(20, "點「\(name)」會選到它") { tab(name).isSelected }
             sleep(3); clearIntro()
             wait(5, "「\(name)」留在選取狀態") { tab(name).isSelected }
-            shot("11-" + ["電影": "movies", "影城": "cinemas", "社群": "activity", "個人頁": "me", "首頁": "home"][name]!)
+            shot("11-" + ["電影": "movies", "影集": "shows", "社群": "activity", "個人頁": "me", "首頁": "home"][name]!)
         }
         // 按住滑過去
-        tab("首頁").press(forDuration: 0.4, thenDragTo: tab("影城"), withVelocity: .slow, thenHoldForDuration: 0.3)
-        wait(20, "按住滑到「影城」放開會切過去") { tab("影城").isSelected }
+        tab("首頁").press(forDuration: 0.4, thenDragTo: tab("影集"), withVelocity: .slow, thenHoldForDuration: 0.3)
+        wait(20, "按住滑到「影集」放開會切過去") { tab("影集").isSelected }
         shot("12-drag")
         // 面板蓋上來要收起，關掉要回來
         tab("電影").tap()

@@ -1,6 +1,6 @@
 // WebView 外殼：載入一次 HTML（含 CSS），之後每次只換 <body> 內容，
 // 並用 evaluateJavaScript(..., true) 等待使用者點擊，回傳被點的 data-act。
-import { getHandler, resetHandlers, Handler, onUndo } from "./jsx";
+import { getHandler, resetHandlers, Handler, onUndo, tvNames } from "./jsx";
 import { drawArrows } from "./icons";
 /** 網頁版：使用者上傳的照片（ImgBB）改走自己網站的 /img/，由伺服器放在 Cloudflare 的快取裡（ImgBB 偶爾掛掉時照樣看得到）。
  *  只換畫面上的 src，data-* 裡記的原本網址不動（送回伺服器的還是 ImgBB 的網址） */
@@ -971,6 +971,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-notes{margin-top:6px;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
 .hero-go{display:block;width:100%;margin-top:12px;padding:13px 16px;border-radius:var(--r-card);background:var(--accent-bg);color:#fff;font-size:var(--t-body);font-weight:700;text-align:center}
 .hero-go:active{opacity:.75}
+.hero-go.dim{background:var(--chip);color:var(--fg2)}
+.hero-tag{font-weight:600}
 .fx-step{padding:0 var(--inset);margin-bottom:var(--gap-s);font-size:var(--t-foot);color:var(--fg2)}
 /* 修正資料頁：上面的步驟、固定在最下面的送出鈕、送出後的完成畫面 */
 .rp-steps{display:flex;gap:var(--gap-xs);list-style:none;margin:4px 0 var(--gap-m);padding:0}
@@ -1123,12 +1125,12 @@ button.fr:active{opacity:.6}
 .rate.good{background:rgba(48,209,88,.18);color:var(--green-t)}
 .rate.mid{background:rgba(255,159,10,.2);color:var(--orange-t)}
 .rate.bad{background:rgba(255,69,58,.18);color:var(--red-t)}
-.rate.none{background:var(--chip);color:var(--fg2);opacity:.8}
+.rate.none{background:var(--chip);color:var(--fg2)}
 .rate.none .emo{filter:grayscale(1);opacity:.7}
-.rate.none .imdb{opacity:.55}
+.rate.none .imdb{filter:grayscale(1)}
 @media(prefers-color-scheme:dark){.rate.good{color:#30d158}.rate.mid{color:#ffb340}.rate.bad{color:#ff6961}}
 .rate .tmdb{background:linear-gradient(90deg,#90cea1,#01b4e4);color:#0d253f;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;height:14px;line-height:1;padding:1px 5px 0;border-radius:var(--r-full);letter-spacing:-.3px}
-.rate.none .tmdb{opacity:.55}
+.rate.none .tmdb{filter:grayscale(1)}
 .rate .imdb{background:#f5c518;color:#000;font-size:10px;font-weight:800;padding:1.5px 3.5px;border-radius:3.5px;letter-spacing:-.2px}
 .rate .emo{font-size:13.5px}
 .emo{display:inline-flex;align-items:center}
@@ -3550,7 +3552,7 @@ export class UI {
     await this.ready;
     // 結尾回傳 true：Scriptable 只接受字串／數字／布林等回傳值，不能回傳 undefined 或函式
     // __route = 這是哪一頁（頁籤｜跟分享連結一樣的參數）；__afterRender：網頁版換新版後還原捲動位置和打到一半的字、找時機換新版（web/shim.ts）
-    await this.wv.evaluateJavaScript(`window.__route=${JSON.stringify(this.route)};window.__hold=${this.hold};window.__peek=${this.peek};window.__render(${JSON.stringify(viaSite(drawArrows(html)))},${Math.round(scrollTo)},${soft ? 1 : 0});window.__afterRender&&window.__afterRender();true`, false);
+    await this.wv.evaluateJavaScript(`window.__route=${JSON.stringify(this.route)};window.__hold=${this.hold};window.__peek=${this.peek};window.__render(${JSON.stringify(viaSite(drawArrows(tvNames(html, true))))},${Math.round(scrollTo)},${soft ? 1 : 0});window.__afterRender&&window.__afterRender();true`, false);
     if (!this.presented) {
       this.presented = this.wv.present(true).then(() => {
         this.closed = true;
@@ -3590,11 +3592,11 @@ export class UI {
   async toastAct(text: string, label: string, f: () => void): Promise<void> {
     await this.ready;
     onUndo(f);
-    await this.wv.evaluateJavaScript(`window.__toastAct(${JSON.stringify(text)},${JSON.stringify(label)});true`, false);
+    await this.wv.evaluateJavaScript(`window.__toastAct(${JSON.stringify(tvNames(text))},${JSON.stringify(label)});true`, false);
   }
   async toast(text: string): Promise<void> {
     await this.ready;
-    await this.wv.evaluateJavaScript(`window.__toast(${JSON.stringify(text)});true`, false);
+    await this.wv.evaluateJavaScript(`window.__toast(${JSON.stringify(tvNames(text))});true`, false);
   }
 
   /** 每次重繪前清掉舊的 handler。 */

@@ -32,10 +32,10 @@ const native = (id) => p.evaluate((x) => window.__tapNative(x), id);
 await p.goto(url);
 let s = await until((x) => x.show, 15000);
 ok("打開後出現，選在首頁", s && s.active === "home", JSON.stringify(s));
-ok("五個頁籤、順序不變", s && s.items.map((x) => x.label).join() === "首頁,電影,影城,社群,個人頁", JSON.stringify(s));
+ok("五個頁籤、順序不變", s && s.items.map((x) => x.label).join() === "首頁,電影,影集,社群,個人頁", JSON.stringify(s));
 ok("主題色有帶", s && /^#[0-9a-f]{6}$/.test(s.tint), s && s.tint);
 ok("網頁那一條是透明的", await p.evaluate(() => getComputedStyle(document.querySelector(".tabbar")).opacity === "0"));
-for (const id of ["movies", "cinemas", "activity", "me", "home", "movies"]) {
+for (const id of ["movies", "shows", "activity", "me", "home", "movies"]) {
   const n = await p.evaluate(() => window.__log.length);
   await native(id); s = await until((x) => x.show && x.active === id);
   await p.waitForTimeout(500);

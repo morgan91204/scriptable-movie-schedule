@@ -58,7 +58,7 @@ if (process.argv[2]) fs.copyFileSync(path.join(here, "..", "android", "webview.h
   const { version: v } = JSON.parse(fs.readFileSync(path.join(here, "..", "dist", "version.json"), "utf8"));
   must(fs.readFileSync(path.join(out, "app.js"), "utf8").includes(v), `app.js 裡的版本 ${v}（dist/version.json 跟 app.js 不是同一次建置的）`);
   const list = [...files, "index.html"].sort().map((f) => { const b = fs.readFileSync(path.join(out, f)); return ["/" + f, [crypto.createHash("sha256").update(b).digest("hex"), b.length]]; });
-  fs.writeFileSync(path.join(out, "live.json"), JSON.stringify({ v, need: JSON.parse(fs.readFileSync(path.join(here, "live-need.json"), "utf8")), files: Object.fromEntries(list) }));
+  fs.writeFileSync(path.join(out, "live.json"), JSON.stringify({ v, need: JSON.parse(fs.readFileSync(path.join(here, "live-need.json"), "utf8")), files: Object.fromEntries(list), ...(process.env.LIVE_HOLD === "1" ? { hold: true } : {}) })); // LIVE_HOLD=1：測試版（wip/ 分支），不自動換成正式站放出的程式
 }
 
 const size = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);

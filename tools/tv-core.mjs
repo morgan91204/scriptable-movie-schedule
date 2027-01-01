@@ -8,6 +8,20 @@ export const tvKey = (id) => "tv:" + id;
 export const tvId = (k) => (isTv(k) ? Number(k.slice(3)) : 0);
 
 /** TMDB 的影集類別 → 繁體（TMDB 的中文會回簡體或英文，所以自己對） */
+/** 同步上來的影集收藏、待看：只留格式對的（跟 src/core.ts 的 okShows 同一套），最多 200 部 */
+export function okShows(list) {
+  const out = [];
+  for (const x of Array.isArray(list) ? list : []) {
+    const id = Number(x && x.id), t = String((x && x.t) || "").slice(0, 100);
+    if (!Number.isInteger(id) || id <= 0 || id > 999999999 || !t || isTv(t) || out.some((y) => y.id === id)) continue;
+    const p = /^\/[\w.-]+$/.test(String(x.p || "")) ? String(x.p) : "", y = Number(x.y) || 0;
+    out.push({ id, t, ...(p ? { p } : {}), ...(y > 1900 && y < 2200 ? { y } : {}), ...(x.a ? { a: 1 } : {}), at: Number(x.at) || 0 });
+    if (out.length >= 200) break;
+  }
+  return out;
+}
+/** 比片名是不是完全相同用的：全形半形、大小寫、空白、標點不算 */
+export const nameKey = (t) => String(t || "").normalize("NFKC").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
 export const TV_GENRES = { 18: "劇情", 35: "喜劇", 9648: "懸疑", 80: "犯罪", 10765: "科幻奇幻", 10759: "動作冒險", 10751: "家庭", 10768: "戰爭政治", 37: "西部", 16: "動畫", 99: "紀錄片", 10764: "實境", 10767: "脫口秀" };
 /** 不收：新聞、兒童、肥皂劇 */
 const NO_GENRES = [10763, 10762, 10766];

@@ -149,8 +149,8 @@ export function lbxNote(review: string, max: number): { x: string; cut: boolean 
 // Letterboxd 匯入檔認得的欄位：Title、Year、imdbID、tmdbID、Rating（0.5～5）、Rating10（1～10）、WatchedDate（YYYY-MM-DD）、Rewatch、Tags、Review。
 // 這裡用 imdbID＋tmdbID＋Title＋Year＋Rating10＋WatchedDate＋Tags＋Review：有 IMDb 或 TMDB 編號的片 Letterboxd 可以直接認出來，不用靠中文片名去猜。
 /** 一次觀影：哪一天看的、在哪裡看（顯示用的名稱）、跟誰一起看（暱稱） */
-export interface ExportView { seen: string; place: string; w: string[] }
-export interface ExportEntry { k: string; title: string; fid?: string; s: number; x: string; sp?: number; seen: string; views: ExportView[] }
+export interface ExportView { seen: string; place: string; w: string[]; tm?: string; sn?: number /* 影集：看完第幾季 */ }
+export interface ExportEntry { k: string; title: string; fid?: string; s: number; x: string; sp?: number; seen: string; views: ExportView[]; tv?: number /* 是影集 */ }
 /** 要匯出哪些內容（使用者勾的）。名稱跟 App 裡的欄位一致：分數、哪一天看的、在哪裡看、跟誰一起看、貼文、特典 */
 export interface ExportPick { s: boolean; seen: boolean; loc: boolean; w: boolean; x: boolean; gifts: boolean; tops: boolean; grids: boolean; watch: boolean; badges: boolean; lists: boolean }
 export interface ExportPost { x: string; sp: number; at: number }
@@ -171,13 +171,13 @@ export function letterboxdCsv(entries: ExportEntry[], known: Known, pick: Export
   return toCsv(rows);
 }
 /** 待看清單一部：片名、IMDb 編號和年份（查得到才有）、加進來的日期 */
-export interface ExportWatch { title: string; imdb: string; year: string; d: string; tm?: number }
+export interface ExportWatch { title: string; imdb: string; year: string; d: string; tm?: number; tv?: number }
 /** 給 Letterboxd 的待看清單檔（另外一個檔）：imdbID、tmdbID、Title、Year，Letterboxd 匯入片單時認得這幾欄 */
 export function letterboxdWatchCsv(list: ExportWatch[]): string {
   return toCsv([["imdbID", "tmdbID", "Title", "Year"], ...list.map((w) => [w.imdb, w.tm ? String(w.tm) : "", w.title, w.year])]);
 }
 /** 自己做的片單裡的一部：哪一份、第幾部 */
-export interface ExportListRow { list: string; x: string; n: number; title: string; imdb: string; year: string }
+export interface ExportListRow { list: string; x: string; n: number; title: string; imdb: string; year: string; tv?: number }
 /** 完整備份：一份表格，每一列是一種東西（片單、觀影、貼文、特典）。只是留底用，不保證別的服務讀得懂 */
 export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPost[]>, gifts: ExportGift[], known: Known, pick: ExportPick, day: (at: number) => string, tops: Record<string, string[]> = {}, grids: Record<string, { t: string; k: string }[]> = {}, watch: ExportWatch[] = [], badges: { name: string; d: string }[] = [], lists: ExportListRow[] = []): string {
   const rows = [["類型", "片名", "年份", "IMDb 編號", "分數", "日期", "在哪裡看", "跟誰一起看", "內容", "有雷"]];
@@ -185,8 +185,8 @@ export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPo
   for (const e of entries) {
     const m = known(e), head = [e.title, m ? m.year : "", m ? m.imdb : ""];
     idOf[e.k] = head;
-    rows.push(["看過", ...head, pick.s && e.s ? String(e.s) : "", "", "", "", "", ""]);
-    if (pick.seen || pick.loc || pick.w) for (const v of e.views) rows.push(["觀影", ...head, "", pick.seen ? (v.seen === "?" ? "不記得日期" : v.seen) : "", pick.loc ? v.place : "", pick.w ? v.w.join("、") : "", "", ""]);
+    rows.push(["看過", ...head, pick.s && e.s ? String(e.s) : "", "", "", "", e.tv ? "影集" : "", ""]);
+    if (pick.seen || pick.loc || pick.w) for (const v of e.views) rows.push(["觀影", ...head, "", pick.seen ? (v.seen === "?" ? "不記得日期" : v.seen) : "", pick.loc ? v.place : "", pick.w ? v.w.join("、") : "", v.sn ? `看完第 ${v.sn} 季` : "", ""]);
     if (pick.x) for (const p of posts[e.k] || (e.x ? [{ x: e.x, sp: e.sp || 0, at: 0 }] : [])) rows.push(["貼文", ...head, "", p.at ? day(p.at) : "", "", "", p.x, p.sp ? "有雷" : ""]);
   }
   if (pick.gifts) for (const g of gifts) rows.push(["特典", ...(idOf[g.k] || [g.title, "", ""]), "", g.d || "", g.cinema || "", "", [g.kind, g.name].filter(Boolean).join("｜"), ""]);
@@ -195,9 +195,9 @@ export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPo
   // 年度 16 格：填了片的每一格一列，日期欄寫哪一年、內容欄寫題目
   if (pick.grids) for (const y of Object.keys(grids).sort()) grids[y].forEach((x) => { if (!x.k) return; const e = entries.find((z) => z.k === x.k); rows.push(["年度 16 格", ...(idOf[x.k] || [e ? e.title : x.k, "", ""]), "", y, "", "", x.t, ""]); });
   // 待看清單：每部一列，日期欄寫加進來的那一天
-  if (pick.watch) for (const w of watch) rows.push(["待看", w.title, w.year, w.imdb, "", w.d, "", "", "", ""]);
+  if (pick.watch) for (const w of watch) rows.push(["待看", w.title, w.year, w.imdb, "", w.d, "", "", w.tv ? "影集" : "", ""]);
   // 片單：每一部一列，內容欄寫是哪一份、第幾部；介紹寫在第一部那一列
-  if (pick.lists) for (const l of lists) rows.push(["片單", l.title, l.year, l.imdb, "", "", "", "", `${l.list}｜第 ${l.n} 部${l.n === 1 && l.x ? `｜${l.x}` : ""}`, ""]);
+  if (pick.lists) for (const l of lists) rows.push(["片單", l.title, l.year, l.imdb, "", "", "", "", `${l.list}｜第 ${l.n} 部${l.tv ? "｜影集" : ""}${l.n === 1 && l.x ? `｜${l.x}` : ""}`, ""]);
   // 徽章：每一枚一列，日期欄寫拿到的那一天、內容欄寫哪一枚
   if (pick.badges) for (const b of badges) rows.push(["徽章", "", "", "", "", b.d, "", "", b.name, ""]);
   return toCsv(rows.map((r) => (r.length < 11 ? r.concat("") : r))); // 場次時間只有「觀影」那幾列有

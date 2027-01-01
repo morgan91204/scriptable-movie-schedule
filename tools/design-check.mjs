@@ -17,6 +17,9 @@ const sub = (t) => async (p) => { await tab(p, "電影"); await p.getByText(t, {
 const many = (d) => ({ watch: manyWatch(d) }), watchAt = async (p) => { await SHOTS.watch.go(p); await p.locator(".watch-lucky .feed-f").click(); await p.locator(".fs-row").first().waitFor(); await settle(p, 800); };
 const cardAt = async (p) => { await p.locator(".cm-card .cm-ask,.cm-card .cm-log").waitFor(); await settle(p, 2500); await p.evaluate(() => window.scrollTo(0, document.querySelector(".cm-card").getBoundingClientRect().top + scrollY - 80)); };
 const recAt = async (p) => { await cardAt(p); await p.locator(".cm-card .cm-log,.cm-ask .cm-num:nth-child(8)").first().click(); await p.locator(".page.rec").waitFor(); await settle(p, 1500); }, mineAt = async (p) => { await cardAt(p); await p.locator(".cm-mine").click(); await p.locator(".rec-top").waitFor(); await settle(p, 1500); };
+const TVSET = { tvTourSeen: 1 }, tvGo = (chip) => async (p) => { await tab(p, "影集"); if (chip) await p.locator("#root .chip", { hasText: chip }).click(); await p.locator("#root .item .thumb,#root .hwk-c").first().waitFor(); await settle(p, 1500); };
+const TVFAV = [[93405, "魷魚遊戲", "", 2021], [95717, "想見你", "", 2019], [1396, "絕命毒師", "", 2008], [85937, "鬼滅之刃", "", 2019, 1]].map(([id, t, p, y, a], i) => ({ id, t, ...(p ? { p } : {}), y, ...(a ? { a } : {}), at: i + 1 }));
+const tvData = (d) => { const x = { ...d, social: structuredClone(d.social) }, tv = (e) => Object.assign(e, { k: "tv:93405", title: "魷魚遊戲", fid: "" }); for (const k of ["feed", "mine"]) { const l = x.social[k] && x.social[k].list; if (l && l[1]) tv(l[1]); } for (const k of ["me", "profile"]) if (x.social[k] && x.social[k].counts) x.social[k].counts.tv = 1; x.social.list = { entries: [tv({ ...x.social.mine.list[0] })] }; return x; };
 const favsGo = async (p) => { await p.locator(".fav-home .hwk-more").click(); await p.locator("#root .bar .back").last().waitFor(); await p.locator("#root .fav-seg").waitFor(); await settle(p, 2000); };
 const FACES = [[3675217, "春風", "/xUqD0ClO8k1WlpP5D9osLlozRua.jpg"], [581798, "陶傳正", "/qw4uPf19lKD96CK4jRC2k8erxwv.jpg"], [1341, "甄子丹", "/hTlhrrZMj8hZVvD17j4KyAFWBHc.jpg"], [93801, "神谷浩史", "/5aAAOlQ2hW5EqEQOzk4UeroxcTN.jpg"]].map(([id, name, img], i) => ({ id, name, img, at: i + 1 }));
 // 每月主題「阿嬤講的話」：n = 這個月寫了幾部（2 = 拿到了）；un = 剛拿到，要播解鎖；old = 後面的月份拿到舊樣式的那幾枚。片單讀 tools/ama.json（示範時不管核對過沒有）
@@ -48,7 +51,24 @@ const PAGES = {
   card: { url: SHOTS.film.url, go: cardAt }, cardMine: { url: SHOTS.film.url, inn: true, go: cardAt }, recOut: { url: SHOTS.film.url, go: async (p) => { await cardAt(p); await p.locator(".cm-ask .cm-num").nth(7).click(); await p.locator(".page.rec").waitFor(); await settle(p, 1500); } },
   rec: { url: SHOTS.film.url, inn: true, go: recAt }, recNew: { url: (d) => "/?m=" + encodeURIComponent(d.films[2]), inn: true, go: recAt }, recMine: { url: SHOTS.film.url, inn: true, go: mineAt }, recScore: { url: SHOTS.film.url, inn: true, go: async (p) => { await mineAt(p); await p.locator(".sec-act").first().click(); await p.locator(".cm-num").first().waitFor(); await settle(p, 800); } },
   streams: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2000); await p.locator(".hero-stream").first().click(); await p.locator(".sh .sm-w").first().waitFor(); await settle(p, 800); } }, // 電影頁「哪裡可以線上看」的面板
-  cities: { go: async (p) => { await tab(p, "影城"); await settle(p, 800); } }, social: SHOTS.social, me: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
+  cities: { inn: true, go: async (p) => { await p.locator("#root .item").first().waitFor(); await p.waitForTimeout(1500); await p.locator("#root .qg-c", { hasText: "依影城找" }).click(); await p.locator("#root .bar .back").last().waitFor(); await settle(p, 800); } },
+  // 影集：頁籤的三個分頁、類別面板、搜尋、影集頁、平台面板、收藏（清單用 TV_DATA 給的，見 promo-shots）
+  tv: { set: TVSET, go: tvGo() }, tvNew: { set: TVSET, go: tvGo("最近首播") }, tvUp: { set: TVSET, go: tvGo("即將播出") },
+  tvGenre: { set: TVSET, go: async (p) => { await tvGo()(p); await p.locator("#root .fbar .fp").first().click(); await p.locator(".fs-c").first().waitFor(); await settle(p, 600); } },
+  tvFind: { set: TVSET, go: async (p) => { await tvGo()(p); await p.locator("#root input.field").fill("魷魚"); await p.locator("#root .item .thumb,#root .empty").first().waitFor(); await settle(p, 1500); } },
+  tvShow: { set: TVSET, url: () => "/?tv=93405", go: async (p) => { await p.locator(".hero-go").waitFor(); await settle(p, 2500); } },
+  // 電影頁的「同名影集」那一列（執行時要加 TV_TWIN=1，示範帳號才會假裝查得到）
+  filmTwin: { set: TVSET, url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); const r = p.locator("#root .item", { hasText: "同名影集" }).first(); await r.waitFor(); await r.evaluate((e) => e.scrollIntoView({ block: "center" })); await settle(p, 1200); } },
+  tvShowOne: { set: TVSET, url: () => "/?tv=95717", go: async (p) => { await p.locator(".hero-go").waitFor(); await settle(p, 2500); } },
+  tvStream: { set: TVSET, url: () => "/?tv=93405", go: async (p) => { await p.locator(".hero-go").click(); await p.locator(".sh .item").first().waitFor(); await settle(p, 800); } },
+  tvRec: { inn: true, set: TVSET, url: () => "/?tv=93405", go: async (p) => { await p.locator(".cm-card .cm-ask,.cm-card .cm-log").waitFor(); await settle(p, 2000); await p.locator(".cm-card .cm-log,.cm-ask .cm-num:nth-child(8)").first().click(); await p.locator(".page.rec").waitFor(); await settle(p, 1500); await p.locator(".lg-seen .cm-tag").first().click(); await settle(p, 1200); } },
+  tvWatch: { inn: true, set: { ...TVSET, watchShows: TVFAV }, go: async (p) => { await SHOTS.watch.go(p); await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await settle(p, 800); } },
+  // 社群、個人頁、片單裡的影集：示範資料的第二筆換成影集（伺服器回的是片名，App 自己換成影集的鍵）
+  tvSocial: { inn: true, set: TVSET, data: tvData, go: SHOTS.social.go }, tvMe: { inn: true, set: TVSET, data: tvData, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); await p.locator(".diary-seg .seg button", { hasText: "影集" }).click(); await settle(p, 1500); } },
+  tvTour: { set: { tvTourSeen: 0 }, go: async (p) => { await tab(p, "影集"); await p.locator(".tour").waitFor(); await settle(p, 600); } },
+  favsTv: { inn: true, set: { ...TVSET, favTab: "t", favShows: TVFAV }, go: favsGo }, favsTvNone: { inn: true, set: { ...TVSET, favTab: "t" }, go: favsGo },
+  homeTv: { inn: true, set: { ...TVSET, favTab: "t", favShows: TVFAV }, go: async (p) => { await p.locator(".fav-home .hwk-c").first().waitFor(); await p.locator(".fav-home").scrollIntoViewIfNeeded(); await settle(p, 1500); } },
+  homeFind: { inn: true, set: TVSET, go: async (p) => { await p.locator("#root input.field").fill("魷魚遊戲"); await p.locator("#root .pill.none").first().waitFor(); await settle(p, 1500); } }, social: SHOTS.social, me: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
   // 個人卡片最擠的時候：三個社群帳號、徽章、數字很大、自我介紹兩行；沒有自我介紹
   meFull: { inn: true, data: (d) => cardOf(d, { th: "a", ig: "b", tw: "c", bg: "moon", bio: "海報獵人です。一週看一部，最喜歡坐第五排。" }, { followers: 1283, following: 356, films: 1288, year: 129, notes: 412, lists: 28, gifts: 334 }), go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
   meSoc: { inn: true, data: (d) => cardOf(d, { th: "a", ig: "b", tw: "c", bio: "" }, {}), go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
@@ -96,7 +116,9 @@ async function one(n, w) { // 載入一次，淺色、深色各量一次（顏�
       const text = await pg.evaluate(measure), r = await pg.evaluate(design), y = await pg.evaluate(() => window.scrollY);
       if (!/^card/.test(n)) await pg.evaluate(() => window.scrollTo(0, 0)); await pg.waitForTimeout(250);
       await pg.screenshot({ path: `${out}/${n}-${w}-${s}.png` }); await pg.evaluate((y) => window.scrollTo(0, y), y);
-      got.push([s, { bad: [...(text.sw > 0 ? [`橫向超出 ${text.sw}px`] : []), ...text.o, ...r.bad], note: r.note, cw: r.w }]);
+      // 影集的鍵（tv:95717）不可以露在畫面上或讀螢幕的字裡：要顯示的都該換成片名
+      const raw = await pg.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label"))].join("\n").match(/tv:\d+/g) || []);
+      got.push([s, { bad: [...(text.sw > 0 ? [`橫向超出 ${text.sw}px`] : []), ...text.o, ...r.bad, ...(raw.length ? [`畫面上露出影集的鍵：${[...new Set(raw)].join("、")}`] : [])], note: r.note, cw: r.w }]);
     }
     return got;
   } catch (e) { return schemes.map((s) => [s, { bad: ["打不開：" + e.message.split("\n")[0].slice(0, 160)], note: [], err: 1 }]); } finally { await pg?.context().close().catch(() => 0); }
