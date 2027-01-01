@@ -48,6 +48,7 @@
     GIFT_KINDS: () => GIFT_KINDS,
     GIFT_SIZES: () => GIFT_SIZES,
     GIFT_SIZE_CUSTOM: () => GIFT_SIZE_CUSTOM,
+    IMDB_FEW: () => IMDB_FEW,
     INDIE: () => INDIE,
     INTRO_NOW_URL: () => INTRO_NOW_URL,
     INVITE_CODE: () => INVITE_CODE,
@@ -207,6 +208,7 @@
     dateLabel: () => dateLabel,
     datesOf: () => datesOf,
     dayHasEvent: () => dayHasEvent,
+    dayShort: () => dayShort,
     deleteNote: () => deleteNote,
     deviceId: () => deviceId,
     distanceKm: () => distanceKm,
@@ -251,6 +253,7 @@
     festLogReady: () => festLogReady,
     festPoster: () => festPoster,
     festYearFilm: () => festYearFilm,
+    festivalAllLine: () => festivalAllLine,
     festivalChipNote: () => festivalChipNote,
     festivalCinema: () => festivalCinema,
     festivalDates: () => festivalDates,
@@ -481,6 +484,7 @@
     planWhen: () => planWhen,
     popcornCount: () => popcornCount,
     popcornLabel: () => popcornLabel,
+    popcornShort: () => popcornShort,
     popcornTier: () => popcornTier,
     posterGiven: () => posterGiven,
     posterLight: () => posterLight,
@@ -497,6 +501,7 @@
     railKeep: () => railKeep,
     railSnapGet: () => railSnapGet,
     railSnapSet: () => railSnapSet,
+    rateNotes: () => rateNotes,
     rateShown: () => rateShown,
     ratingShort: () => ratingShort,
     ratingTier: () => ratingTier,
@@ -622,6 +627,7 @@
     versionKey: () => versionKey,
     viewingsOf: () => viewingsOf,
     voteNote: () => voteNote,
+    votesShort: () => votesShort,
     wallLang: () => wallLang,
     watchSlim: () => watchSlim,
     weekFilms: () => weekFilms,
@@ -4414,7 +4420,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         if (e?.en && !m.en) m.en = e.en;
         if (e?.r?.imdb?.score) {
           m.score = e.r.imdb.score;
-          m.scoreFew = (e.r.imdb.votes || 0) < 500;
+          m.scoreFew = (e.r.imdb.votes || 0) < IMDB_FEW;
         }
         if (e?.r?.tomato && typeof e.r.tomato.score === "number") {
           m.tomato = e.r.tomato.score;
@@ -4932,6 +4938,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var mdOf = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
   var mdY = (d) => `${d.slice(0, 4) === todayTPE().slice(0, 4) ? "" : d.slice(0, 4) + "/"}${mdOf(d)}`;
+  var dayShort = (d) => d ? mdY(d) + (d.slice(0, 10) > todayTPE() ? " 上映" : "") : "";
   function movieBoard(b, movies, opt = {}) {
     const yearOptions = b ? boxYears(b) : [];
     const scopes = [{ id: "now", label: "上映中", sub: "有場次的" }];
@@ -5000,13 +5007,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const moneyKey = (x) => sort === "tickets" ? x.tickets ? { tier: 1, v: x.tickets, hi: { kind: "tickets", text: ticketsText(x.tickets), tier: "none", note: "張票" } } : { tier: 0, v: 0, hi: { kind: "tickets", text: "–", tier: "none" } } : x.tickets ? { tier: 1, v: priceOf(x), hi: { kind: "price", text: `${Math.round(priceOf(x))} 元`, tier: "none", note: "平均票價" } } : { tier: 0, v: 0, hi: { kind: "price", text: "–", tier: "none" } };
     const boxEntry = (x, by, past, old) => {
       const m = match(x.name) || null;
-      const [moneyLine, info] = boxOfficeLines(x, by, past);
+      const info = boxOfficeLines(x, by, past)[1];
       const weekly = x.week !== null && !x.since;
       const hi = by === "week" ? weekly ? { kind: "money", text: money(x.week), tier: "none", note: "當週" } : { kind: "money", text: money(x.total), tier: "none", note: past ? "上映至當時" : "上映至今" } : { kind: "money", text: money(x.total), tier: "none", note: "累計" };
       const other = by === "week" ? weekly ? `累計 ${money(x.total)}` : "" : by === "total" && weekly ? `當週 ${money(x.week)}` : "";
-      void moneyLine;
+      const day = boxDay(x), nowInfo = [boxMainCountry(x.country), day.un ? "上映日期未定" : day.ap ? `${mdY(day.d)} 當週上映` : dayShort(day.d)].filter(Boolean).join("｜");
+      const lines = scope === "now" ? [nowInfo, by === "week" ? other : ""] : other ? [other, info] : [info, ""];
       const st = past ? "now" : boxStatus(x, m);
-      return { key: `${x.name}|${x.release}`, rank: x.rank, name: x.name, x, m, lines: other ? [other, info] : [info, ""], light: old && !m, hi, ...st !== "now" ? { status: st } : {} };
+      return { key: `${x.name}|${x.release}`, rank: x.rank, name: x.name, x, m, lines, light: old && !m, hi, ...st !== "now" ? { status: st } : {} };
     };
     if (b && scope === "year") {
       const everyone = boxOfficeBy(b, "year", selYears, wk.id);
@@ -5125,7 +5133,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const e = boxEntry(x, by, past, by === "year" || past);
         if (!extra2) return e;
         const kk = moneyKey(x);
-        return { ...e, rank: kk.tier ? e.rank : null, hi: kk.hi, lines: [`累計 ${money(x.total)}`, e.lines[e.lines[1] ? 1 : 0]] };
+        return { ...e, rank: kk.tier ? e.rank : null, hi: kk.hi, lines: [e.lines[0], `累計 ${money(x.total)}`] };
       }).filter((e) => hit(e.name, e.m?.en));
       if (asc) entries2.reverse();
       let rest = [];
@@ -5135,7 +5143,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         for (const x of b.list) ranked[communityKey(x.name)] = true;
         const left = movies.filter((m) => !m.comingSoon && !ranked[communityKey(m.title)] && hit(m.title, m.en) && (!genSel2.length || gHit(gOf(m.title, m.release || ""), genSel2)));
         restNew = left.filter((m) => (m.release || "").slice(0, 10) > b.end).length;
-        rest = left.map((m) => ({ key: m.slug, rank: null, name: m.title, x: null, m, lines: movieLines(m), light: false }));
+        rest = left.map((m) => ({ key: m.slug, rank: null, name: m.title, x: null, m, lines: [movieLines(m)[0], ""], light: false }));
       }
       return {
         ...base,
@@ -5206,8 +5214,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     keyed.sort((a, c) => c.k.tier - a.k.tier || (asc ? a.k.v - c.k.v : c.k.v - a.k.v));
     const entries = keyed.map(({ p, k: k2, rank }) => {
       const { m, x } = p, d = shownD(p), old = oldOf.get(m);
-      const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? nextShow(m) || "今天無場次" : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "", old ? old.tag : "", m.pre ? PRE_LABEL : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
-      return { key: m.slug, rank, name: m.title, x, m, lines: [first, x ? boxOfficeLines(x, "week")[0] : m.en || ""], light: false, hi: k2.hi };
+      const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? nextShow(m) || "今天無場次" : "", sort !== "date" ? dayShort(d) : "", old ? old.tag : "", m.pre ? PRE_LABEL : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
+      return { key: m.slug, rank, name: m.title, x, m, lines: [first, ""], light: false, hi: k2.hi };
     });
     const rateName = rates.find((r) => r.id === rate).label;
     const how = sort === "date" ? `依上映日期排序，${asc ? "最早上映的在前" : "新上映的在前"}；不知道日期的在最後` : sort === "rating" ? `依${rateName}排序，${asc ? "低到高" : "高到低"}；${rate === "imdb" ? fewLast ? "評分人數不到 500 人的分數不太準，排在後面，" : "評分人數不到 500 人的也照分數一起排（會標「評分人數少」），" : rate === "community" ? fewLast ? `未滿 ${COMMUNITY_MIN} 人的排在中間（在滿人數的和沒有評分的之間），` : `未滿 ${COMMUNITY_MIN} 人的也照分數一起排，` : ""}沒有這項評分的在最後` : `依今天放映的影城數排序，${asc ? "少到多" : "多到少"}；今天沒有場次、過幾天才有的在最後`;
@@ -6584,10 +6592,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return [v, room].filter(Boolean).join(" ");
   }
   function festivalDay(f, date) {
-    const by = {};
-    for (const x of f.sessions) if (x.date === date) (by[x.film] ||= []).push(x);
+    const by = {}, at = (x) => x.date + x.time;
+    for (const x of f.sessions) if (!date || x.date === date) (by[x.film] ||= []).push(x);
     const film = (id) => f.films.find((m) => m.id === id) || { id, title: "（片名未提供）", mins: 0, rating: "", url: f.site };
-    return Object.keys(by).map((id) => ({ film: film(id), sessions: by[id].sort((a, b) => a.time.localeCompare(b.time)) })).sort((a, b) => a.sessions[0].time.localeCompare(b.sessions[0].time) || a.film.title.localeCompare(b.film.title));
+    return Object.keys(by).map((id) => ({ film: film(id), sessions: by[id].sort((a, b) => at(a).localeCompare(at(b))) })).sort((a, b) => at(a.sessions[0]).localeCompare(at(b.sessions[0])) || a.film.title.localeCompare(b.film.title));
   }
   function festivalFilmSessions(f, filmId) {
     return f.sessions.filter((x) => x.film === filmId).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
@@ -6598,6 +6606,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       sessions.map((x) => `${x.time} ${festivalPlace(x)}`).join("、")
     ];
   }
+  function festivalAllLine(film, sessions) {
+    const days = festivalDayList(sessions), n = sessions.length;
+    return [film.mins ? `${film.mins} 分鐘` : "", ratingShort(film.rating), ...n === 1 ? [`${days} ${festivalPlace(sessions[0])}`] : sessions.every((x) => x.date === sessions[0].date) ? [`${days} 共 ${n} 場`] : [`共 ${n} 場`, days]].filter(Boolean).join("｜");
+  }
+  function festivalDayList(sessions) {
+    const days = Array.from(new Set(sessions.map((x) => mdOf(x.date))));
+    return days.slice(0, 4).join("、") + (days.length > 4 ? " 等" : "");
+  }
   function festivalSearch(list, query) {
     const k = query.trim().toLowerCase().replace(/臺/g, "台");
     if (!k) return [];
@@ -6606,10 +6622,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return out;
   }
   function festivalSearchLines(f, film, sessions) {
-    const days = Array.from(new Set(sessions.map((x) => `${Number(x.date.slice(5, 7))}/${Number(x.date.slice(8, 10))}`)));
     return [
       [film.mins ? `${film.mins} 分鐘` : "", ratingShort(film.rating), `共 ${sessions.length} 場`].filter(Boolean).join("｜"),
-      [f.name, days.slice(0, 4).join("、") + (days.length > 4 ? " 等" : "")].filter(Boolean).join("｜")
+      [f.name, festivalDayList(sessions)].filter(Boolean).join("｜")
     ];
   }
   function festivalCinema(x, cinemas, f) {
@@ -7149,6 +7164,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var popcornTier = (score, certified) => score < 60 ? "bad" : certified ? "good" : "mid";
   var popcornLabel = (score, certified) => score < 60 ? "冷掉" : certified ? "認證熱門" : "熱門";
   var popcornCount = (s) => String(s || "").replace(/\s*(Verified\s+)?Ratings?/i, " 人評").replace(/Fewer than\s*/i, "不到 ").trim();
+  var votesShort = (n) => n >= 1e4 ? `${Number((n / 1e4).toFixed(1))} 萬` : n.toLocaleString("en-US");
+  var popcornShort = (s) => popcornCount(s).replace(/\s*人評$/, "").replace(/[\d,]+/, (t) => votesShort(Number(t.replace(/,/g, ""))));
+  var IMDB_FEW = 500;
+  function rateNotes(r, kind) {
+    const j = (...a) => a.filter(Boolean).join("・");
+    if (kind === "imdb" || kind === "tmdb") {
+      const x2 = r[kind];
+      return !x2 ? [] : [j(x2.votes ? `${x2.votes.toLocaleString("en-US")} 人評` : "", x2.votes && (kind === "tmdb" ? tmdbFew(x2.votes) : x2.votes < IMDB_FEW) ? "評分人數少" : "")].filter(Boolean);
+    }
+    if (kind === "tomato") {
+      const x2 = r.tomato, n = x2?.count ? `${x2.count.toLocaleString("en-US")} 則` : "";
+      return !x2 ? [] : [j(`${x2.score}% 的影評給好評`, x2.certified ? "認證新鮮" : ""), x2.avg ? j(`影評平均 ${x2.avg}／10`, n) : n && `${n}影評`].filter(Boolean);
+    }
+    const x = r.popcorn;
+    return !x ? [] : [j(`${x.score}% 的觀眾喜歡`, x.certified ? "認證熱門" : ""), j(x.avg ? `觀眾平均 ${x.avg}／5` : "", popcornCount(x.count))].filter(Boolean);
+  }
   var tomatoLabel = (score, certified) => score < 60 ? "腐爛" : certified ? "認證新鮮" : "新鮮";
   function tmdbTier(v) {
     return v >= 7 ? "good" : v >= 4 ? "mid" : "bad";
@@ -9290,7 +9321,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.01-1909",
+    version: "2027.01.01-2155",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
