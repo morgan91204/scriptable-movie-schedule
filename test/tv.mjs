@@ -86,6 +86,13 @@ eq("連不上又沒有舊的：回錯誤", (await call("", "tv-show", { id: 77 }
 eq("不收的類別、沒有這一部：空的", [(await call("", "tv-show", { id: 8 })).show, (await call("", "tv-show", { id: 12345 })).show], [null, null]);
 eq("編號不對不查", [(await call("", "tv-show", { id: "95717" })).st, (await call("", "tv-show", { id: 0 })).st, (await call("", "tv-find", { q: " " })).st, (await call("", "tv-find", { q: "字".repeat(61) })).st], [400, 400, 400, 400]);
 eq("搜尋：不收的類別、成人、簡體片名不列", (await call("", "tv-find", { q: "想見你" })).list, [{ id: 95717, t: "想見你", y: 2019, c: "台灣", p: "/tw.jpg", a: 0 }]);
+n = asked.length;
+eq("同名影集：片名完全相同才算（全形、空白、標點不算），搜尋過的不重問", [(await call("", "tv-twin", { t: "想見你" })).show.id, (await call("", "tv-twin", { t: "想見 你！" })).show.id, asked.length - n], [95717, 95717, 0]);
+eq("同名影集：只是片名裡有那幾個字的不算；查過的不重問", [(await call("", "tv-twin", { t: "想見" })).show, (await call("", "tv-twin", { t: "想見" })).show, asked.length - n], [null, null, 1]);
+eq("同名影集：用自己的額度，不佔搜尋的", sql.exec("SELECT k, v FROM tv_cache WHERE k LIKE '#%' ORDER BY k").toArray().map((r) => [r.k.slice(0, 2), Number(r.v) > 0]), [["#2", true], ["#w", true]]);
+sql.exec("UPDATE tv_cache SET v = '2000' WHERE k LIKE '#w%'"); n = asked.length;
+eq("同名影集：額度用完就當沒有，不報錯、不問、不存", [await call("", "tv-twin", { t: "別的片" }).then((r) => [r.st, r.show]), asked.length - n, sql.exec("SELECT COUNT(*) AS c FROM tv_cache WHERE k = 'w:別的片'").toArray()[0].c, (await call("", "tv-find", { q: "搜尋照常" })).st], [[200, null], 0, 0, 200]);
+eq("同名影集：片名不對不查", [(await call("", "tv-twin", { t: " " })).st, (await call("", "tv-twin", { t: "字".repeat(61) })).st], [400, 400]);
 eq("清單要的片名海報：存過的直接給", (await call("", "tv-brief", { ids: [95717, 8, "x"] })).shows, { 95717: { id: 95717, t: "想見你", y: 2019, c: "台灣", p: "/tw.jpg", a: 0 } });
 eq("評分流程拿得到的只有編號、英文片名、首播日", T.tvDue(sql), [{ id: 95717, im: "tt11262762", e: "Someday or One Day", d: "2019-11-17", st: 2 }]);
 sql.exec("UPDATE tv_cache SET at = at - 151 * 86400000 WHERE k = 's:95717'"); T.tvSweep(sql);

@@ -8,6 +8,8 @@ export const tvKey = (id) => "tv:" + id;
 export const tvId = (k) => (isTv(k) ? Number(k.slice(3)) : 0);
 
 /** TMDB 的影集類別 → 繁體（TMDB 的中文會回簡體或英文，所以自己對） */
+/** 比片名是不是完全相同用的：全形半形、大小寫、空白、標點不算 */
+export const nameKey = (t) => String(t || "").normalize("NFKC").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
 export const TV_GENRES = { 18: "劇情", 35: "喜劇", 9648: "懸疑", 80: "犯罪", 10765: "科幻奇幻", 10759: "動作冒險", 10751: "家庭", 10768: "戰爭政治", 37: "西部", 16: "動畫", 99: "紀錄片", 10764: "實境", 10767: "脫口秀" };
 /** 不收：新聞、兒童、肥皂劇 */
 const NO_GENRES = [10763, 10762, 10766];

@@ -60,6 +60,18 @@ export function tvFind(q: string): Promise<TvBrief[]> {
 }
 export const tvFound = (q: string): Promise<TvBrief[]> | null => { const h = findMem[q.trim().toLowerCase()]; return h ? h.job : null; };
 
+/** 電影頁的「同名影集」：問伺服器有沒有片名完全相同的影集（伺服器有自己一份額度，用完就回沒有；查過的它會存著）。這次開著的期間同一部片只問一次 */
+const twinMem: Record<string, Promise<TvBrief | null> | undefined> = {};
+export function tvTwin(title: string): Promise<TvBrief | null> {
+  const t = title.trim().slice(0, 60), k = t.toLowerCase();
+  if (!t) return Promise.resolve(null);
+  const hit = twinMem[k];
+  if (hit) return hit;
+  const job = social<{ show: TvBrief | null }>("tv-twin", { t }).then((r) => { const v = r.show && r.show.id > 0 && r.show.t ? r.show : null; if (v) tvNote(v); return v; });
+  twinMem[k] = job;
+  job.catch(() => { delete twinMem[k]; });
+  return job;
+}
 /** tv-ratings.json 的一筆：u 爛番茄的網址代號、t 影評分數、c 新鮮認證、ta 影評平均、tn 幾則影評、p 爆米花、h 認證熱門、pn 幾人評、i IMDb 分數、v IMDb 人數 */
 interface TvRate { u?: string; t?: number; c?: number; ta?: number; tn?: number; p?: number; h?: number; pn?: string; i?: number; v?: number }
 const loadTvRates = (): Promise<{ r: Record<string, TvRate> } | null> => dataJson<{ r: Record<string, TvRate> }>(TV_RATE_FILE, 3600e3, (d) => !!d && !!d.r && typeof d.r === "object", 30 * 864e5);

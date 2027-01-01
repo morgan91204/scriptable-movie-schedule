@@ -95,6 +95,7 @@ export async function open(browser, d, { site, url = "/", inn = false, set = {},
     if (op === "sync/qr-peek") out = { dev: "Windows・Chrome", opts: [82, 47, 15], ...((r.request().postData() || "").includes("87654321") ? { adm: 1 } : {}) }; // 87654321：管理員的手機
     if (op === "film-picks") { const kinds = [{ rt: 118, g: [28, 12], s: ["nf"], c: 12 }, { rt: 95, g: [35], s: ["dp"], c: 0 }, { rt: 88, g: [16, 10751, 35], f: ["pt"], c: 6 }, { rt: 142, g: [18, 80] }]; let ids = []; try { ids = JSON.parse(r.request().postData()).ids; } catch (_) {} out = { films: Object.fromEntries(ids.map((x, i) => [x, { tm: 900 + i, y: 2026, i: "示範用的劇情簡介。", ...kinds[i % 4] }])) }; }
     const b = (() => { try { return JSON.parse(r.request().postData() || "{}"); } catch (_) { return {}; } })();
+    if (op === "tv-twin") out = { show: process.env.TV_TWIN ? { id: 93405, t: b.t, y: 2021, c: "韓國", p: "", a: 0 } : null }; // 電影頁的「同名影集」：TV_TWIN=1 才假裝有（檢查畫面用）
     if (op === "profile" && b.name === "阿哲") out = d.social["profile-a"];
     if (op === "lists" && (b.liked || b.name)) out = d.social[b.liked ? "lists-liked" : "lists-a"];
     if (op === "list-get") { const l = (d.social.listFull || {})[b.code]; if (!l) return r.fulfill({ status: 404, json: { error: "list gone" } }); out = { list: l }; }

@@ -21,8 +21,8 @@ import {
 } from "./core";
 import { PRE_LABEL, inviteHeld, inviteHold, INVITE_CODE, mdY, twDayOfTmdb, forceUpcoming, pullRoot } from "./core";
 import { LIST_FILMS, LIST_MAX, listFav, listFilmInfo, listFilmOf, type ListCard, type ListFilm, type ListFull } from "./core";
-import { isTv, tvKey, tvId, tvKnown, tvNote, tvTag, shownTitle, twFilmOfTitle, filmTitle, type TvBrief, type FavShow } from "./core";
-import { TV_GENRES, tvGenres, loadTvList, tvListDrop, tvRow, tvShow, tvShowNow, tvShowKeep, tvFind, tvFound, tvNeed, tvRatings, tvStreams, streamName, isFavShow, isWatchShow, toggleFavShow, toggleWatchShow, showNow, tvPoster, airLabel, tvLine, epLabel, seasonName, type TvRow, type TvShow, type TvList } from "./tv";
+import { comboLike, isTv, tvKey, tvId, tvKnown, tvNote, tvTag, shownTitle, twFilmOfTitle, filmTitle, type TvBrief, type FavShow } from "./core";
+import { TV_GENRES, tvGenres, loadTvList, tvListDrop, tvRow, tvShow, tvShowNow, tvShowKeep, tvFind, tvFound, tvTwin, tvNeed, tvRatings, tvStreams, streamName, isFavShow, isWatchShow, toggleFavShow, toggleWatchShow, showNow, tvPoster, airLabel, tvLine, epLabel, seasonName, type TvRow, type TvShow, type TvList } from "./tv";
 import { SHOW_KINDS, showKindOf, showKindName, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
 import type { StreamAt, FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
@@ -12319,18 +12319,26 @@ class App {
     const mono = isMono(title), i = twInfo(tw);
     return <Section><Item title={mono ? "另有原版" : "另有黑白版"} subtitle={mono ? "IMDb、TMDB、爛番茄的評分在原版" : tw.kind === "year" ? boxDayLabel(tw.x) : releaseLabel(i.release) || undefined} chevron onTap={() => { this.openTw(tw); }} /></Section>;
   }
-  /** 電影頁的「同名影集」：片名完全相同的影集（只在影集頁籤那三份清單、和這台看過的影集裡找，不為了每一部電影去問 TMDB——影集每天的查詢額度留給搜尋）。沒有就沒有這一列 */
+  /** 電影頁的「同名影集」：片名完全相同的影集。先在影集頁籤的清單裡找（不用問），沒有才問伺服器（自己一份額度，使用者定的，2027-01-01）。連映場不問；沒有就沒有這一列 */
   tvListNow: TvList | null | undefined = undefined;
+  tvTwinFilmMem: Record<string, TvBrief | null> = {};
   tvTwinOfFilm(title: string): string {
-    if (this.tvListNow === undefined) {
-      if (!this.rerendering) this.late.push(loadTvList().then((d) => { this.tvListNow = d; }, () => { this.tvListNow = null; }));
+    const name = baseTitle(filmTitle(title)), k = communityKey(name);
+    if (!k || comboLike(title)) return "";
+    // 清單和伺服器一起問：補畫的那一次不會再發新的查詢，分兩段問的話第二段永遠不會出來
+    const m = this.tvTwinFilmMem[k];
+    if (this.tvListNow === undefined || m === undefined) {
+      if (!this.rerendering) {
+        if (this.tvListNow === undefined) this.late.push(loadTvList().then((d) => { this.tvListNow = d; }, () => { this.tvListNow = null; }));
+        if (m === undefined) this.late.push(tvTwin(name).then((x) => { this.tvTwinFilmMem[k] = x; }, () => { this.tvTwinFilmMem[k] = null; }));
+      }
       return "";
     }
-    const d = this.tvListNow, k = communityKey(baseTitle(filmTitle(title)));
-    if (!d || !k) return "";
-    const id = Number(Object.keys(d.f).find((x) => communityKey(d.f[x].t) === k) || 0), r = id ? tvRow(d, id) : null;
+    const d = this.tvListNow, id = d ? Number(Object.keys(d.f).find((x) => communityKey(d.f[x].t) === k) || 0) : 0, row = d && id ? tvRow(d, id) : null;
+    const r = row ? { id: row.id, t: row.t, sub: airLabel(row.d) } : m ? { id: m.id, t: m.t, sub: [m.y ? `${m.y} 年首播` : "", m.c].filter(Boolean).join("｜") } : null;
     if (!r) return "";
-    return <Section><Item title="同名影集" subtitle={[r.t, airLabel(r.d)].filter(Boolean).join("｜")} chevron onTap={() => this.openTv(r.id, r.t)} /></Section>;
+    const hit = r;
+    return <Section><Item title="同名影集" subtitle={hit.sub || undefined} chevron onTap={() => this.openTv(hit.id, hit.t)} /></Section>;
   }
   /** 口述影像場在清單上自己一筆：電影頁各放一列連到另一邊（沒有就沒有這一列） */
   audioMem: Record<string, TwMovie | null> = {};

@@ -57,6 +57,8 @@ const PAGES = {
   tvGenre: { set: TVSET, go: async (p) => { await tvGo()(p); await p.locator("#root .fbar .fp").first().click(); await p.locator(".fs-c").first().waitFor(); await settle(p, 600); } },
   tvFind: { set: TVSET, go: async (p) => { await tvGo()(p); await p.locator("#root input.field").fill("魷魚"); await p.locator("#root .item .thumb,#root .empty").first().waitFor(); await settle(p, 1500); } },
   tvShow: { set: TVSET, url: () => "/?tv=93405", go: async (p) => { await p.locator(".hero-go").waitFor(); await settle(p, 2500); } },
+  // 電影頁的「同名影集」那一列（執行時要加 TV_TWIN=1，示範帳號才會假裝查得到）
+  filmTwin: { set: TVSET, url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); const r = p.locator("#root .item", { hasText: "同名影集" }).first(); await r.waitFor(); await r.evaluate((e) => e.scrollIntoView({ block: "center" })); await settle(p, 1200); } },
   tvShowOne: { set: TVSET, url: () => "/?tv=95717", go: async (p) => { await p.locator(".hero-go").waitFor(); await settle(p, 2500); } },
   tvStream: { set: TVSET, url: () => "/?tv=93405", go: async (p) => { await p.locator(".hero-go").click(); await p.locator(".sh .item").first().waitFor(); await settle(p, 800); } },
   tvRec: { inn: true, set: TVSET, url: () => "/?tv=93405", go: async (p) => { await p.locator(".cm-card .cm-ask,.cm-card .cm-log").waitFor(); await settle(p, 2000); await p.locator(".cm-card .cm-log,.cm-ask .cm-num:nth-child(8)").first().click(); await p.locator(".page.rec").waitFor(); await settle(p, 1500); await p.locator(".lg-seen .cm-tag").first().click(); await settle(p, 1200); } },
