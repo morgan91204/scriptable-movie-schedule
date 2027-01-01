@@ -459,6 +459,7 @@
     osDetect: () => osDetect,
     osLabel: () => osLabel,
     osMatch: () => osMatch,
+    otherTitles: () => otherTitles,
     overApplies: () => overApplies,
     overKeyOf: () => overKeyOf,
     overWriteKey: () => overWriteKey,
@@ -5290,6 +5291,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function hotFilms(movies, max = 20) {
     return movies.filter((m) => !m.comingSoon && !m.pre && !m.noShowToday && (m.cinemaCount || 0) > 0 && !comboIs(m.title)).sort((a, b) => (b.cinemaCount || 0) - (a.cinemaCount || 0)).slice(0, max).map((m) => ({ key: "m|" + m.slug, title: m.title, release: m.release || "", approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 }));
   }
+  var otherTitles = (m) => [...m.alts || [], ...chainAlts[m.slug] || []].map((t) => t.replace(CHAIN_SLUG, ""));
   var CN_NUM = { "〇": "0", 零: "0", 一: "1", 二: "2", 三: "3", 四: "4", 五: "5", 六: "6", 七: "7", 八: "8", 九: "9" };
   var searchKey = (s) => {
     let t = String(s || "");
@@ -5333,11 +5335,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
     }
     yearCands.sort((a, c) => String(c.v.release || "").localeCompare(String(a.v.release || "")));
-    const also = (m) => [...m.alts || [], ...chainAlts[m.slug] || []].map((t) => t.replace(CHAIN_SLUG, ""));
     const pools = {
       cinemas: cinemas.map((c) => cand(c, c.name, c.city, c.district, c.id, c.aliases)),
-      now: movies.filter((m) => !m.comingSoon).map((m) => cand(m, m.title, m.en, (m.release || "").slice(0, 4), ...also(m))),
-      soon: soonBoard(movies, upcoming, "").groups.flatMap((g) => g.items).map((e) => cand(e, e.title, e.m ? e.m.en : e.u ? e.u.en : "", ((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4), ...e.m ? also(e.m) : [])),
+      now: movies.filter((m) => !m.comingSoon).map((m) => cand(m, m.title, m.en, (m.release || "").slice(0, 4), ...otherTitles(m))),
+      soon: soonBoard(movies, upcoming, "").groups.flatMap((g) => g.items).map((e) => cand(e, e.title, e.m ? e.m.en : e.u ? e.u.en : "", ((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4), ...e.m ? otherTitles(e.m) : [])),
       year: yearCands,
       fest: allFests.flatMap((f) => (f.films || []).map((film) => cand({ f, film }, film.title, f.name, f.start.slice(0, 4))))
     };
@@ -9151,7 +9152,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.01-1025",
+    version: "2027.01.01-1046",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -28,4 +28,8 @@ await eq("黑球相遇", ["黑球"]); // 只有官網那份有的寫法
 await eq("黑球相遇特別場", ["黑球"]);
 await eq("相遇", ["黑球"]);
 await eq("特別場-跑趴", ["跑趴男孩"]); // 場次通分開列的另一頁
+{ // 特別場通知（tools/notify.mjs）靠這份寫法把「黑球相遇特別場」對回「黑球」
+  const m = (await c.loadMovies()).find((x) => x.title === "黑球"), ok = c.otherTitles(m).some((t) => c.sameMovieKey(t) === c.sameMovieKey("黑球相遇特別場")); if (!ok) bad++;
+  console.log(`${ok ? "✓" : "✗"} 特別場通知認得合併進來的寫法`);
+}
 console.log(bad ? `${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);

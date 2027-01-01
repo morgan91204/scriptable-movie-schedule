@@ -4777,6 +4777,8 @@ export type BestHit =
   | { kind: "soon"; e: SoonEntry }
   | { kind: "year"; x: BoxOfficeItem }
   | { kind: "fest"; f: Festival; film: FestivalFilm };
+/** 併進這部片的其他寫法（「黑球相遇特別場」併進「黑球」）：搜尋、特別場通知都要認得，不然併完反而找不到 */
+export const otherTitles = (m: TwMovie): string[] => [...(m.alts || []), ...(chainAlts[m.slug] || [])].map((t) => t.replace(CHAIN_SLUG, ""));
 export interface GlobalHits {
   cinemas: Cinema[]; now: TwMovie[]; soon: SoonEntry[]; year: BoxOfficeItem[]; fest: { f: Festival; film: FestivalFilm }[];
   best: BestHit[]; // 名稱完全相同的（最多 3 筆）
@@ -4832,12 +4834,10 @@ export async function globalSearch(query: string, cinemas: Cinema[]): Promise<Gl
     }
   }
   yearCands.sort((a, c) => String(c.v.release || "").localeCompare(String(a.v.release || ""))); // 新的在前
-  // 併進這部片的其他寫法（「黑球相遇特別場」併進「黑球」）也搜得到，不然併完反而找不到
-  const also = (m: TwMovie): string[] => [...(m.alts || []), ...(chainAlts[m.slug] || [])].map((t) => t.replace(CHAIN_SLUG, ""));
   const pools = {
     cinemas: cinemas.map((c) => cand(c, c.name, c.city, c.district, c.id, c.aliases)),
-    now: movies.filter((m) => !m.comingSoon).map((m) => cand(m, m.title, m.en, (m.release || "").slice(0, 4), ...also(m))),
-    soon: soonBoard(movies, upcoming, "").groups.flatMap((g) => g.items).map((e) => cand(e, e.title, e.m ? e.m.en : e.u ? e.u.en : "", ((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4), ...(e.m ? also(e.m) : []))),
+    now: movies.filter((m) => !m.comingSoon).map((m) => cand(m, m.title, m.en, (m.release || "").slice(0, 4), ...otherTitles(m))),
+    soon: soonBoard(movies, upcoming, "").groups.flatMap((g) => g.items).map((e) => cand(e, e.title, e.m ? e.m.en : e.u ? e.u.en : "", ((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4), ...(e.m ? otherTitles(e.m) : []))),
     year: yearCands,
     fest: allFests.flatMap((f) => (f.films || []).map((film) => cand({ f, film }, film.title, f.name, f.start.slice(0, 4)))),
   };

@@ -102,9 +102,9 @@ try {
   if (evReady(src)) {
     await core.loadOverAll().catch(() => null);
     const hm = new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 16);
-    // 片名鍵對不到的（「燕尾蝶 跨年元旦特別場」）照清單併列的鍵再找一次；同一把鍵有兩部的不猜
+    // 片名鍵對不到的（「燕尾蝶 跨年元旦特別場」）照清單併列的鍵再找一次，管理員合併過的寫法（「黑球相遇特別場」）也算；同一把鍵有兩部的不猜
     const bySame = {};
-    for (const { x, k } of nowList) for (const t of [x.title, ...(x.alts || [])]) { const s = core.sameMovieKey(t); bySame[s] = s in bySame && bySame[s] !== k ? "" : k; }
+    for (const { x, k } of nowList) for (const t of [x.title, ...core.otherTitles(x)]) { const s = core.sameMovieKey(t); bySame[s] = s in bySame && bySame[s] !== k ? "" : k; }
     const twin = (t) => Object.keys(movies).some((o) => o.startsWith(core.communityKey(core.stripEventWords(t)) + "〔"));
     const pickEv = (x) => (movies[core.communityKey(x.title)] || twin(x.title) ? pick(x) : movies[bySame[core.sameMovieKey(x.title)]]) || null;
     for (const [id, d, l] of eventDays(core, src, today)) {
