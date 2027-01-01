@@ -102,7 +102,7 @@ runs.push((async () => { // 全台：片比收藏影城多；不跟其他的一�
 runs.push((async () => { // 沒有收藏影城、拿不到位置
   const p = await start({ favorites: [] }); await films(p); await p.locator(".now-lucky .pf-btn").click(); await p.locator(".lk-3").waitFor(); ok("沒有收藏影城：先問在哪裡看", !(await p.locator(".lk-3").innerText()).includes("收藏影城"));
   await p.locator(".lk-3 .fs-c", { hasText: "附近" }).click(); await p.locator(".sh-r").click(); await p.locator(".fbar .fp").nth(1).waitFor(); await p.getByText(/位置/).first().waitFor(); ok("拿不到位置：寫原因、照樣可以換影城", (await p.locator(".fp").nth(1).innerText()).includes("附近"));
-  await p.locator(".fp").nth(1).click(); await p.locator(".lk-3 .fs-c", { hasText: "台北市" }).click(); await p.locator(".sh-r").click(); await p.locator(".pk-card").waitFor(); ok("附近加台北市：拿不到位置照樣挑得到，並說一聲", (await p.locator(".content").innerText()).includes("附近的影城沒有列入") && (await p.locator(".fp-t").nth(1).innerText()) === "附近 10 間、台北市", await p.locator(".content").innerText());
+  await p.locator(".fp").nth(1).click(); await p.locator(".lk-3 .fs-c[data-act]", { hasText: "台北市" }).click(); await p.locator(".sh-r").click(); await p.locator(".pk-card").waitFor(); ok("附近加台北市：拿不到位置照樣挑得到，並說一聲", (await p.locator(".content").innerText()).includes("附近的影城沒有列入") && (await p.locator(".fp-t").nth(1).innerText()) === "附近 10 間、台北市", await p.locator(".content").innerText());
   await p.context().close();
 })());
 runs.push((async () => { // 拿得到位置（人在高雄）：附近加台北市，兩邊都找得到
