@@ -247,9 +247,10 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .item .sub .sgm{display:inline-block;max-width:100%}
 /* 幾段短資訊排成一串：整段換行，不截字。段和段之間的小圓點畫在每一段的左邊；外層裁掉左邊多出來的那一格，所以每一行開頭不會有圓點，行尾也不會留分隔符號 */
 .item .sub.segs{display:block;overflow:hidden;white-space:normal;-webkit-line-clamp:unset;text-overflow:clip}
-.item .sub.segs>div{display:flex;flex-wrap:wrap;margin-left:-13px;row-gap:1px}
-.item .sub.segs span{position:relative;padding-left:13px;max-width:100%;min-width:0}
-.item .sub.segs span::before{content:"";position:absolute;left:5px;top:50%;width:3px;height:3px;margin-top:-1.5px;border-radius:50%;background:currentColor;opacity:.55}
+.item .sub.segs>div,.rs .segs>div{display:flex;flex-wrap:wrap;margin-left:-13px;row-gap:1px}
+.item .sub.segs span,.rs .segs span{position:relative;padding-left:13px;max-width:100%;min-width:0}
+.item .sub.segs span::before,.rs .segs span::before{content:"";position:absolute;left:5px;top:50%;width:3px;height:3px;margin-top:-1.5px;border-radius:50%;background:currentColor;opacity:.55}
+.rs .segs{overflow:hidden}
 .item .sub.one{display:block;white-space:normal;overflow:visible;-webkit-line-clamp:unset}
 .item .sub.full{display:block;overflow:visible;-webkit-line-clamp:unset}
 .item.danger .title{color:var(--red-t)}
@@ -620,6 +621,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .group>.chips.scroll .chip.muted{background:var(--chip);color:var(--fg)}
 .group>.chips.scroll .chip:not(.muted){background:var(--accent-bg);color:#fff}
 .group>.chips.scroll .chip:not(.muted) .s{color:#fff}
+/* 影展的日期列：不放卡片，直接排在頁面上，可以滑到螢幕邊 */
+.fest-days{margin:var(--gap-m) calc(var(--gut)*-1) 0}.fest-days .chips.scroll{padding:0 var(--gut)}.fest-days .chip{background:var(--accent-bg);color:#fff}.fest-days .chip .s{color:#fff}.fest-days .chip.muted{background:var(--card);color:var(--fg)}.fest-days .chip.muted .s{color:var(--fg2)}
 /* 篩選列：搜尋框下面一排膠囊（現正上映、即將上映、歷年電影、影展共用）。選項少的在膠囊下面彈出小選單（.fp-m），多的開底部面板（.sh.fl＋.fs-*） */
 .fbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-s);margin-top:var(--gap-s)}
 .fp-w{position:relative;display:flex;min-width:0;max-width:100%}
@@ -660,6 +663,9 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fs-b b{font-size:var(--t-call);font-weight:400}
 .fs-b small{color:var(--fg2);font-size:var(--t-foot)}
 .fs-row.on .fs-b b{color:var(--accent);font-weight:600}
+.rs{align-items:center;padding:12px 0}.rs+.rs{border-top:1px solid var(--line)}.rs .fs-b{flex:1}.rs .fs-b b{font-weight:600}
+.rs-m{flex:none;display:flex;justify-content:center;min-width:48px}
+.rs-v{flex:none;display:flex;align-items:center;gap:var(--gap-s);font-size:var(--t-h3);font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg2)}.rs-v.good{color:var(--green-t)}.rs-v.mid{color:var(--orange-t)}.rs-v.bad{color:var(--red-t)}.rs-v .cv{color:var(--fg2)}
 .fs-r{flex:none;display:flex;align-items:center;max-width:60%;color:var(--fg2);font-size:var(--t-sub)}
 .fs-row.on .fs-r{color:var(--accent)}
 .fs-ck{flex:none;width:8px;height:15px;margin-right:6px;border:solid var(--accent);border-width:0 2.4px 2.4px 0;transform:translateY(-2px) rotate(45deg)}
@@ -1122,15 +1128,16 @@ button.fr:active{opacity:.6}
 .rate.mid{background:rgba(255,159,10,.2);color:var(--orange-t)}
 .rate.bad{background:rgba(255,69,58,.18);color:var(--red-t)}
 .rate.none{background:var(--chip);color:var(--fg2)}
-.rate.none .emo{filter:grayscale(1);opacity:.7}
-.rate.none .imdb{filter:grayscale(1)}
+.rate.none .emo,.rs-m.none .emo{filter:grayscale(1);opacity:.7}
+.rate.none .imdb,.rs-m.none .imdb,.rs-m.none .tmdb{filter:grayscale(1)}
 @media(prefers-color-scheme:dark){.rate.good{color:#30d158}.rate.mid{color:#ffb340}.rate.bad{color:#ff6961}}
-.rate .tmdb{background:linear-gradient(90deg,#90cea1,#01b4e4);color:#0d253f;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;height:14px;line-height:1;padding:1px 5px 0;border-radius:var(--r-full);letter-spacing:-.3px}
+.rate .tmdb,.rs-m .tmdb{background:linear-gradient(90deg,#90cea1,#01b4e4);color:#0d253f;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;height:14px;line-height:1;padding:1px 5px 0;border-radius:var(--r-full);letter-spacing:-.3px}
 .rate.none .tmdb{filter:grayscale(1)}
-.rate .imdb{background:#f5c518;color:#000;font-size:10px;font-weight:800;padding:1.5px 3.5px;border-radius:3.5px;letter-spacing:-.2px}
-.rate .emo{font-size:13.5px}
+.rate .imdb,.rs-m .imdb{background:#f5c518;color:#000;font-size:10px;font-weight:800;padding:1.5px 3.5px;border-radius:3.5px;letter-spacing:-.2px}
+.rate .emo,.rs-m .emo{font-size:13.5px}
 .emo{display:inline-flex;align-items:center}
 .emo .ri{width:1.3em;height:1.3em;display:block;flex:none;position:relative;top:-1.5px}
+.rs-m .imdb,.rs-m .tmdb{font-size:var(--t-cap2);height:auto;line-height:1.2;padding:3px 6px}.rs-m .emo{font-size:var(--t-h2)}
 .rate .n{font-size:var(--t-mini);font-weight:600;opacity:.85}
 .rate:active{opacity:.6}
 .hero-acts{display:flex;align-items:center;gap:var(--gap-s);margin-top:8px}
