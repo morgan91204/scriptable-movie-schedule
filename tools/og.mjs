@@ -38,6 +38,7 @@ core.setPlatform({
   cachedImage: () => null,
   cacheImage: async () => null,
 });
+core.setMetaFull(true); // 演職員在完整的 meta.json 裡（手機讀的是瘦身過的那一份）
 
 const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return null; } };
 // 這一輪剛產生的檔（GitHub Actions 的暫存資料夾，OG_DATA_DIR）先用；沒有才讀 data 分支上的

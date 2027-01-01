@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.01-1121
+// @movie-schedule-app 電影行程 v2027.01.01-1208
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -4039,6 +4039,7 @@ var CHANGELOG = [
       { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，後面會接著放下週的新片" },
       { kind: "better", text: "分享個人頁的圖卡換成跟個人頁一樣的五個數字：看過、今年、貼文、片單、特典" },
       { kind: "better", text: "往下拉重新整理會留在原本的分類：在「即將上映」「歷年電影」「影展」往下拉，不會再跳回「現正上映」，篩選和搜尋字也都留著。動畫也換了新的" },
+      { kind: "better", text: "網路慢的時候第一次打開，片單和評分會自己補齊，不用重新整理；打開 App 要下載的資料也變少了" },
       { kind: "better", text: "搜尋特別場的名稱也找得到電影：搜「黑球相遇」會列出《黑球》" }
     ]
   },

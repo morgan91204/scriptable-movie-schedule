@@ -21,6 +21,7 @@
     BOX_COUNTRY_NOTE: () => BOX_COUNTRY_NOTE,
     BOX_PAGE: () => BOX_PAGE,
     BOX_RELEASE_URL: () => BOX_RELEASE_URL,
+    CAST_URL: () => CAST_URL,
     CHAINS: () => CHAINS,
     CINEMA_APPS: () => CINEMA_APPS,
     CINEMA_MOVED: () => CINEMA_MOVED,
@@ -55,6 +56,7 @@
     LUX_AT: () => LUX_AT,
     MAC_STATE: () => MAC_STATE,
     MAPS_LABEL: () => MAPS_LABEL,
+    META_APP_URL: () => META_APP_URL,
     META_URL: () => META_URL,
     NOTE_FOLD_AT: () => NOTE_FOLD_AT,
     NOTE_LINES: () => NOTE_LINES,
@@ -200,6 +202,7 @@
     dataFlowHealth: () => dataFlowHealth,
     dataKey: () => dataKey,
     dataKeyIn: () => dataKeyIn,
+    dataLate: () => dataLate,
     dataReady: () => dataReady,
     dateLabel: () => dateLabel,
     datesOf: () => datesOf,
@@ -413,6 +416,7 @@
     movieRows: () => movieRows,
     movieRuntime: () => movieRuntime,
     moviesOf: () => moviesOf,
+    moviesReading: () => moviesReading,
     multiDayLive: () => multiDayLive,
     multiDetail: () => multiDetail,
     multiLabel: () => multiLabel,
@@ -533,6 +537,7 @@
     setAccount: () => setAccount,
     setBoxRelease: () => setBoxRelease,
     setMetaEnabled: () => setMetaEnabled,
+    setMetaFull: () => setMetaFull,
     setNotesViaSite: () => setNotesViaSite,
     setProfileSkipped: () => setProfileSkipped,
     setServedLocal: () => setServedLocal,
@@ -1502,10 +1507,77 @@
     return { arm, after: (ms) => armed.then(() => delay(ms)).then(() => null) };
   }
   var dataTook = {};
-  var QUICK_CPMS = 240;
+  var QUICK_CPMS = 170;
   function netQuick(file) {
     const t = dataTook[file];
     return !!t && Date.now() - t.end < 1e4 && Date.now() >= t.end && t.ms >= 20 && t.len >= QUICK_CPMS * t.ms;
+  }
+  var MISS_RETRY = 6e4;
+  var dataState = {};
+  function trackLate(name, first, net, put) {
+    const was = dataState[name], st = { ok: false, job: Promise.resolve() };
+    dataState[name] = st;
+    const got = () => {
+      if (dataState[name] === st) st.ok = true;
+      lateClear();
+    };
+    st.job = first.then(async (d) => {
+      if (d) {
+        if (was && !was.ok) got();
+        else st.ok = true;
+        return;
+      }
+      lateAsked = true;
+      const n = net(), x = n ? await n : null;
+      if (put(x)) got();
+    }).catch(() => void 0);
+  }
+  function lateClear() {
+    extraSchedMem = null;
+    filmIxMem = null;
+    for (const c of [chainDayCache, mergedDayCache, offForMem]) for (const k of Object.keys(c)) delete c[k];
+  }
+  var lateAsked = false;
+  var lateJob = null;
+  var lateWaiting = false;
+  var lateWake = () => {
+  };
+  var moviesHad = { meta: true, chain: true, near: true };
+  var LATE_OF = { meta: ["meta"], chain: ["showtimes", "official", "at"], near: ["tw-near"] };
+  var moviesPart = () => !!moviesCache && !(moviesHad.meta && moviesHad.chain && moviesHad.near);
+  var moviesReading = () => moviesPart() && !lateWaiting && !netDown();
+  function dataLate() {
+    const asked = lateAsked;
+    lateAsked = false;
+    if (!asked) return null;
+    return lateJob ||= lateStep().catch(() => void 0).then(() => {
+      lateJob = null;
+    });
+  }
+  async function lateStep() {
+    const okAll = (names) => names.every((n) => !dataState[n] || dataState[n].ok);
+    for (let tries = 0; ; tries++) {
+      const need = Object.keys(LATE_OF).filter((k) => moviesPart() ? !moviesHad[k] : !okAll(LATE_OF[k])).map((k) => LATE_OF[k]);
+      if (dataState["cast-now"] && !dataState["cast-now"].ok) need.push(["cast-now"]);
+      if (!need.length) return;
+      const wait = need.map((names) => Promise.all(names.map((n) => dataState[n]?.job)).then(() => {
+        if (!okAll(names)) throw new Error(names[0]);
+      }));
+      const some = await Promise.any(wait).then(() => true, () => false);
+      if (some) {
+        await delay(300);
+        if (!moviesPart() || await buildMovies(true).then(() => true, () => false)) return;
+      }
+      lateWaiting = true;
+      await Promise.race([delay(tries < 3 ? MISS_RETRY + 500 : 3e5), new Promise((ok) => {
+        lateWake = ok;
+      })]);
+      lateWaiting = false;
+      void loadMeta().catch(() => null);
+      void chainAll().catch(() => null);
+      void loadTwData(false).catch(() => null);
+      await delay(50);
+    }
   }
   async function dataGet(url, held) {
     const t0 = Date.now();
@@ -1526,7 +1598,7 @@
     try {
       if (!version || cacheGet("cache-version.txt") === version) return;
       const thisYear = Number(todayTPE().slice(0, 4));
-      const names = ["meta2.json", "ratings-years3.json", "boxoffice-years3.json", "boxoffice5.json", "boxoffice-weeks.json", "upcoming.json", "festival.json", "festival-index.json", "official.json", "showtimes.json", "tw-near.json", "tw-far.json", "tw-movies.json"];
+      const names = ["meta2.json", "meta-app.json", "cast-now.json", "ratings-years3.json", "boxoffice-years3.json", "boxoffice5.json", "boxoffice-weeks.json", "upcoming.json", "festival.json", "festival-index.json", "official.json", "showtimes.json", "tw-near.json", "tw-far.json", "tw-movies.json"];
       for (let y = 2016; y <= thisYear; y++) names.push(`intro-${y}.json`, `festival-${y}.json`);
       for (const n of names) if (cacheGet(n)) cacheSet(n, "");
       cacheSet("cache-version.txt", version);
@@ -1731,6 +1803,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!metaOn) return Promise.resolve(servedLocal.at || null);
     if (atDataMem && Date.now() - atDataMem.at < 20 * 6e4) return atDataMem.job;
     const fresh = (d) => (splitDays(d), d && d.days && usable(d.updated, 12 * 36e5) ? d : null);
+    let net = null;
     const job = (async () => {
       let disk = null;
       try {
@@ -1739,7 +1812,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       if (disk && Date.now() - keptAt("at-data.json", disk.at) < 30 * 6e4 && Date.now() - servedForce > 15e3) return fresh(disk.data);
       const held = disk && disk.data && typeof disk.data.days === "object" ? disk : null;
-      const net = (async () => {
+      net = (async () => {
         const r = await dataGet(AT_DATA_URL + "?t=" + Math.floor(Date.now() / (20 * 6e4)));
         if (r.status !== 200) return null;
         if (held && r.v && r.v === heldVer("at-data.json", held.at)) {
@@ -1756,7 +1829,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const got = await unlessDown(Promise.race([net, delay(4e3).then(() => null)]), held).catch(() => null);
       return fresh(got || (disk ? disk.data : null));
     })();
-    atDataMem = { at: Date.now(), job };
+    const mem = atDataMem = { at: Date.now(), job };
+    trackLate("at", job, () => net, (x) => {
+      const d = fresh(x);
+      if (atDataMem === mem) {
+        if (d) mem.job = Promise.resolve(d);
+        else mem.at = Date.now() - 20 * 6e4 + MISS_RETRY;
+      }
+      return d;
+    });
     return job;
   }
   var atDayCache = {};
@@ -1804,6 +1885,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       servedAt[name] = d.updated;
       return d;
     };
+    let net = null;
     const job = (async () => {
       let disk = null;
       try {
@@ -1814,7 +1896,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (disk && Date.now() - keptAt(name + ".json", disk.at) < 30 * 6e4 && !forced) return fresh(disk.data);
       const held = disk && disk.data && ok(disk.data) ? disk : null;
       if (held && !forced && !(SERVED_HOURLY.test(name) && Date.now() - held.data.updated > DATA_HOURLY_MS) && await dataSame(dataFile(url), name + ".json", held.at, 30 * 6e4).catch(() => false)) return fresh(held.data);
-      const net = (async () => {
+      net = (async () => {
         const r = await dataGet(url + "?t=" + Math.floor(Date.now() / (20 * 6e4)));
         if (r.status !== 200) return null;
         if (held && r.v && r.v === heldVer(name + ".json", held.at)) {
@@ -1831,7 +1913,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const got = await unlessDown(Promise.race([net, clock.after(6e3)]), held).catch(() => null);
       return fresh(got || (disk ? disk.data : null));
     })();
-    servedMem[name] = { at: Date.now(), job, arm: clock.arm };
+    const mem = servedMem[name] = { at: Date.now(), job, arm: clock.arm };
+    trackLate(name, job, () => net, (x) => {
+      const d = fresh(x);
+      if (servedMem[name] === mem) {
+        if (d) mem.job = Promise.resolve(d);
+        else mem.at = Date.now() - 20 * 6e4 + MISS_RETRY;
+      }
+      return d;
+    });
     return job;
   }
   function servedStale(name) {
@@ -1955,6 +2045,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
   }
   var chainMem = null;
+  var chainFull = /* @__PURE__ */ new WeakSet();
+  var extraFull = /* @__PURE__ */ new WeakSet();
   async function chainAll() {
     const [data, extra2] = await Promise.all([
       servedShowtimes().catch(() => null),
@@ -1998,6 +2090,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       if (changed) all[id] = { ...all[id], schedules };
     }
+    if (extraFull.has(extra2)) chainFull.add(all);
     chainMem = { data, extra: extra2, at, out: all };
     return all;
   }
@@ -2128,6 +2221,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           if (Object.keys(schedules).length) out["at-" + id] = { schedules, notice: "" };
         }
       }
+      if (off && at) extraFull.add(out);
       return out;
     })();
     extraSchedMem = { at: Date.now(), job };
@@ -2792,9 +2886,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
   };
   var META_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/meta.json";
+  var META_APP_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/meta-app.json";
+  var CAST_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/cast-now.json";
+  var META_CACHE = "meta-app.json";
   var metaOn = true;
   function setMetaEnabled(on) {
     metaOn = on;
+  }
+  var metaFull = false;
+  function setMetaFull(on) {
+    metaFull = on;
   }
   var metaMem = null;
   var META_PATCH_KEEP = 3 * 36e5;
@@ -2886,33 +2987,45 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       fixListRelease(out);
       return out;
     };
+    let net = null;
     const job = (async () => {
       let disk = null;
       try {
-        disk = JSON.parse(cacheGet("meta2.json") || "null");
+        disk = JSON.parse(cacheGet(META_CACHE) || cacheGet("meta2.json") || "null");
       } catch (_) {
       }
-      if (disk && Date.now() - keptAt("meta2.json", disk.at) < (wait ? 3e5 : 36e5)) return fresh(disk.data);
+      if (disk && Date.now() - keptAt(META_CACHE, disk.at) < (wait ? 3e5 : 36e5)) return fresh(disk.data);
       const held = disk && disk.data && typeof disk.data.movies === "object" ? disk : null;
-      if (held && !wait && !(Date.now() - held.data.updated > DATA_HOURLY_MS) && await dataSame("meta.json", "meta2.json", held.at, 36e5).catch(() => false)) return fresh(held.data);
-      const net = (async () => {
-        const r = await dataGet(META_URL + "?t=" + Math.floor(Date.now() / (wait ? 3e5 : 18e5)));
+      if (held && !wait && !(Date.now() - held.data.updated > DATA_HOURLY_MS) && await dataSame(META_CACHE, META_CACHE, held.at, 36e5).catch(() => false)) return fresh(held.data);
+      net = (async () => {
+        const t = "?t=" + Math.floor(Date.now() / (wait ? 3e5 : 18e5));
+        let r = await dataGet((metaFull ? META_URL : META_APP_URL) + t);
+        if (r.status === 404 && !metaFull) r = await dataGet(META_URL + t);
         if (r.status !== 200) return null;
-        if (held && r.v && r.v === heldVer("meta2.json", held.at)) {
-          dataKeep("meta.json", "meta2.json", held.at, r.v, wait ? 3e5 : 36e5);
+        if (held && r.v && r.v === heldVer(META_CACHE, held.at)) {
+          dataKeep(META_CACHE, META_CACHE, held.at, r.v, wait ? 3e5 : 36e5);
           return held.data;
         }
         const data = JSON.parse(r.body);
         if (!data || typeof data.movies !== "object") return null;
         const now = Date.now();
-        cacheSet("meta2.json", JSON.stringify({ at: now, data }));
-        dataNote("meta2.json", now, r.v);
+        cacheSet(META_CACHE, JSON.stringify({ at: now, data }));
+        dataNote(META_CACHE, now, r.v);
+        if (cacheGet("meta2.json")) cacheSet("meta2.json", "");
         return data;
       })().catch(() => null);
       const got = await unlessDown(Promise.race([net, clock.after(4e3)]), held).catch(() => null);
       return fresh(got || (disk ? disk.data : null));
     })();
-    metaMem = { at: Date.now(), job, arm: clock.arm };
+    const mem = metaMem = { at: Date.now(), job, arm: clock.arm };
+    trackLate("meta", job, () => net, (x) => {
+      const m = metaMem === mem ? fresh(x) : x;
+      if (metaMem === mem) {
+        if (m) mem.job = Promise.resolve(m);
+        else mem.at = Date.now() - 18e5 + MISS_RETRY;
+      }
+      return m;
+    });
     return job;
   }
   var baseIdx = /* @__PURE__ */ new WeakMap();
@@ -2937,6 +3050,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function metaOf(title, release) {
     title = filmTitle(title);
     const m = await loadMeta();
+    if (!m && metaOn) lateAsked = true;
     const e = m && (m.movies[normTitle(title)] || m.movies[normTitle(baseTitle(title))] || metaByBase(m.movies, title, release)) || null;
     if (e && release && /\d{4}/.test(release) && yearRatingsLatest) {
       const rec = yearRatingsLatest.ratings[yearRatingKey(title, release)];
@@ -4170,7 +4284,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const nd = addDays(day, 1), next = (data.days[id] || {})[nd] || nextIn && (nextIn.days[id] || {})[nd];
     return joinDays(pickLate(list, false), pickLate(next && next.movies || [], true));
   }
-  async function todayCinemaCounts(list, chain, today = todayTPE(), left = false) {
+  async function todayCinemaCounts(list, chain, today = todayTPE(), left = false, had, again = false) {
     const has = (m) => !left || (m.versions || []).some((v) => v.times.some((t) => !showOver(today, t)));
     const [near, off, at] = await Promise.race([
       Promise.all([
@@ -4178,8 +4292,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         servedOfficial().catch(() => null),
         loadAtData().catch(() => null)
       ]),
-      delay(2500).then(() => [null, null, null])
+      delay(again ? 2e4 : 2500).then(() => [null, null, null])
     ]);
+    if (had) had.near = !!near;
     const nearD = near || servedStale("tw-near"), offD = off || servedStale("official"), atD = at || servedStale("at-data");
     if (!nearD && !offD && !atD) return null;
     splitDays(nearD);
@@ -4262,7 +4377,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   async function loadMovies() {
     expireShowtimes();
-    if (!moviesCache) {
+    if (!moviesCache) await buildMovies();
+    if (moviesPart()) lateAsked = true;
+    return moviesCache;
+  }
+  async function buildMovies(again = false) {
+    {
+      const had = { meta: false, chain: false, near: false };
       await Promise.race([loadOverAll().catch(() => null), delay(1500)]);
       const served = await loadTwMovies().catch(() => null);
       if (metaOn && served && served.list.length && netQuick("tw-movies.json")) {
@@ -4307,7 +4428,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
         return !comboIs(m.title) && !isMono(m.title) && !isAudio(m.title) && e && e.im && e.im.id || "";
       });
-      const chain = await Promise.race([chainAll(), delay(1500).then(() => null)]).catch(() => null);
+      const chain = await (again ? chainAll() : Promise.race([chainAll(), delay(1500).then(() => null)])).catch(() => null);
       if (chain) {
         const known = {};
         for (const m of merged) for (const t of [m.title, m.slug, ...m.alts || []]) {
@@ -4385,7 +4506,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           note(m);
         }
       }
-      const counts = await todayCinemaCounts(merged, chain).catch(() => null);
+      const counts = await todayCinemaCounts(merged, chain, todayTPE(), false, had, again).catch(() => null);
+      had.meta = !!meta;
+      had.chain = !!chain && chainFull.has(chain);
       const twCount = (m) => {
         const alts = altSlugs[m.slug] || [];
         return alts.length ? Math.max(0, ...[m.slug, ...alts].map((sl) => (list.find((x) => x.slug === sl) || { cinemaCount: 0 }).cinemaCount || 0)) : m.cinemaCount || 0;
@@ -4410,12 +4533,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       for (const m of merged) m.pre = preOf(m);
       const soon = merged.filter((m) => m.comingSoon).sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999"));
+      moviesHad = metaOn ? had : { meta: true, chain: true, near: true };
       moviesCache = [...merged.filter((m) => !m.comingSoon && !m.noShowToday), ...merged.filter((m) => m.noShowToday), ...soon];
       await Promise.race([loadMeta().catch(() => null), delay(1500)]);
       fixListRelease();
+      if (!again) lateWake();
       if (later.length) await Promise.race([Promise.all(later.map((f) => f())), delay(1200)]);
     }
-    return moviesCache;
   }
   async function twReleaseDate(slug) {
     const r = await get(`${TW}/movies/${encodeURIComponent(slug).replace(/%3A/gi, ":")}/`);
@@ -6240,14 +6364,23 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const adm = await identOver(title, release).catch(() => null);
     return adm && adm.id && oi.id !== adm.id ? null : officialAbout(title);
   }
+  async function castOf(me) {
+    if (me.pe && me.pe.i || me.ab && me.ab.i) return { pe: me.pe, ab: me.ab };
+    const id = me.im && me.im.id;
+    if (!id || !(me.pe || me.ab)) return {};
+    const d = await Promise.race([loadServed("cast-now", CAST_URL, 72, (x) => !!x.f && typeof x.f === "object").catch(() => null), delay(1e3).then(() => null)]);
+    if (!d) lateAsked = true;
+    return d ? d.f[id] || {} : { wait: true };
+  }
   async function movieAboutOver(title, release) {
     const me = await metaOf(title, release);
-    const ab = me && me.imo && me.ab ? me.ab : null;
-    return ab && overKeyOf(title, release) ? { intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || ""), producer: String(ab.pr || ""), writer: String(ab.w || ""), ...Array.isArray(ab.i) ? { ids: ab.i } : {} } : null;
+    if (!me || !me.imo || !me.ab || !overKeyOf(title, release)) return null;
+    const c = await castOf(me), ab = { ...c.ab, t: me.ab.t };
+    return { ...c.wait ? { wait: true } : {}, intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || ""), producer: String(ab.pr || ""), writer: String(ab.w || ""), ...Array.isArray(ab.i) ? { ids: ab.i } : {} };
   }
   async function moviePeople(title, release) {
     const me = await metaOf(title, release).catch(() => null);
-    const pe = me && me.pe && Array.isArray(me.pe.i) && (me.pe.d || me.pe.c) ? me.pe : null;
+    const p = me && me.pe ? (await castOf(me)).pe : null, pe = p && Array.isArray(p.i) && (p.d || p.c) ? p : null;
     return pe ? { director: String(pe.d || ""), cast: String(pe.c || ""), producer: String(pe.pr || ""), writer: String(pe.w || ""), ids: pe.i } : null;
   }
   var INTRO_NOW_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/intro-now.json";
@@ -9152,7 +9285,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.01-1121",
+    version: "2027.01.01-1208",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

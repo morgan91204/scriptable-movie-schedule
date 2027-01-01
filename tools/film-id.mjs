@@ -72,7 +72,7 @@ export async function loadKnown(core, skip = []) {
   const upBy = {};
   for (const f of upFilms) {
     const t = upTmdb[atCodeOf(f.url)];
-    if (t && TT.test(t.tt || "")) (upBy[core.communityKey(f.title)] ||= []).push({ year: yearOf(f.release), id: t.tt, name: t.en || "" });
+    if (t && TT.test(t.tt || "")) (upBy[core.communityKey(f.title)] ||= []).push({ year: yearOf(f.release), id: t.tt, name: t.en || f.en || "" });
   }
   // 開眼還沒列、照 TMDB 的台灣上映日補進來的片（tools/upcoming-more.mjs）：編號直接記在那一筆上
   const upMore = ((up && up.more) || []).filter((f) => f && f.title && TT.test(f.tt || ""));

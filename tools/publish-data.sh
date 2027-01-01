@@ -19,7 +19,7 @@ case "$BACKOFF" in ""|*[!0-9]*) BACKOFF=3;; esac
 # 真的要縮小（例如整理格式）時手動執行並設 ALLOW_SHRINK=1
 # 用法：shrunk <檔名> <新檔> <原本的位元組數，沒有就空字串>；縮太多回 0 並印出錯誤
 shrunk() {
-  case "$1" in ratings-years.json|intro-20*.json|people.json|people-more.json|meta.json|posters.json) ;; *) return 1;; esac
+  case "$1" in ratings-years.json|intro-20*.json|people.json|people-more.json|meta.json|meta-app.json|cast-now.json|posters.json) ;; *) return 1;; esac
   [ "${ALLOW_SHRINK:-}" != "1" ] && [ -n "$3" ] || return 1
   new=$(wc -c < "$2")
   [ "$3" -gt 100000 ] && [ $((new * 2)) -lt "$3" ] || return 1

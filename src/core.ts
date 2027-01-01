@@ -764,15 +764,73 @@ function earlyClock(early: boolean): { arm: () => void; after: (ms: number) => P
 }
 /** 最近一次抓到某個檔花了多久（檔名 → 抓完的時間、花的毫秒、內容字數） */
 const dataTook: Record<string, { end: number; ms: number; len: number }> = {};
-/** 夠快的門檻：每毫秒幾個字。用 tw-movies.json 量（約 6 萬字、壓縮後約 22 KB）：240 字／毫秒 ≈ 壓縮後每秒 88 KB 以上（一趟來回的固定延遲也算在裡面，所以實際只會更快）。
- *  這個速度下 meta.json（壓縮後約 176 KB）跟另外三份（showtimes、official、tw-near，合計約 104 KB）一起讀約 3.2 秒，還在 meta 的 4 秒內；
- *  再慢就不保證，所以不提早（實測見 E/F/）。這幾份檔變大很多（合計超過 330 KB）時要重新算 */
-const QUICK_CPMS = 240;
+/** 夠快的門檻：每毫秒幾個字。用 tw-movies.json 量（約 6 萬字、壓縮後約 23 KB）：170 字／毫秒 ≈ 壓縮後每秒 62 KB 以上（一趟來回的固定延遲也算在裡面，所以實際只會更快）。
+ *  這個速度下一起讀的四份（2027-01-01 量的，壓縮後：meta-app 73 KB、official 58、showtimes 44、tw-near 23，合計約 198 KB）約 3.2 秒，還在 meta 的 4 秒內；
+ *  再慢就不保證，所以不提早。就算超過時限，晚到的也會補上（dataLate），只是先看到不完整的清單。這幾份檔合計超過 250 KB 時要重新算 */
+const QUICK_CPMS = 170;
 /** 剛剛（10 秒內）抓 file 這個檔夠不夠快。沒抓（手機上那一份還能用、版本沒變）或不夠快都是 false。
  *  不到 20 毫秒就回來的不算數：多半是瀏覽器自己存的那一份（raw 允許存 5 分鐘），沒有經過網路，看不出現在的網路快不快 */
 function netQuick(file: string): boolean {
   const t = dataTook[file];
   return !!t && Date.now() - t.end < 10e3 && Date.now() >= t.end && t.ms >= 20 && t.len >= QUICK_CPMS * t.ms;
+}
+// ── 晚到的資料（慢網路第一次打開；使用者同意的，2027-01-01）──
+// 時限到了還沒讀到、手機上也沒有舊的：那一次先當作沒有（畫面不等），下載不中斷。讀完換進記憶體，片單重建、畫面原地補畫（dataLate）；
+// 真的讀不到的一分鐘後再試。不可以把「沒有」照一般的 20～30 分鐘記著：清單會一直少片、沒有評分。
+const MISS_RETRY = 60e3;
+const dataState: Record<string, { ok: boolean; job: Promise<unknown> }> = {}; // job = 有結果（讀到、或確定讀不到）的那一刻
+/** first = 時限內的結果；net() = 下載本身（沒有去下載是 null）；put = 換進記憶體，回傳能用的那一份（null = 讀不到，一分鐘後才再試） */
+function trackLate<T>(name: string, first: Promise<T | null>, net: () => Promise<T | null> | null, put: (d: T | null) => T | null): void {
+  const was = dataState[name], st: { ok: boolean; job: Promise<unknown> } = { ok: false, job: Promise.resolve() };
+  dataState[name] = st;
+  const got = () => { if (dataState[name] === st) st.ok = true; lateClear(); };
+  st.job = first.then(async (d) => {
+    if (d) { if (was && !was.ok) got(); else st.ok = true; return; }
+    lateAsked = true;
+    const n = net(), x = n ? await n : null;
+    if (put(x)) got();
+  }).catch(() => undefined);
+}
+/** 少了某一份時算出來的結果丟掉，下次用到重算 */
+function lateClear(): void {
+  extraSchedMem = null; filmIxMem = null;
+  for (const c of [chainDayCache, mergedDayCache, offForMem] as Record<string, unknown>[]) for (const k of Object.keys(c)) delete c[k];
+}
+let lateAsked = false; // 有人拿到了不完整的資料
+let lateJob: Promise<void> | null = null, lateWaiting = false, lateWake = (): void => {}; // lateWake：片單重讀過了（往下拉、換日），不用等到下一次重試
+/** 片單是用哪幾份組出來的（有沒有評分那一份、官網和開眼的場次、今天的場次）；少一份就是還沒補齊 */
+type MoviesHad = { meta: boolean; chain: boolean; near: boolean };
+let moviesHad: MoviesHad = { meta: true, chain: true, near: true };
+const LATE_OF = { meta: ["meta"], chain: ["showtimes", "official", "at"], near: ["tw-near"] };
+const moviesPart = (): boolean => !!moviesCache && !(moviesHad.meta && moviesHad.chain && moviesHad.near);
+/** 片單還有資料在下載、還沒補齊（片數旁邊寫「讀取中…」）。讀不到、在等下一次重試的不算 */
+export const moviesReading = (): boolean => moviesPart() && !lateWaiting && !netDown();
+/** 剛剛畫的那一頁用到了不完整的資料：回傳補上的時候，畫面再補畫一次；沒有就是 null */
+export function dataLate(): Promise<unknown> | null {
+  const asked = lateAsked;
+  lateAsked = false;
+  if (!asked) return null;
+  return (lateJob ||= lateStep().catch(() => undefined).then(() => { lateJob = null; }));
+}
+async function lateStep(): Promise<void> {
+  const okAll = (names: string[]) => names.every((n) => !dataState[n] || dataState[n].ok);
+  for (let tries = 0; ; tries++) {
+    const need = (Object.keys(LATE_OF) as (keyof typeof LATE_OF)[]).filter((k) => (moviesPart() ? !moviesHad[k] : !okAll(LATE_OF[k]))).map((k) => LATE_OF[k]);
+    if (dataState["cast-now"] && !dataState["cast-now"].ok) need.push(["cast-now"]);
+    if (!need.length) return;
+    // 哪一組先到就先補哪一組；差不多同時到的（0.3 秒內）一起補
+    const wait = need.map((names) => Promise.all(names.map((n) => dataState[n]?.job)).then(() => { if (!okAll(names)) throw new Error(names[0]); }));
+    const some = await Promise.any(wait).then(() => true, () => false);
+    if (some) {
+      await delay(300);
+      if (!moviesPart() || (await buildMovies(true).then(() => true, () => false))) return;
+    }
+    lateWaiting = true; // 都讀不到：一分鐘後再試，試過三次改成五分鐘
+    await Promise.race([delay(tries < 3 ? MISS_RETRY + 500 : 300e3), new Promise<void>((ok) => { lateWake = ok; })]);
+    lateWaiting = false;
+    void loadMeta().catch(() => null); void chainAll().catch(() => null); void loadTwData(false).catch(() => null);
+    await delay(50); // 讓上面幾份登記好
+  }
 }
 /** 抓 data 分支的一個檔（網址由呼叫的人給，跟以前一樣），順便算出這份內容的版本（平台不會算、算不出來是空字串） */
 async function dataGet(url: string, held?: unknown /* 手機上有舊的可以用：見 unlessDown */): Promise<{ status: number; body: string; v: string }> {
@@ -793,7 +851,7 @@ export function dropStaleCaches(version: string): void {
   try {
     if (!version || cacheGet("cache-version.txt") === version) return;
     const thisYear = Number(todayTPE().slice(0, 4));
-    const names = ["meta2.json", "ratings-years3.json", "boxoffice-years3.json", "boxoffice5.json", "boxoffice-weeks.json", "upcoming.json", "festival.json", "festival-index.json", "official.json", "showtimes.json", "tw-near.json", "tw-far.json", "tw-movies.json"];
+    const names = ["meta2.json", "meta-app.json", "cast-now.json", "ratings-years3.json", "boxoffice-years3.json", "boxoffice5.json", "boxoffice-weeks.json", "upcoming.json", "festival.json", "festival-index.json", "official.json", "showtimes.json", "tw-near.json", "tw-far.json", "tw-movies.json"];
     for (let y = 2016; y <= thisYear; y++) names.push(`intro-${y}.json`, `festival-${y}.json`);
     for (const n of names) if (cacheGet(n)) cacheSet(n, ""); // 空字串 = 沒有：讀的地方都會當成還沒抓過
     cacheSet("cache-version.txt", version);
@@ -1014,6 +1072,7 @@ function loadAtData(): Promise<AtData | null> {
   if (!metaOn) return Promise.resolve((servedLocal.at as AtData | undefined) || null);
   if (atDataMem && Date.now() - atDataMem.at < 20 * 60e3) return atDataMem.job;
   const fresh = (d: AtData | null) => (splitDays(d), d && d.days && usable(d.updated, 12 * 3600e3) ? d : null); // 排程常隔好幾小時才跑，抓寬一點
+  let net: Promise<AtData | null> | null = null;
   const job = (async (): Promise<AtData | null> => {
     let disk: { at: number; data: AtData } | null = null;
     try {
@@ -1021,7 +1080,7 @@ function loadAtData(): Promise<AtData | null> {
     } catch (_) {}
     if (disk && Date.now() - keptAt("at-data.json", disk.at) < 30 * 60e3 && Date.now() - servedForce > 15e3) return fresh(disk.data);
     const held = disk && disk.data && typeof disk.data.days === "object" ? disk : null; // 手機上那一份可以用：版本沒變就沿用它
-    const net = (async () => {
+    net = (async () => {
       // 這一份不先問版本清單（見 dataSame）、過期就直接抓：首頁的第一個畫面在等它（影城清單），先問清單會讓畫面晚一趟來回；
       // 它壓縮後才十幾 KB、而且每小時都會換，省不了多少。抓回來的內容跟手上的一樣時照樣不重新解析、重存（下面）
       const r = await dataGet(AT_DATA_URL + "?t=" + Math.floor(Date.now() / (20 * 60e3)));
@@ -1037,7 +1096,8 @@ function loadAtData(): Promise<AtData | null> {
     const got = await unlessDown(Promise.race([net, delay(4000).then(() => null)]), held).catch(() => null);
     return fresh(got || (disk ? disk.data : null));
   })();
-  atDataMem = { at: Date.now(), job };
+  const mem = (atDataMem = { at: Date.now(), job });
+  trackLate("at", job, () => net, (x) => { const d = fresh(x); if (atDataMem === mem) { if (d) mem.job = Promise.resolve(d); else mem.at = Date.now() - 20 * 60e3 + MISS_RETRY; } return d; });
   return job;
 }
 
@@ -1097,6 +1157,7 @@ function loadServed<T extends { updated: number }>(name: string, url: string, ma
   if (hit && Date.now() - hit.at < 20 * 60e3) { if (!early) hit.arm(); return hit.job; }
   const clock = earlyClock(early);
   const fresh = (d: T | null) => { if (name === "tw-near" || name === "tw-far") splitDays(d as unknown as TwData | null); if (!d || !ok(d) || !usable(d.updated, maxHours * 3600e3)) return null; servedAt[name] = d.updated; return d; };
+  let net: Promise<T | null> | null = null;
   const job = (async (): Promise<T | null> => {
     let disk: { at: number; data: T } | null = null;
     try {
@@ -1108,7 +1169,7 @@ function loadServed<T extends { updated: number }>(name: string, url: string, ma
     // 版本清單（見 dataSame）：往下拉重新整理不問；每小時一定會換的檔，手上那一份已經超過一小時多也不問，直接抓。
     // 在下面的 6 秒開始算之前問（最多等 DATA_LIST_WAIT）：等清單的時間不可以吃掉抓檔的時間
     if (held && !forced && !(SERVED_HOURLY.test(name) && Date.now() - held.data.updated > DATA_HOURLY_MS) && (await dataSame(dataFile(url), name + ".json", held.at, 30 * 60e3).catch(() => false))) return fresh(held.data);
-    const net = (async () => {
+    net = (async () => {
       const r = await dataGet(url + "?t=" + Math.floor(Date.now() / (20 * 60e3)));
       if (r.status !== 200) return null;
       if (held && r.v && r.v === heldVer(name + ".json", held.at)) { dataKeep(dataFile(url), name + ".json", held.at, r.v, 30 * 60e3); return held.data; } // 抓到的跟手上的一樣：不用重新解析、重存
@@ -1122,7 +1183,8 @@ function loadServed<T extends { updated: number }>(name: string, url: string, ma
     const got = await unlessDown(Promise.race([net, clock.after(6000)]), held).catch(() => null);
     return fresh(got || (disk ? disk.data : null));
   })();
-  servedMem[name] = { at: Date.now(), job, arm: clock.arm };
+  const mem = (servedMem[name] = { at: Date.now(), job, arm: clock.arm });
+  trackLate(name, job, () => net, (x) => { const d = fresh(x); if (servedMem[name] === mem) { if (d) mem.job = Promise.resolve(d); else mem.at = Date.now() - 20 * 60e3 + MISS_RETRY; } return d; });
   return job;
 }
 /** 伺服器抓好的資料超過保鮮期時，手機上存的那一份還在。只拿來看「今天」的場次（當天的場次公布後很少更動）：
@@ -1264,6 +1326,7 @@ function chainOnlyMovies(chain: Record<string, MultiDay>, known: Record<string, 
 }
 /** 全部秀泰影城的官網場次：影城代碼 → 日期 → 片單（電影頁要看「哪些影城有演」時用） */
 let chainMem: { data: unknown; extra: unknown; at: unknown; out: Record<string, MultiDay> } | null = null;
+const chainFull = new WeakSet<object>(), extraFull = new WeakSet<object>(); // 幾份來源都讀到了才組出來的（不在裡面的是少了一份）
 export async function chainAll(): Promise<Record<string, MultiDay> | null> {
   const [data, extra] = await Promise.all([
     servedShowtimes().catch(() => null),
@@ -1311,6 +1374,7 @@ export async function chainAll(): Promise<Record<string, MultiDay> | null> {
     for (const d of Object.keys(sch)) { schedules[d] = foldFormatTitles(splitMono(sch[d])); if (schedules[d] !== sch[d]) changed = true; }
     if (changed) all[id] = { ...all[id], schedules };
   }
+  if (extraFull.has(extra)) chainFull.add(all);
   chainMem = { data, extra, at, out: all };
   return all;
 }
@@ -1433,6 +1497,7 @@ function extraSchedules(): Promise<Record<string, MultiDay>> {
         if (Object.keys(schedules).length) out["at-" + id] = { schedules, notice: "" };
       }
     }
+    if (off && at) extraFull.add(out);
     return out;
   })();
   extraSchedMem = { at: Date.now(), job };
@@ -2192,7 +2257,12 @@ const readExtras = (): Record<string, MovieExtras & { at: number }> => {
 // ───────────────────────── 伺服器整理好的電影資料 ─────────────────────────
 // GitHub Actions 每小時把上映中與票房榜電影的海報、預告、三大評分、片長查好，存成一個靜態檔（data 分支的 meta.json）。
 // App 先讀這個檔：有的話一個請求就拿到全部，不用每部片各打十幾個請求；沒有、太舊或讀不到，就照原本的方式自己查。
+// 手機讀的是從它分出來的兩份（tools/meta-app.mjs）：META_APP_URL 開 App 就讀，CAST_URL（演職員）打開電影頁才讀。
+// META_URL 是完整的：舊版 App 和資料流程還在讀；新版讀不到瘦身那一份（404）時也退回它。
 export const META_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/meta.json";
+export const META_APP_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/meta-app.json";
+export const CAST_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/cast-now.json";
+const META_CACHE = "meta-app.json"; // 手機上的名稱。以前存在 meta2.json（內容是完整那一份）：新的存好了才丟，更新後剛好沒有網路也還有資料
 export interface MetaEntry {
   p?: string; // 海報網址
   t?: string; // 預告網址
@@ -2224,6 +2294,9 @@ let metaOn = true;
 export function setMetaEnabled(on: boolean): void {
   metaOn = on;
 }
+let metaFull = false;
+/** 資料流程用（og.mjs、pages.mjs）：讀完整的 meta.json，演職員直接在裡面 */
+export function setMetaFull(on: boolean): void { metaFull = on; }
 let metaMem: { at: number; job: Promise<MetaFile | null>; arm: () => void } | null = null;
 // 管理員剛在這台套用了「這部片是 IMDb 的哪一部」：資料流程要幾分鐘才跑完，這段時間這台先照新的認定顯示
 //（上映日、海報、編號換成新的，上一部的評分、類別、簡介不留），不然頁面還當它是舊片，接著改類別會改到舊片那一筆。
@@ -2288,31 +2361,36 @@ function loadMeta(early = false): Promise<MetaFile | null> {
   if (metaMem && Date.now() - metaMem.at < (wait ? 300e3 : 1800e3)) { if (!early) metaMem.arm(); return metaMem.job; }
   const clock = earlyClock(early);
   const fresh = (m: MetaFile | null) => { const out = applyMetaPatch(m && m.movies && usable(m.updated, 3 * 86400e3) ? m : null); if (out) for (const k of Object.keys(out.movies)) { if (isMono(k)) out.movies[k].r = {}; const o = isAudio(k) ? out.movies[filmTitle(k)] : null; if (o) out.movies[k] = o; } fixListRelease(out); return out; };
+  let net: Promise<MetaFile | null> | null = null;
   const job = (async (): Promise<MetaFile | null> => {
     let disk: { at: number; data: MetaFile } | null = null;
     try {
-      disk = JSON.parse(cacheGet("meta2.json") || "null");
+      disk = JSON.parse(cacheGet(META_CACHE) || cacheGet("meta2.json") || "null");
     } catch (_) {}
-    if (disk && Date.now() - keptAt("meta2.json", disk.at) < (wait ? 300e3 : 3600e3)) return fresh(disk.data);
+    if (disk && Date.now() - keptAt(META_CACHE, disk.at) < (wait ? 300e3 : 3600e3)) return fresh(disk.data);
     const held = disk && disk.data && typeof disk.data.movies === "object" ? disk : null; // 手機上那一份可以用：版本沒變就沿用它
     // 版本清單（見 dataSame）：在等伺服器跟上管理員的認定、或手上那一份已經超過一小時多（伺服器一定換過了）就不問，直接抓。
     // 在下面的 4 秒開始算之前問（最多等 DATA_LIST_WAIT）：等清單的時間不可以吃掉抓檔的時間
-    if (held && !wait && !(Date.now() - held.data.updated > DATA_HOURLY_MS) && (await dataSame("meta.json", "meta2.json", held.at, 3600e3).catch(() => false))) return fresh(held.data);
-    const net = (async () => {
-      const r = await dataGet(META_URL + "?t=" + Math.floor(Date.now() / (wait ? 300e3 : 1800e3)));
+    if (held && !wait && !(Date.now() - held.data.updated > DATA_HOURLY_MS) && (await dataSame(META_CACHE, META_CACHE, held.at, 3600e3).catch(() => false))) return fresh(held.data);
+    net = (async () => {
+      const t = "?t=" + Math.floor(Date.now() / (wait ? 300e3 : 1800e3));
+      let r = await dataGet((metaFull ? META_URL : META_APP_URL) + t);
+      if (r.status === 404 && !metaFull) r = await dataGet(META_URL + t);
       if (r.status !== 200) return null;
-      if (held && r.v && r.v === heldVer("meta2.json", held.at)) { dataKeep("meta.json", "meta2.json", held.at, r.v, wait ? 300e3 : 3600e3); return held.data; } // 抓到的跟手上的一樣：不用重新解析、重存
+      if (held && r.v && r.v === heldVer(META_CACHE, held.at)) { dataKeep(META_CACHE, META_CACHE, held.at, r.v, wait ? 300e3 : 3600e3); return held.data; } // 抓到的跟手上的一樣：不用重新解析、重存
       const data = JSON.parse(r.body) as MetaFile;
       if (!data || typeof data.movies !== "object") return null;
       const now = Date.now();
-      cacheSet("meta2.json", JSON.stringify({ at: now, data }));
-      dataNote("meta2.json", now, r.v);
+      cacheSet(META_CACHE, JSON.stringify({ at: now, data }));
+      dataNote(META_CACHE, now, r.v);
+      if (cacheGet("meta2.json")) cacheSet("meta2.json", ""); // 以前存的那一份用不到了
       return data;
     })().catch(() => null);
     const got = await unlessDown(Promise.race([net, clock.after(4000)]), held).catch(() => null);
     return fresh(got || (disk ? disk.data : null));
   })();
-  metaMem = { at: Date.now(), job, arm: clock.arm };
+  const mem = (metaMem = { at: Date.now(), job, arm: clock.arm });
+  trackLate("meta", job, () => net, (x) => { const m = metaMem === mem ? fresh(x) : x; if (metaMem === mem) { if (m) mem.job = Promise.resolve(m); else mem.at = Date.now() - 1800e3 + MISS_RETRY; } return m; });
   return job;
 }
 /** 片名鍵（communityKey）→ 伺服器資料裡用的那個鍵。伺服器照場次的片名記（「東京教父4k數位修復版」），貼文、片單、收藏記的可能是沒有版本字樣的
@@ -2340,6 +2418,7 @@ function metaByBase(movies: Record<string, MetaEntry>, title: string, release?: 
 async function metaOf(title: string, release?: string): Promise<MetaEntry | null> {
   title = filmTitle(title);
   const m = await loadMeta();
+  if (!m && metaOn) lateAsked = true;
   const e = (m && (m.movies[normTitle(title)] || m.movies[normTitle(baseTitle(title))] || metaByBase(m.movies, title, release))) || null;
   // meta 只用片名、沒有年份：同名的別部片會共用這一筆（例如 2024 動畫《驀然回首》和 2026 真人版）。
   // 帶了上映年、而且年度評分總表那一年的 IMDb 編號跟 meta 這筆不一樣，代表 meta 是另一部，不要用，改走年份對應的資料
@@ -3631,7 +3710,7 @@ export function twListOf(data: TwData, id: string, day: string, nextIn?: TwData 
   const nd = addDays(day, 1), next = (data.days[id] || {})[nd] || (nextIn && (nextIn.days[id] || {})[nd]);
   return joinDays(pickLate(list, false), pickLate((next && next.movies) || [], true));
 }
-async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay> | null, today = todayTPE(), left = false /* 只算還有場次沒開演的 */): Promise<Record<string, { all: number; extra: number; off: number }> | null> {
+async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay> | null, today = todayTPE(), left = false /* 只算還有場次沒開演的 */, had?: { near: boolean } /* 記下今天的場次讀到了沒有 */, again = false /* 晚到的補進來，不設時限 */): Promise<Record<string, { all: number; extra: number; off: number }> | null> {
   const has = (m: { versions?: { times: string[] }[] }) => !left || (m.versions || []).some((v) => v.times.some((t) => !showOver(today, t)));
   const [near, off, at] = await Promise.race([
     Promise.all([
@@ -3639,9 +3718,10 @@ async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay
       servedOfficial().catch(() => null),
       loadAtData().catch(() => null),
     ]),
-    delay(2500).then(() => [null, null, null] as [null, null, null]),
+    delay(again ? 20e3 : 2500).then(() => [null, null, null] as [null, null, null]),
   ]);
   // 過了保鮮期（伺服器好幾個小時沒更新）：手機上存的那一份只要還有今天的場次就照樣拿來數
+  if (had) had.near = !!near;
   const nearD = near || servedStale<TwData>("tw-near"), offD = off || servedStale<OfficialData>("official"), atD = at || servedStale<AtData>("at-data");
   if (!nearD && !offD && !atD) return null;
   splitDays(nearD); splitDays(atD); // 直接從手機讀出來的那一份還沒把黑白版分開
@@ -3712,7 +3792,14 @@ export function noteCinemaCount(slug: string, n: number): void {
 }
 export async function loadMovies(): Promise<TwMovie[]> {
   expireShowtimes();
-  if (!moviesCache) {
+  if (!moviesCache) await buildMovies();
+  if (moviesPart()) lateAsked = true;
+  return moviesCache!;
+}
+/** 組出片單，好了才換掉原本的。again = 晚到的資料到了、重組一次：資料都在記憶體裡，不設時限 */
+async function buildMovies(again = false): Promise<void> {
+  {
+    const had: MoviesHad = { meta: false, chain: false, near: false };
     await Promise.race([loadOverAll().catch(() => null), delay(1500)]); // 管理員合併過的片名要併成一列：先等轉址表（手機上通常已經有了）
     const served = await loadTwMovies().catch(() => null);
     // 後面一步一步還會用到三段伺服器資料（上映中資料 → 官網場次 → 今明場次），原本是讀完一段才開始讀下一段，網路快的時候時間都花在一趟一趟的來回上。
@@ -3748,7 +3835,7 @@ export async function loadMovies(): Promise<TwMovie[]> {
     }
     const merged = mergeSameMovies(list, (m) => { const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]); return (!comboIs(m.title) && !isMono(m.title) && !isAudio(m.title) && e && e.im && e.im.id) || ""; }); // 黑白版跟原版同一個編號，但是另一部
     // 秀泰官網已經開賣、場次通還沒有頁面的片也放進來（最多等 1.5 秒，等不到這次就先不放）
-    const chain = await Promise.race([chainAll(), delay(1500).then(() => null)]).catch(() => null);
+    const chain = await (again ? chainAll() : Promise.race([chainAll(), delay(1500).then(() => null)])).catch(() => null);
     if (chain) {
       const known: Record<string, boolean> = {};
       for (const m of merged) for (const t of [m.title, m.slug, ...(m.alts || [])]) { known[normTitle(t)] = true; known[looseTitle(t)] = true; known[plainTitle(t)] = true; }
@@ -3808,7 +3895,8 @@ export async function loadMovies(): Promise<TwMovie[]> {
     // 「幾間影城」要跟電影頁一樣：電影頁 = 場次通那一頁列的全部影城＋官網來源的戲院＋只有開眼有的戲院。
     // 伺服器抓好的場次通資料只有一部分影城（五十幾間），單用它會少算（黑球：清單 12 間、電影頁 14 間）。
     // 所以取大的：伺服器資料算出來的，或「場次通片單上的間數（它自己全部的影城）＋不在場次通的那幾間」
-    const counts = await todayCinemaCounts(merged, chain).catch(() => null);
+    const counts = await todayCinemaCounts(merged, chain, todayTPE(), false, had, again).catch(() => null);
+    had.meta = !!meta; had.chain = !!chain && chainFull.has(chain);
     // 同一部片在場次通分成好幾頁的：各頁的間數會重複算到同一間影城，用最多的那一頁當底
     const twCount = (m: TwMovie): number => { const alts = altSlugs[m.slug] || []; return alts.length ? Math.max(0, ...[m.slug, ...alts].map((sl) => (list.find((x) => x.slug === sl) || { cinemaCount: 0 }).cinemaCount || 0)) : m.cinemaCount || 0; };
     // 伺服器那份場次通資料現在涵蓋全部影城：照它一間一間數出來的（all）就是電影頁會列的影城，直接用。
@@ -3834,13 +3922,14 @@ export async function loadMovies(): Promise<TwMovie[]> {
     }
     for (const m of merged) m.pre = preOf(m);
     const soon = merged.filter((m) => m.comingSoon).sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999")); // 快上映的排前面
+    moviesHad = metaOn ? had : { meta: true, chain: true, near: true }; // 資料流程自己組的不用補
     moviesCache = [...merged.filter((m) => !m.comingSoon && !m.noShowToday), ...merged.filter((m) => m.noShowToday), ...soon];
     // 管理員更正過上映日的片：片單上也用更正後的（伺服器資料還沒讀到的話最多等 1.5 秒；之後讀到會再補）
     await Promise.race([loadMeta().catch(() => null), delay(1500)]);
     fixListRelease();
+    if (!again) lateWake();
     if (later.length) await Promise.race([Promise.all(later.map((f) => f())), delay(1200)]); // 通常幾百毫秒就好；慢的話不等，數好自己會更新
   }
-  return moviesCache;
 }
 /** 場次通電影頁上的上映日期（YYYY-MM-DD，沒有回傳空字串）。一部片一個請求，只給伺服器排程用 */
 export async function twReleaseDate(slug: string): Promise<string> {
@@ -5736,16 +5825,29 @@ export async function officialAboutFor(title: string, release?: string): Promise
   const adm = await identOver(title, release).catch(() => null);
   return adm && adm.id && oi.id !== adm.id ? null : officialAbout(title);
 }
+type CastRow = { wait?: boolean; pe?: MetaEntry["pe"]; ab?: MetaEntry["ab"] };
+/** 上映中的片的演職員：瘦身過的資料裡沒有，另外一份（cast-now.json）打開電影頁才讀，照同一個 IMDb 編號拿；
+ *  讀到的是完整那一份（資料流程、退回 meta.json）就直接用 */
+async function castOf(me: MetaEntry): Promise<CastRow> {
+  if ((me.pe && me.pe.i) || (me.ab && me.ab.i)) return { pe: me.pe, ab: me.ab };
+  const id = me.im && me.im.id;
+  if (!id || !(me.pe || me.ab)) return {};
+  // 電影頁不等它太久：一秒還沒到就先畫別的，到了再補（dataLate）
+  const d = await Promise.race([loadServed<{ updated: number; f: Record<string, CastRow> }>("cast-now", CAST_URL, 72, (x) => !!x.f && typeof x.f === "object").catch(() => null), delay(1000).then(() => null)]);
+  if (!d) lateAsked = true;
+  return d ? d.f[id] || {} : { wait: true };
+}
 /** 管理員認定過的上映中片：簡介、導演、演員照認定的那一部（伺服器向 TMDB 查的），蓋過場次通的文案。沒有認定就回傳 null（照舊用場次通的） */
 export async function movieAboutOver(title: string, release?: string): Promise<AboutIn | null> {
   const me = await metaOf(title, release);
-  const ab = me && me.imo && me.ab ? me.ab : null;
-  return ab && overKeyOf(title, release) ? { intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || ""), producer: String(ab.pr || ""), writer: String(ab.w || ""), ...(Array.isArray(ab.i) ? { ids: ab.i } : {}) } : null;
+  if (!me || !me.imo || !me.ab || !overKeyOf(title, release)) return null;
+  const c = await castOf(me), ab: NonNullable<MetaEntry["ab"]> = { ...c.ab, t: me.ab.t };
+  return { ...(c.wait ? { wait: true } : {}), intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || ""), producer: String(ab.pr || ""), writer: String(ab.w || ""), ...(Array.isArray(ab.i) ? { ids: ab.i } : {}) };
 }
 /** 上映中的片：伺服器照同一個認定向 TMDB 查的演職員（有人物編號，名字可以點進影人頁）。還沒查到回傳 null（照舊用場次通的文案） */
 export async function moviePeople(title: string, release?: string): Promise<AboutIn | null> {
   const me = await metaOf(title, release).catch(() => null);
-  const pe = me && me.pe && Array.isArray(me.pe.i) && (me.pe.d || me.pe.c) ? me.pe : null;
+  const p = me && me.pe ? (await castOf(me)).pe : null, pe = p && Array.isArray(p.i) && (p.d || p.c) ? p : null;
   return pe ? { director: String(pe.d || ""), cast: String(pe.c || ""), producer: String(pe.pr || ""), writer: String(pe.w || ""), ids: pe.i } : null;
 }
 /** 上映中的片的劇情簡介（資料流程照同一個認定向 TMDB 拿的，tools/meta.mjs 的 intro-now.json）：場次通沒有簡介、只在官網場次的片用。
@@ -5769,7 +5871,7 @@ export function introLangName(l?: string): string {
 }
 /** 簡介用原本的，演職員換成有編號的那一份（沒有就照原本的） */
 export const aboutWith = (base: AboutIn | null | undefined, pe: AboutIn | null | undefined): AboutIn => (pe ? { intro: (base && base.intro) || "", ...(base && base.lang ? { lang: base.lang } : {}), ...pe } : base || {});
-export interface AboutIn { lang?: string /* 簡介不是中文：語言代號 */; intro?: string; director?: string; cast?: string; producer?: string; writer?: string; ids?: number[][] /* [導演, 演員, 監製, 編劇] 的 TMDB 人物編號 */ }
+export interface AboutIn { wait?: boolean /* 演職員還沒到（不可以先拿別的來源的頂替） */; lang?: string /* 簡介不是中文：語言代號 */; intro?: string; director?: string; cast?: string; producer?: string; writer?: string; ids?: number[][] /* [導演, 演員, 監製, 編劇] 的 TMDB 人物編號 */ }
 export interface AboutOut { lang?: string; text: string; credits: string; lines: { label: string; people: CreditPerson[] }[] }
 /** 電影頁的「劇情簡介」：簡介本文，加上導演、演員、監製、編劇（各一行）；都沒有就是空的。lines = 一個一個的名字（有編號的可以點進影人頁） */
 export function movieAbout(d: AboutIn | null | undefined): AboutOut {
