@@ -1,4 +1,4 @@
-# 只讀：用 Play 服務帳戶列出各測試軌目前發布的版本（排查測試人員收不到新版用），不改任何東西
+# 只讀：用 Play 服務帳戶列出各測試軌目前發布的版本和審核狀態（排查測試人員收不到新版用），不改任何東西
 name: Play 測試軌狀態
 on:
   push:
@@ -31,4 +31,10 @@ jobs:
               t = s.get(f"{B}/edits/{e}/testers/{tk['track']}")
               print("   testers", t.status_code, t.text[:300].replace("\n", " "))
           s.delete(f"{B}/edits/{e}")
+          # 審核狀態：IN_REVIEW 審核中、APPROVED_NOT_PUBLISHED 過了但要自己按發布、NOT_APPROVED 沒過、PUBLISHED 測試人員拿得到了
+          for tk in ("internal", "alpha"):
+              r = s.get(f"{B}/tracks/{tk}/releases")
+              if not r.ok: print("REVIEW", tk, r.status_code, r.text[:300].replace("\n", " "))
+              else:
+                  for x in r.json().get("releases", []): print("REVIEW", tk, x.get("releaseName"), x.get("releaseLifecycleState"))
           PY
