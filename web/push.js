@@ -6,7 +6,7 @@ import { DATA_FLOWS, flowLate } from "../src/flows.ts";
 import { stripEventWords } from "../src/event-name.ts";
 import { evNote, evPlan, evRows, evScope } from "./push-ev.js";
 import { monthPushLine } from "./month.js";
-import { noTv } from "../tools/tv-core.mjs";
+import { noTv, okShows } from "../tools/tv-core.mjs";
 import { tvDue } from "./tv.js";
 import { social, wipeRows, noteOf, filmFresh, filmLate, tmdbSweep, holdFlush, growth, usageMore, adminCards, filmNames, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
@@ -1119,7 +1119,7 @@ export class PushHub {
       for (const f of (old && old.data && Array.isArray(old.data.favMovies) ? old.data.favMovies : [])) if (f && !f.fest && typeof f.key === "string" && /^(tt\d{6,10}|tm\d{1,9})$/.test(String(f.fid || ""))) had[f.key] = f;
       if (Array.isArray(data.favMovies)) for (const f of data.favMovies) if (f && !f.fest && typeof f.key === "string" && had[f.key] && (!f.fid || String(f.fid).startsWith("k:")) && (Number(f.at) || 0) === (Number(had[f.key].at) || 0) /* 加入時間不同＝拿掉之後另外收的，可能是同名的另一部，不蓋 */) { f.fid = had[f.key].fid; if (had[f.key].y) f.y = had[f.key].y; }
       // 舊版 App 不認得影集，送來的整份裡沒有這兩項：沿用原有的，不可以清掉（docs/rules/tv.md）
-      for (const f of ["favShows", "watchShows"]) if (data[f] === undefined && old && old.data && old.data[f] !== undefined) data[f] = old.data[f];
+      for (const f of ["favShows", "watchShows"]) { if (data[f] === undefined) { if (old && old.data && old.data[f] !== undefined) data[f] = old.data[f]; } else data[f] = okShows(data[f]); } // 送來的只留格式對的、最多 200 部
       const at = Math.max(Date.now(), cur + 1); // 同一毫秒兩次也要分得出來
       if (data.mt && typeof data.mt === "object") for (const k of Object.keys(data.mt)) data.mt[k] = Math.min(Number(data.mt[k]) || 0, at); // 時鐘快的裝置不可以一直算最後改的
       await this.state.storage.put(ukey, { data, at });

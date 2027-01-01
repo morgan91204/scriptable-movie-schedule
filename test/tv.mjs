@@ -133,7 +133,9 @@ eq("貼文清單：新版有影集，舊版沒有", [(await renv.INDEX.get("all"
 const p1 = await web("小美", "/sync/put", { data: { ads: 1, favShows: [{ id: 95717, t: "想見你", at: 5 }], watchShows: [{ id: 1, t: "甲", at: 6 }] }, at: 0 });
 const p2 = await web("小美", "/sync/put", { data: { ads: 2 }, at: p1.at });
 eq("舊版送來的沒有影集那兩項：沿用原有的", [p2.ok, kv.get("u:" + sha("小美")).data.ads, kv.get("u:" + sha("小美")).data.favShows.length, kv.get("u:" + sha("小美")).data.watchShows.length], [true, 2, 1, 1]);
-await web("小美", "/sync/put", { data: { ads: 3, favShows: [], watchShows: [{ id: 1, t: "甲", at: 6 }] }, at: p2.at });
+const p3 = await web("小美", "/sync/put", { data: { ads: 4, favShows: [{ id: 2, t: "乙", p: "https://x/a.jpg", at: 1, junk: "x".repeat(50) }, { id: 2, t: "乙" }, { id: "x", t: "丙" }, { id: 3 }, { id: 4, t: "tv:4" }, ...Array.from({ length: 300 }, (_, i) => ({ id: 100 + i, t: "片" + i, p: "/a.jpg", y: 2020, a: 1, at: 2 }))], watchShows: "x" }, at: p2.at });
+eq("同步上來的影集收藏：只留格式對的、不重複、最多 200 部", (({ favShows: f, watchShows: w }) => [f.length, f[0], f[1], w])(kv.get("u:" + sha("小美")).data), [200, { id: 2, t: "乙", at: 1 }, { id: 100, t: "片0", p: "/a.jpg", y: 2020, a: 1, at: 2 }, []]);
+await web("小美", "/sync/put", { data: { ads: 3, favShows: [], watchShows: [{ id: 1, t: "甲", at: 6 }] }, at: p3.at });
 eq("新版清空收藏：照新的", kv.get("u:" + sha("小美")).data.favShows, []);
 
 // ── 刪除帳號 ──
