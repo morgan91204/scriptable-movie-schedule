@@ -11,6 +11,7 @@
     - 測試版不自動換（使用者定的，2027-01-01）：從 `wip/` 分支建的 App，內建的 `live.json` 帶 `hold`（建置時 `LIVE_HOLD=1`，`ios-app/prepare.mjs`），`LiveCore` 看到就不問、不下載。原因：測試版裡有正式站還沒有的功能，正式站一放出比較新的程式就會把它換掉。帶 `hold` 的清單不可以放出（`tools/live-release.mjs` 會擋）。
     - Apple 規定（審核規範 2.5.2、開發者合約的 Executable Code 一節）：下載的網頁程式不可以改變 App 的主要用途。修正、調整用這個放；大的新功能送商店審核。
     - 進度（`.lv`，浮在頁籤列上方）：0.3 秒內下載完不顯示、下載失敗不出聲、沒有頁籤列的頁和示範時不出現。
+  - Google Play 的兩個測試軌（使用者要的，2027-01-01）：封閉測試＝`main` 的正式版，內部測試＝有還沒上線的 `wip/` 測試版時放測試版。`main` 送版不可以蓋掉還沒合併的測試版，由 `tools/play-tracks.mjs` 判斷（測試 `test/play-tracks.mjs`）。使用者說「兩個都推到最新」而內部測試上有測試版時，先說明測試中的功能會消失，再問要不要換。查審核進度：執行 `play-status.yml`。
   - iPhone App 底部的頁籤列是系統的 `UITabBar`（iOS 26 以上；`GlassTabsPlugin.swift`，使用者選的，2026-12）：網頁那一條照舊畫、只是變透明（`html.ntab`），系統那一條照它的狀態顯示、被別的東西蓋住就收起來（`web/shim.ts` 的 `__ntab` 那一段）。網頁的 `.tabbar` 不可以拿掉或改成不佔位置。測試 `test/ntab.mjs`、模擬器實際點的 `ios-app/uitest`。
   - Android 自己寫的外掛在 `android/app/src/main/java/`，名稱、方法跟 iOS 的一樣，網頁那一端共用同一段。通知由 App 自己顯示（`Notes.java`：電影通知、社群通知、片刻公告三類；伺服器 `fcmSend`／`fcmChannel`，新增通知的 `tag` 時看一下會分到哪一類），走 Google 推播，設定步驟 `docs/play-store/push.md`。分享、存圖用 `ShareOut`（WebView 沒有 `navigator.share`、不能下載檔案）；返回鍵由 `web/shim.ts` 的 `backButton` 處理，新增蓋在畫面上的東西時要讓它收得起來。整頁照舊捲（不加 `html.boxed`）。
   - 登入：Google、Apple 都在瀏覽器分頁裡登入（`state=droid`），伺服器用指名給片刻的 `intent:` 網址交回（`web/worker.js` 的 `DROID_JS`），不可以改成一般的自訂網址（別的 App 接得到）。
