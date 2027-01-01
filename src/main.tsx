@@ -226,14 +226,16 @@ function rateLine(r: Ratings | null | undefined): string {
 }
 /** 用量頁「功能」：useEvent 記的次數分成幾組（組名、[事件, 名稱]）。新增事件要放進其中一組，不然用量頁看不到 */
 const USE_GROUPS: [string, [string, string][]][] = [
-  ["找場次", [["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowfilm", "挑電影找場次"], ["pkfilm", "在現正上映按「幫我挑一部」"], ["pknow", "在找到的場次按「幫我挑一部」"], ["pknowgo", "從上映中挑出一部"], ["nowshare", "分享找場次結果"], ["nowpickshare", "挑場次分享"], ["nowlink", "打開找場次結果的連結"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]]],
+  ["找場次", [["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowfilm", "挑電影找場次"], ["pkfilm", "在現正上映按「幫我挑一部」"], ["pknow", "在找到的場次按「幫我挑一部」"], ["pknowgo", "從上映中挑出一部"], ["nowshare", "分享找場次結果"], ["nowpickshare", "挑場次分享"], ["nowlink", "打開找場次結果的連結"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"], ["railfilm", "首頁海報：點本週新片"], ["railnext", "首頁海報：點下週新片"], ["railpop", "首頁海報：點熱映中"], ["railall", "首頁海報：按即將上映／現正上映"], ["pkall", "「幫我挑一部」選全台"], ["addrcopy", "複製影城地址"], ["evrep", "回報特別場"]]],
+  ["公告與通知", [["ncpush", "點公告的推播"], ["nccard", "按首頁的公告卡片"], ["nclist", "在通知頁點公告"], ["ntev", "點特別場的通知"], ["ntfav", "點收藏電影的通知"], ["ntppl", "點影人有新片的通知"], ["ntweek", "點本週新片的通知"], ["ntfest", "點影展片單的通知"], ["ntsoc", "點社群的推播"]]],
+  ["每月主題", [["month", "打開每月主題（全部）"], ["monthnews", "從公告打開每月主題"], ["monthbox", "從徽章盒打開每月主題"], ["monthfilm", "從主題片單點開電影"], ["monthpost", "從主題片單按「寫貼文」"]]],
   ["線上看", [["stream", "查哪裡可以線上看"], ["streamgo", "從「哪裡可以線上看」點開平台"], ["pick", "待看清單打開「幫我挑一部」"], ["pickgo", "從待看清單挑出一部"], ["wfilt", "用平台篩選待看清單"]]],
-  ["評分與社群", [["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"], ["block", "封鎖片友"], ["bell", "開片友發文通知"]]],
+  ["評分與社群", [["recsave", "儲存新增紀錄"], ["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"], ["block", "封鎖片友"], ["bell", "開片友發文通知"]]],
   ["分享", [["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["nshare", "分享貼文圖卡"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["plink", "個人頁連結被打開"], ["ylink", "年度回顧 QR Code 被打開"], ["nlink", "貼文圖卡 QR Code 被打開"], ["spage", "從搜尋頁打開片刻"]]],
-  ["片單與今年", [["lopen", "打開一份片單"], ["lsave", "儲存片單"], ["lshare", "分享片單"], ["llink", "片單連結被打開"], ["yrlist", "打開今年看過的片"]]],
+  ["片單與今年", [["lopen", "打開一份片單"], ["lnew", "新增片單"], ["lsave", "儲存片單（含編輯）"], ["llike", "喜歡片單"], ["lshare", "分享片單"], ["llink", "片單連結被打開"], ["yrlist", "打開今年看過的片"]]],
   ["邀請與會員", [["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcopy", "複製邀請連結"], ["ivqr", "分享邀請圖卡"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"]]],
-  ["回顧、徽章與紀念票", [["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["badge", "打開徽章頁"], ["badgeone", "點開一枚徽章"], ["badgeun", "拿到徽章（解鎖動畫）"], ["badgeset", "換暱稱旁邊的徽章"], ["bvideo", "製作徽章影片"], ["bvshare", "分享徽章影片"], ["tone", "換圖卡配色"], ["month", "打開每月主題"], ["stub", "下載觀影紀念票"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["stubrep", "回報票根樣式"]]],
-  ["其他", [["festlog", "看電影參加過哪些影展"], ["festabr", "看國外影展的紀錄"], ["apptest", "跳出測試邀請"], ["apptestgo", "按「看怎麼安裝」"], ["apptestin", "首頁提醒：按「去安裝」"], ["textsize", "換文字大小"]]],
+  ["回顧、徽章與紀念票", [["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["badge", "打開徽章頁"], ["badgeone", "點開一枚徽章"], ["badgeun", "拿到徽章（解鎖動畫）"], ["badgeset", "換暱稱旁邊的徽章"], ["bvideo", "製作徽章影片"], ["bvshare", "分享徽章影片"], ["tone", "換圖卡配色"], ["stub", "下載觀影紀念票"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["stubrep", "回報票根樣式"]]],
+  ["其他", [["festlog", "看電影參加過哪些影展"], ["festabr", "看國外影展的紀錄"], ["threads", "打開片刻的 Threads"], ["apptest", "跳出測試邀請"], ["apptestgo", "按「看怎麼安裝」"], ["apptestin", "首頁提醒：按「去安裝」"], ["textsize", "換文字大小"]]],
 ];
 /** 從連結進來的（每天的明細裡另外列一行） */
 const USE_LINKS = ["plink", "ylink", "nlink", "llink", "spage"];
@@ -1859,7 +1861,7 @@ class App {
     const when = !dated ? "" : today ? "今天上映" : w.approx ? (isNextWeek(w.release) ? "下週上映" : "本週上映") : `${Number(w.release.slice(5, 7))}/${Number(w.release.slice(8, 10))} 上映`;
     const sub = [runtimeLabel(w.title, w.release, w.runtime), ratingShort(w.rating)].filter(Boolean).join("・");
     return (
-      <button class="hwk-c" aria-label={when ? `${w.title}，${when}` : w.title} onTap={open ? open : m ? () => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`) : u ? () => this.go(() => this.soonMovieView(u), `讀取《${u.title}》…`) : undefined}>
+      <button class="hwk-c" aria-label={when ? `${w.title}，${when}` : w.title} onTap={() => { useEvent(!dated ? "railpop" : isNextWeek(w.release) ? "railnext" : "railfilm"); if (open) open(); else if (m) this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`); else if (u) this.go(() => this.soonMovieView(u), `讀取《${u.title}》…`); }}>
         {thumb && thumb.pending && !thumb.src ? <span class="hwk-p none" /> : (
           <GenPoster cls="hwk-p" title={w.title}>
             {thumb && thumb.src ? <img src={thumb.src} data-url={thumb.url && thumb.url !== thumb.src ? thumb.url : undefined} alt="" loading="lazy" decoding="async" onerror="if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}" /> : null}
@@ -2067,7 +2069,7 @@ class App {
           <div class="nb nb-top">
             <span class="nb-i" aria-hidden="true">{emojiIcon("📣", 20) || "📣"}</span>
             <span class="nb-t"><b>{esc(homeNotice.title)}</b><br />{esc(homeNotice.body)}</span>
-            <button class="nb-go" onTap={() => { if (this.isTestUrl(homeNotice.url)) return this.openTest(); const t = (/[?&]tab=(\w+)/.exec(homeNotice.url) || [])[1]; if (t) this.openLink(t); }}>看看</button>
+            <button class="nb-go" onTap={() => { useEvent("nccard"); if (this.isTestUrl(homeNotice.url)) return this.openTest(); const t = (/[?&]tab=(\w+)/.exec(homeNotice.url) || [])[1]; if (t) this.openLink(t, undefined, "news"); }}>看看</button>
             <button class="nb-x" aria-label="不再顯示" onTap={() => { this.settings.noticeOff = homeNotice.id; saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
           </div>
         ) : null}
@@ -2097,8 +2099,8 @@ class App {
             <div class="hwk-h">
               <h2 class="hwk-t">{rail === "hot" ? "熱映中" : weekRailTitle(week.length ? week : snapRow || []).replace("・", "・<wbr>")}</h2>
               {rail === "hot"
-                ? <button class="hwk-more" onTap={() => { this.movieMode = "box"; this.switchTab("movies"); }}>現正上映<i class="cv ar r" aria-hidden="true" /></button>
-                : <button class="hwk-more" onTap={() => this.openLink("soon")}>即將上映<i class="cv ar r" aria-hidden="true" /></button>}
+                ? <button class="hwk-more" onTap={() => { useEvent("railall"); this.movieMode = "box"; this.switchTab("movies"); }}>現正上映<i class="cv ar r" aria-hidden="true" /></button>
+                : <button class="hwk-more" onTap={() => { useEvent("railall"); this.openLink("soon"); }}>即將上映<i class="cv ar r" aria-hidden="true" /></button>}
             </div>
             <div class="hwk-row" data-k={"wk-" + rail}>
               {week.length ? week.map((w) => this.weekCard(w, weekThumb(w), rail !== "hot")) : snapRow ? snapRow.map(snapCard) : [0, 1, 2, 3].map(() => <span class="hwk-c hold" aria-hidden="true"><span class="hwk-p none" /><span class="hwk-n">&nbsp;</span><span class="hwk-s">&nbsp;</span></span>)}
@@ -3950,6 +3952,17 @@ class App {
     else if (tag === "admin:live") this.openLive();
     else if (tag === "admin-mac" || tag === "admin-flow") this.go(() => this.dataStatusView(true), "讀取中…");
   }
+  /** 用量統計：點了哪一種通知。只記種類，不記哪一部片；管理員的、測試的不算。公告另外分從推播還是通知頁點的 */
+  noteUse(tag: string, list = false): void {
+    const k = tag.split(":")[0];
+    if (k === "news") useEvent(list ? "nclist" : "ncpush");
+    else if (k === "ev") useEvent("ntev");
+    else if (k === "ppl" || k === "ppls") useEvent("ntppl");
+    else if (k === "week" || k === "cweek") useEvent("ntweek");
+    else if (k === "flist") useEvent("ntfest");
+    else if (SOCIAL_TAG.test(tag)) useEvent("ntsoc");
+    else if (k && !/^(admin|test|news-|fb$)/.test(k)) useEvent("ntfav");
+  }
   /** 開某一頁（通知、站長公告帶的 ?tab=…；公告卡片也用這個） */
   openLink(tab: string, from?: string, tag = ""): void {
     if (tab === "apptest") { this.openTestSheet().catch(() => undefined); return; }
@@ -3994,7 +4007,7 @@ class App {
       }
     }
     else if (tab === "year") { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); } // 從站長公告點進來
-    else if (tab === "month") { this.switchTab("home"); this.monthOpen(); } // 從站長公告點進來：這個月的主題和片單，沒登入也看得到
+    else if (tab === "month") { this.switchTab("home"); this.monthOpen(/^news(:|$)/.test(tag) ? "monthnews" : undefined); } // 從站長公告點進來：這個月的主題和片單，沒登入也看得到
     else if (tab === "log") this.openLog();
     else if (tab === "now" || tab === "past") { this.movieMode = tab === "now" ? "box" : "year"; this.switchTab("movies"); }
     else if (tab === "diary") { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; if (this.meEntry === "seg") { this.feedTab = "me"; this.switchTab("activity"); } else if (this.sync()) { this.switchTab("me"); } else { this.switchTab("activity"); if (signedIn()) this.go(() => this.diaryView(), "讀取個人頁…"); } } // 舊的「我的片單」連結：開社群的「我」
@@ -4666,7 +4679,7 @@ class App {
     };
     const like = async () => {
       if (!signedIn()) { this.listAsk = "login"; return; }
-      try { const r = await social<{ my: boolean; n: number }>("list-like", { code, on: !l.my }); l.my = r.my ? 1 : 0; l.n = r.n; this.likedMem = null; this.userListsMem = null; if (this.pfLast) this.pfReuse = this.pfLast.name; }
+      try { const r = await social<{ my: boolean; n: number }>("list-like", { code, on: !l.my }); l.my = r.my ? 1 : 0; l.n = r.n; if (r.my) useEvent("llike"); this.likedMem = null; this.userListsMem = null; if (this.pfLast) this.pfReuse = this.pfLast.name; }
       catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     const menu = l.mine ? undefined : (
@@ -4744,7 +4757,7 @@ class App {
       if (!d.t.trim() || !d.f.length) { d.why = true; this.listFlash = true; return; }
       try {
         const r = await social<{ list: ListFull }>("list-save", { ...(d.code ? { code: d.code } : {}), t: d.t, x: d.x, priv: d.priv ? 1 : 0, films: d.f });
-        useEvent("lsave"); this.listDirty(); this.listMem = { at: Date.now(), list: r.list, max: NOW_PAGE };
+        useEvent("lsave"); if (!d.code) useEvent("lnew"); this.listDirty(); this.listMem = { at: Date.now(), list: r.list, max: NOW_PAGE };
         drop();
         if (!d.code) this.go(() => this.listView(r.list.code), "讀取片單…");
         await this.ui.toast("已儲存");
@@ -8093,6 +8106,7 @@ class App {
       }
       if (x) ok.p = 1;
       // 存好了
+      useEvent("recsave");
       if (x && !d.sp && IS_WEB) this.noteJustSent = { k, x }; // 到討論區時問一次要不要做成圖卡
       if (d.plan && (acct ? ok.v : ok.s || ok.p) && !comboOf(d.plan.t)) { d.plan.off = 1; this.planPick = null; saveSettings(this.settings); }
       const rest = !x && !!noteTidy(d.x) && noteTidy(d.x) !== d.sent; // 這部片的貼文滿了、沒發出去的字：留成草稿
@@ -8487,6 +8501,7 @@ class App {
   }
   /** 點推播通知（App 開著時由背景程式轉過來；沒開時從網址進來）：跟在通知頁點那一則一樣 */
   async openPush(url: string, tag: string): Promise<void> {
+    this.noteUse(tag);
     if (this.isTestUrl(url)) return this.openTestSheet();
     const q = String(url || "").replace(/^[^?]*/, "").replace(/#.*$/, "");
     if (tag && !SOCIAL_TAG.test(tag) && !/[?&]tab=/.test(q)) return this.openDevNote({ tag, url: q });
@@ -8573,7 +8588,7 @@ class App {
     // 進來就算看過：鈴鐺上的數字歸零
     if (this.devUnread || (log[0] && log[0].at > (this.settings.noticeSeen || 0))) { this.settings.noticeSeen = Date.now(); saveSettings(this.settings); }
     this.devUnread = 0; this.paintBell();
-    const open = (e: Log) => this.openDevNote(e);
+    const open = (e: Log) => { this.noteUse(e.tag, true); return this.openDevNote(e); };
     const favOf = (e: Log) => this.noteFilm(e.tag.slice(e.tag.indexOf(":") + 1));
     // 縮圖跟收藏清單、電影頁同一張（以前直接用收藏當下記的那張：之後電影頁換了海報，通知還是舊的）
     const thumb = await this.listThumbs([...new Set(log.map(favOf).filter((f): f is FavMovie => !!f))].map((f) => ({ key: "nf|" + f.key, job: this.favPosterJob(f) })), 200);
@@ -10654,7 +10669,7 @@ class App {
           <Item icon="ℹ️" title="關於與資料來源" onTap={() => Safari.open(ABOUT_URL)} />
           <Item icon="🔒" title="隱私權政策" onTap={() => Safari.open(PRIVACY_URL)} />
           <Item icon="📃" title="服務條款" onTap={() => Safari.open(TERMS_URL)} />
-          <Item icon="📣" title="片刻的 Threads" onTap={() => Safari.open("https://www.threads.com/@movietimetw")} />
+          <Item icon="📣" title="片刻的 Threads" onTap={() => { useEvent("threads"); Safari.open("https://www.threads.com/@movietimetw"); }} />
           <Item icon="🙏" title="前往場次通" onTap={() => Safari.open("https://twshowtimes.com/")} />
         </Section>
         {/* TMDB 的使用規定：用到它的資料就要放它的標誌和這句聲明（標誌不可以比片刻自己的顯眼） */}
@@ -11027,7 +11042,7 @@ class App {
         chevron={false}
         onTap={() => Safari.open(mapsUrl(name, address, this.settings.maps))}
         action={{ label: "複製地址", icon: "copy", onTap: async () => {
-          Pasteboard.copy(address);
+          Pasteboard.copy(address); useEvent("addrcopy");
           await this.ui.toast("已複製地址");
         } }}
       />
@@ -13239,7 +13254,7 @@ class App {
     this.badgeOpen({ id: g.id, at: g.at, kind: `${badgeOf(g.id)!.how}・${this.dayShort(g.at)} 拿到`, text: g.f.map((x) => `《${x.title}》`).join(""), btns: g.f.length === 2 ? [{ t: "看雙片票", f: () => this.go(() => this.duoView(g.id), "產生雙片票…") }] : [] });
   }
   /** 這個月正在進行、還沒拿到的那一枚 */
-  monthOpen(): void { useEvent("month"); this.monthMax = MONTH_FIRST; this.monthRules = false; this.go(() => this.monthView(), "讀取主題…"); }
+  monthOpen(from?: "monthnews" | "monthbox"): void { useEvent("month"); if (from) useEvent(from); this.monthMax = MONTH_FIRST; this.monthRules = false; this.go(() => this.monthView(), "讀取主題…"); }
   /** 每月限定的盒子，一年一盒（新的年份在前）。加入以前的月份不列；還沒到的只寫幾月揭曉；過了沒拿到的寫已結束 */
   monthBoxes(d: BadgeData): string {
     const got = d.mgot || [], cur = todayTPE().slice(0, 7), from = [d.since && d.since > "2027-01" ? d.since : "2027-01", ...got.map((g) => g.id.slice(1, 8))].sort()[0];
@@ -13250,7 +13265,7 @@ class App {
         const m = `${y}-${String(i).padStart(2, "0")}`, g = got.find((x) => x.id.slice(1, 8) === m && badgeOf(x.id)), mon = d.mon && d.mon.m === m ? d.mon : null, t = mon && themeOf(mon.th);
         if (m < from) continue;
         if (g) { n++; cells.push(this.badgeCell({ id: g.id, name: badgeOf(g.id)!.name, sub: `${i} 月`, tap: () => this.monthShow(g) })); }
-        else if (mon && t) cells.push(this.badgeCell({ mon: true, need: mon.need, n: mon.n, now: !mon.soon, name: t.name, sub: mon.soon ? `${i}/1 開始` : `寫了 ${mon.n}／${mon.need} 部`, tap: () => this.monthOpen() }));
+        else if (mon && t) cells.push(this.badgeCell({ mon: true, need: mon.need, n: mon.n, now: !mon.soon, name: t.name, sub: mon.soon ? `${i}/1 開始` : `寫了 ${mon.n}／${mon.need} 部`, tap: () => this.monthOpen("monthbox") }));
         else cells.push(this.badgeCell({ mon: true, name: `${i} 月`, sub: m < cur ? "已結束" : `${i}/1 揭曉主題` }));
       }
       if (cells.length) out.push(<div class="bx"><div class="bx-f"><div class="bx-hd">{y} 年每月限定<span>{n ? `拿到 ${n} 枚` : ""}</span></div><div class="bx-g">{cells}</div></div></div>);
@@ -13466,9 +13481,9 @@ class App {
         {/* 要看觀影日期的主題用「新增紀錄」開：日期那一塊先打開，免得寫了貼文卻沒記日期、不算 */}
         {soon ? null : <button class="field mag mon-q" onTap={() => this.openPicker({ from: m.th === "start" ? "plus" : "post" })}>搜尋片名，在家看的也可以</button>}
         {m.f.length ? <Section title="已經算進去">{m.f.map((x) => <Item title={x.title} onTap={() => this.go(() => this.entryView(x.title), "讀取我的紀錄…")} />)}</Section> : null}
-        {todo.length ? <Section title="看過還沒寫">{todo.map((x, i) => <Item thumb={thumb(i)} title={x.title} subtitle={/^\d{4}-/.test(x.seen) ? `${this.dayShort(x.seen)} 看的` : "沒有日期"} right="寫貼文" onTap={() => this.openPost(x.title)} />)}</Section> : null}
+        {todo.length ? <Section title="看過還沒寫">{todo.map((x, i) => <Item thumb={thumb(i)} title={x.title} subtitle={/^\d{4}-/.test(x.seen) ? `${this.dayShort(x.seen)} 看的` : "沒有日期"} right="寫貼文" onTap={() => { useEvent("monthpost"); this.openPost(x.title); }} />)}</Section> : null}
         {soon ? null : <Section title={all.length ? `上映中（${all.length} 部）` : "上映中"}>
-          {rows.length ? rows.map((x, i) => <Item thumb={thumb(todo.length + i)} title={x.title} subtitle={movieLines(x)[0]} tag={x.pre ? nowTag(x) : undefined} onTap={() => this.go(() => this.movieView(x, ""), `讀取《${x.title}》的放映影城…`)} />)
+          {rows.length ? rows.map((x, i) => <Item thumb={thumb(todo.length + i)} title={x.title} subtitle={movieLines(x)[0]} tag={x.pre ? nowTag(x) : undefined} onTap={() => { useEvent("monthfilm"); this.go(() => this.movieView(x, ""), `讀取《${x.title}》的放映影城…`); }} />)
             : <Note text={m.th !== "start" && !set ? "名單暫時讀不到，等一下再打開看看。寫了貼文照樣會算。" : "現在上映中的片沒有符合的。"} />}
           {rows.length < all.length && this.monthMax === MONTH_FIRST ? <button class="iv-more mon-all" onTap={() => { this.monthMax = NOW_PAGE; }}>看全部 {all.length} 部</button>
             : rows.length < all.length ? <button class="auto-more" onTap={() => { this.monthMax += NOW_PAGE * 2; }}>{`讀取中…已顯示 ${rows.length}／${all.length} 部`}</button> : null}
@@ -13505,7 +13520,7 @@ class App {
         {this.monthRules ? <p class="hint">{"什麼時候看的都可以，在家看的也算。" + MONTH_RULE}</p> : null}
         {m.soon ? null : <Section title={(themeOf(m.th)?.list || "片單") + (list.length ? `（${list.length} 部）` : "")}>
           {list.length ? <ul class={"mp-l" + (more ? " pic" : "")}>{list.map((f) => {
-            const x = more && more.get(f.t), th = thumb ? thumb("mp|" + f.t) : undefined, open = async () => { try { await this.pickFilm(f); } catch (_) {} return this.openCatalog(this.pickCand(f)); };
+            const x = more && more.get(f.t), th = thumb ? thumb("mp|" + f.t) : undefined, open = async () => { useEvent("monthfilm"); try { await this.pickFilm(f); } catch (_) {} return this.openCatalog(this.pickCand(f)); };
             return (
               <li>
                 {more ? <span class="mp-p tap" onTap={open}>{th && th.pending && !th.src ? <i class="none" /> : <GenPoster cls="mp-i" title={f.n}>{th && th.src ? <img src={th.src} data-url={th.url && th.url !== th.src ? th.url : undefined} alt="" loading="lazy" onerror="if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}" /> : null}</GenPoster>}</span> : null}
@@ -13529,6 +13544,7 @@ class App {
   async pickFilm(f: ThemeFilm): ReturnType<App["catalogResolve"]> { if (/〔\d{4}〕$/.test(f.k)) await catalogOpen(f.t, true); return this.catalogResolve(this.pickCand(f)); }
   /** 從片單寫貼文：先照編號認定是哪一部（跟新增紀錄選片同一套），再開發文頁 */
   async pickWrite(f: ThemeFilm): Promise<void> {
+    useEvent("monthpost");
     try {
       const r = await this.pickFilm(f), day = (v: unknown) => String(v || "").slice(0, 10) || undefined;
       const x = r.tw ? (r.tw.kind === "now" ? { t: r.tw.m.title, d: day(r.tw.m.release) } : r.tw.kind === "soon" ? { t: r.tw.u.title, d: day(r.tw.u.release) } : { t: r.tw.x.name, d: day(r.tw.x.release) }) : { t: r.same || r.film!.title, d: undefined };
@@ -15626,7 +15642,7 @@ class App {
       if (list.length > 60) { await this.ui.toast("一次最多 60 場，其餘的請分次回報"); return; }
       try {
         if (adm) { await this.sync().admin({ op: "show-set", s: list, e }); await noteShows(list, e); this.evDates = {}; this.adminTodo = null; }
-        else await reportShows(list, e, r.text.trim());
+        else { await reportShows(list, e, r.text.trim()); useEvent("evrep"); }
         this.showRep = null;
         await this.ui.toast(adm ? `已套用 ${list.length} 場` : "已送出，謝謝你的回報。確認後就會標出來");
         this.back();
@@ -16942,7 +16958,7 @@ class App {
       if (done && !on.length) { this.ui.toast("至少選一個地方"); return; }
       this.filt = ""; this.luckPick = null;
       if (!on.length || (ask ? !done : on.join() === now.join())) return;
-      this.settings.luckAt = on.join(); saveSettings(this.settings); go();
+      this.settings.luckAt = on.join(); saveSettings(this.settings); if (on.includes("all")) useEvent("pkall"); go();
     };
     return this.filtSheet("luck.at", "在哪裡看（可複選）", <div class="fs-grid lk-g lk-3">{fav ? cell("fav", "收藏影城", `${fav} 間`) : null}{cell("near", "附近", "10 間")}{cell("all", "全台", `${this.cinemas.length} 間`)}{cities.map((c) => cell(c, c, `${n(c)} 間`))}</div>, true, close);
   }
