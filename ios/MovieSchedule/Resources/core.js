@@ -5333,10 +5333,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
     }
     yearCands.sort((a, c) => String(c.v.release || "").localeCompare(String(a.v.release || "")));
+    const also = (m) => [...m.alts || [], ...chainAlts[m.slug] || []].map((t) => t.replace(CHAIN_SLUG, ""));
     const pools = {
       cinemas: cinemas.map((c) => cand(c, c.name, c.city, c.district, c.id, c.aliases)),
-      now: movies.filter((m) => !m.comingSoon).map((m) => cand(m, m.title, m.en, (m.release || "").slice(0, 4))),
-      soon: soonBoard(movies, upcoming, "").groups.flatMap((g) => g.items).map((e) => cand(e, e.title, e.m ? e.m.en : e.u ? e.u.en : "", ((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4))),
+      now: movies.filter((m) => !m.comingSoon).map((m) => cand(m, m.title, m.en, (m.release || "").slice(0, 4), ...also(m))),
+      soon: soonBoard(movies, upcoming, "").groups.flatMap((g) => g.items).map((e) => cand(e, e.title, e.m ? e.m.en : e.u ? e.u.en : "", ((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4), ...e.m ? also(e.m) : [])),
       year: yearCands,
       fest: allFests.flatMap((f) => (f.films || []).map((film) => cand({ f, film }, film.title, f.name, f.start.slice(0, 4))))
     };
@@ -9150,7 +9151,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.01-1016",
+    version: "2027.01.01-1025",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
