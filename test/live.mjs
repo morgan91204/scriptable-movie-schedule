@@ -42,7 +42,7 @@ await open();
 is("一開始用內建的", [await app(), await ask("trying"), await ask("ready " + v0)], ["內建", "false", "false"]);
 is("網站還沒有放過新版（404）：什麼都不做", [await ask("check force"), await ask("next")], ["", ""]);
 release(v0, f0); is("放出的就是內建那一版：不下載", [await ask("check force"), await ask("next"), await ask("ask force")], ["", "", "latest"]);
-release(v1, f1, 2); is("需要更新的 App：不下載", [await ask("check force"), await ask("next"), await ask("ask force")], ["", "", "app"]);
+release(v1, f1, 99); is("需要更新的 App：不下載", [await ask("check force"), await ask("next"), await ask("ask force")], ["", "", "app"]);
 release(v1, f1); hits = []; slow = 1;
 let got = (await ask("check force")).split(" ");
 slow = 0;
