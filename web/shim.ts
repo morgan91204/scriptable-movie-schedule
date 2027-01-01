@@ -562,8 +562,8 @@ async function profileCard(sp: CardSpec): Promise<Blob | null> {
   // 底下：片刻的標記和個人頁的網址
   c.fillStyle = "rgba(255,255,255,.1)"; c.fillRect(X, footY, CW, 2);
   // 跟年度回顧、排行、貼文圖卡同一個標記：App 圖示＋「片刻」（圖示沒載到才只寫字）
-  const LG = 64, lx = logo ? X + LG + 18 : X;
-  if (logo) { c.save(); rr(c, X, footY + 24, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, footY + 24, LG, LG); c.restore(); }
+  const LG = 88, ly = footY + 31, lx = logo ? X + LG + 22 : X; // 圖示跨「片刻」和標語兩行，上下緣對齊字，跟電影圖卡一樣
+  if (logo) { c.save(); rr(c, X, ly, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, ly, LG, LG); c.restore(); }
   c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7"; c.font = `700 40px ${FONT}`; c.fillText("片刻", lx, footY + 66);
   c.fillStyle = "#98989d"; c.font = `28px ${FONT}`; c.fillText(TAGLINE, lx, footY + 114); const tagEnd = lx + c.measureText(TAGLINE).width;
   // 右邊的「來追蹤我」後面的箭頭用畫的（字型的 › 在不同裝置上高低不一樣）

@@ -41,7 +41,7 @@ export async function demo(film = "") {
   const U = { me: { name: "小企鵝", color: "teal", emoji: "🐧" }, a: { name: "阿哲", color: "orange", emoji: "🦊" }, b: { name: "小美", color: "pink", emoji: "🐱" }, c: { name: "電影兔", color: "purple", emoji: "🍿" } };
   const row = (t, s, ago, more = {}) => ({ k: key(t), title: t, fid: infoOf(t) ? id(t) : undefined, s, x: "", sp: 0, seen: back(ago), at: now - ago * DAY, loc: "c|台北信義威秀影城", how: ["cinema"], ...more });
   const mine = [
-    row(A, 9, 1, { x: "沙漠的聲音一出來整個人就被吸進去，值得挑最大的銀幕看。", pn: 1, w: [U.a], gn: 1 }),
+    row(A, 9, back(1).slice(0, 4) === back(0).slice(0, 4) ? 1 : 0 /* 1 月 1 日改成今天看的：不然示範資料全部落在去年，「今年」是空的 */, { x: "沙漠的聲音一出來整個人就被吸進去，值得挑最大的銀幕看。", pn: 1, w: [U.a], gn: 1 }),
     row(B, 8, 4, { pn: 1, x: "笑著笑著就哭了，看完在位子上坐到字幕跑完。", w: [U.b] }), row(C, 7, 12, { loc: "c|台北京站威秀影城" }), row(D, 8, 26, { pn: 1, x: "節奏很好，兩個多小時一下就過了。", vn: 2 }),
     row(E, 9, 40, { w: [U.a, U.b] }), row(F, 7, 47, { loc: "c|誠品電影院" }), ...films.slice(6, 16).map((t, i) => row(t, [8, 6, 9, 7, 8, 10, 7, 8, 6, 9][i], 58 + i * 26)),
   ];

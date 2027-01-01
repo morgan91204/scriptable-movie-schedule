@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { buildSync } from "esbuild";
+import { joinUp } from "./upcoming-src.mjs";
 import { DOMParser } from "linkedom";
 
 const [prevPath, outDir] = process.argv.slice(2);
@@ -39,13 +40,15 @@ core.setPlatform({
   cachedImage: () => null,
   cacheImage: async () => null,
 });
+core.setMetaFull(true); // 演職員在完整的 meta.json 裡（手機讀的是瘦身過的那一份）
 const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return null; } };
 const getJson = async (name) => { const local = process.env.OG_DATA_DIR && read(path.join(process.env.OG_DATA_DIR, name)); if (local) return local; try { const r = await fetch(RAW + name + "?t=" + Math.floor(Date.now() / 600e3), { signal: AbortSignal.timeout(30000) }); return r.ok ? await r.json() : null; } catch (_) { return null; } };
 const skip = (why) => { console.log(`搜尋頁：${why}，這次不更新`); process.exit(3); };
 
 const prev = read(prevPath) || {};
 const today = core.todayTPE(), last = core.addDays(today, DAYS - 1);
-const [movies, soonList, cinemas, st, off, intro, up] = await Promise.all([core.loadMovies().catch(() => []), core.loadUpcoming().catch(() => []), core.loadCinemas().catch(() => []), getJson("showtimes.json"), getJson("official.json"), getJson("intro-now.json"), getJson("upcoming.json")]);
+const [movies, soonList, cinemas, st, off, intro, up0, upSrc] = await Promise.all([core.loadMovies().catch(() => []), core.loadUpcoming().catch(() => []), core.loadCinemas().catch(() => []), getJson("showtimes.json"), getJson("official.json"), getJson("intro-now.json"), getJson("upcoming.json"), getJson("upcoming-src.json")]);
+const up = joinUp(up0, upSrc); // 簡介的出處、另外補的片在資料流程自己的那一份
 if (movies.length < 20) skip(`片單太短（${movies.length}）`);
 const sched = { ...((st && st.cinemas) || {}), ...((off && off.cinemas) || {}) };
 if (Object.keys(sched).length < 40 || cinemas.length < 40) skip(`影城太少（官網 ${Object.keys(sched).length}、清單 ${cinemas.length}）`);

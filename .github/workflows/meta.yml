@@ -45,6 +45,10 @@ jobs:
         env:
           RECHECK: ${{ inputs.recheck && '1' || '' }}
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # 只用來補片長；沒設定就跳過這一步
+      - name: 分出手機讀的兩份（開 App 讀的、電影頁才讀的演職員；見 tools/meta-app.mjs）
+        run: |
+          tools/prev-data.sh "cast-now.json" "$RUNNER_TEMP/prev-cast.json"
+          node tools/meta-app.mjs "$RUNNER_TEMP/meta.json" "$RUNNER_TEMP/meta-app.json" "$RUNNER_TEMP/cast-now.json" "$RUNNER_TEMP/prev-cast.json" || { rm -f "$RUNNER_TEMP/meta-app.json" "$RUNNER_TEMP/cast-now.json"; echo "::error::手機讀的電影資料這次沒分出來"; }
       - name: 取上一次的開眼場次
         run: tools/prev-data.sh "at.json" "$RUNNER_TEMP/prev-at.json"
       - name: 抓開眼場次（只有開眼有的戲院、要補頂級影廳的威秀）
@@ -152,7 +156,8 @@ jobs:
       - name: 即將上映的片單（開眼的近期上映；六小時抓一次，海報用 TMDB 查）
         run: |
           tools/prev-data.sh "upcoming.json" "$RUNNER_TEMP/prev-upcoming.json"
-          node tools/upcoming.mjs "$RUNNER_TEMP/prev-upcoming.json" "$RUNNER_TEMP/upcoming.json" "$RUNNER_TEMP/meta.json" || echo "即將上映的片單這次略過"
+          tools/prev-data.sh "upcoming-src.json" "$RUNNER_TEMP/prev-upcoming-src.json"
+          node tools/upcoming.mjs "$RUNNER_TEMP/prev-upcoming.json" "$RUNNER_TEMP/upcoming.json" "$RUNNER_TEMP/meta.json" "$RUNNER_TEMP/prev-upcoming-src.json" "$RUNNER_TEMP/upcoming-src.json" || echo "即將上映的片單這次略過"
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
       - name: 國外影展的紀錄（上映中、即將上映一天查一次，去年以後的一週、更早的一個月；向 TMDB 照電影編號查）
@@ -205,6 +210,10 @@ jobs:
       - name: 發佈到 data 分支
         run: |
           tools/publish-data.sh "$RUNNER_TEMP/meta.json" meta.json "更新資料"
+          if [ -s "$RUNNER_TEMP/meta-app.json" ] && [ -s "$RUNNER_TEMP/cast-now.json" ]; then
+            tools/publish-data.sh "$RUNNER_TEMP/meta-app.json" meta-app.json "更新資料"
+            tools/publish-data.sh "$RUNNER_TEMP/cast-now.json" cast-now.json "更新資料"
+          fi
           if [ -s "$RUNNER_TEMP/intro-now.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/intro-now.json" intro-now.json "更新資料"; fi
       - name: 發佈開眼場次到 data 分支
         run: |
@@ -239,9 +248,10 @@ jobs:
           # 年度票房排行的海報對照表（和「查過沒有」的紀錄）
           tools/publish-data.sh "$RUNNER_TEMP/posters.json" posters.json "更新資料"
           tools/publish-data.sh "$RUNNER_TEMP/posters-miss.json" posters-miss.json "更新資料"
-          # 即將上映的片單
-          if [ -f "$RUNNER_TEMP/upcoming.json" ]; then
+          # 即將上映的片單，和資料流程自己用的那一份（兩份一起發佈：少了 -src，下一輪會從頭重查）
+          if [ -s "$RUNNER_TEMP/upcoming.json" ] && [ -s "$RUNNER_TEMP/upcoming-src.json" ]; then
             tools/publish-data.sh "$RUNNER_TEMP/upcoming.json" upcoming.json "更新資料"
+            tools/publish-data.sh "$RUNNER_TEMP/upcoming-src.json" upcoming-src.json "更新資料"
           fi
           # 正式上映日（兩份一起發佈）
           if [ -s "$RUNNER_TEMP/release-log.json" ] && [ -s "$RUNNER_TEMP/box-release.json" ]; then
@@ -322,3 +332,6 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: node tools/testers.mjs || echo "測試人數這次略過"
+      - name: 檢查手機讀的電影資料有沒有分出來（沒有的話 App 會一直用舊的；放最後，不擋其他資料發佈）
+        if: always()
+        run: '[ -s "$RUNNER_TEMP/meta-app.json" ] && [ -s "$RUNNER_TEMP/cast-now.json" ]'

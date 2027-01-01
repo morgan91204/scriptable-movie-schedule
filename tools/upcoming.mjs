@@ -3,21 +3,22 @@
 //   /movie/next/0/ ＝ 未來八週每一週要上映的片（完整）；/movie/next/ ＝ 更遠的重點片（有分級、片長）。
 // 海報不直接連開眼的圖：開眼的電影代碼後面就是 IMDb 編號，用它到 TMDB 查海報（查過的記著，不再查）。
 // 一天只抓四次（六小時內抓過就沿用上一份）。
-// 用法：TMDB_TOKEN=… node tools/upcoming.mjs <上一份 upcoming.json> <輸出 upcoming.json> [這一輪的 meta.json]
+// 用法：TMDB_TOKEN=… node tools/upcoming.mjs <上一份 upcoming.json> <輸出 upcoming.json> [這一輪的 meta.json] [上一份 upcoming-src.json] [輸出 upcoming-src.json]
 import fs from "node:fs";
 import { cleanIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
 import { aliasFind, hintFilm, hintOf } from "./find-film.mjs";
 import { atCodeCandidates, atCodeOf, loadKnown } from "./film-id.mjs";
 import { buildSync } from "esbuild";
+import { joinUp, splitUp } from "./upcoming-src.mjs";
 import { findMore, moreKeep, applyTw, KEEP_DAYS } from "./upcoming-more.mjs";
 
-const [prevPath, outPath = "upcoming.json", metaPath = ""] = process.argv.slice(2);
+const [prevPath, outPath = "upcoming.json", metaPath = "", prevSrcPath = "", outSrcPath = "upcoming-src.json"] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const AT = "https://www.atmovies.com.tw";
 const HOUR = 3600e3, DAY = 24 * HOUR, now = Date.now();
 const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return null; } };
-const prev = read(prevPath) || { at: 0, films: [], tmdb: {} };
+const prev = joinUp(read(prevPath), read(prevSrcPath)) || { at: 0, films: [], tmdb: {} };
 const today = new Date(now + 8 * HOUR).toISOString().slice(0, 10); // 台灣的今天
 
 const text = (s) => String(s || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
@@ -122,7 +123,9 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
       if ((DRY || moreAt === now) && k.drop.length) console.log("沒補進清單的：\n" + k.drop.map(([t, w]) => `  ${t}：${w}`).join("\n"));
       if (DRY) console.log("補進清單的：\n" + more.map((m) => `  ${m.release} ${m.title}${m.en ? "｜" + m.en : ""}｜TMDB ${m.tm}${m.tt ? " " + m.tt : "｜沒有 IMDb 編號"}${m.y ? "｜" + m.y + " 年" : ""}${m.runtime ? "" : "｜沒有片長"}${m.poster ? "" : "｜沒有海報"}${m.intro ? (m.il ? "｜簡介是 " + m.il : "") : "｜沒有簡介"}`).join("\n"));
     }
-    fs.writeFileSync(outPath, JSON.stringify({ ...o, more, tw, moreAt }) + "\n");
+    const two = splitUp({ ...o, more, tw, moreAt });
+    fs.writeFileSync(outPath, JSON.stringify(two.app) + "\n");
+    fs.writeFileSync(outSrcPath, JSON.stringify(two.src) + "\n");
   };
   if (now - (prev.at || 0) < 6 * HOUR && (prev.films || []).length && prev.dates) { // 沒有 dates 的是舊格式：重抓
     // 六小時內抓過：沿用，只把已經過了上映日的拿掉
