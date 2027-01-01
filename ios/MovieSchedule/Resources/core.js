@@ -487,6 +487,7 @@
     profileInk: () => profileInk,
     profileSkipped: () => profileSkipped,
     pullRefresh: () => pullRefresh,
+    pullRoot: () => pullRoot,
     railKeep: () => railKeep,
     railSnapGet: () => railSnapGet,
     railSnapSet: () => railSnapSet,
@@ -8190,6 +8191,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return { byCode, byTm, tmOf };
   }
+  function pullRoot() {
+    pullRefresh();
+    metaMem = null;
+    twIndexMem = null;
+    dataListMem = null;
+    boxMem = boxYearsMem = boxWeeksMem = null;
+    yearRatingsMem = null;
+    summaryMem = null;
+    noticeMem = null;
+  }
   function pullRefresh() {
     expireShowtimes(0);
     forceServed();
@@ -9139,7 +9150,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.01-1010",
+    version: "2027.01.01-1016",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

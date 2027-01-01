@@ -7906,7 +7906,12 @@ async function personFilmMaps(): Promise<{ byCode: Map<string, TwFilm>; byTm: Ma
 }
 /** 影人頁：這個人在片刻裡有的片（人名索引＋TMDB 作品用電影編號接回來的）和其他作品（TMDB，伺服器查、存 7 天）。
  *  hint = 從搜尋結果或電影頁帶過來的名字（索引和 TMDB 都還沒回來時先顯示）。兩邊都沒有這個人回傳 null */
-/** 往下拉重新整理（電影頁、影城頁、影人頁）：清掉手機上記著的場次和影人資料，重畫時重讀 */
+/** 往下拉重新整理（頁籤的第一頁）：除了 pullRefresh 那些，片單、票房、公告、片友評分也清掉。跟整個重新載入網頁讀到的一樣新 */
+export function pullRoot(): void {
+  pullRefresh();
+  metaMem = null; twIndexMem = null; dataListMem = null; boxMem = boxYearsMem = boxWeeksMem = null; yearRatingsMem = null; summaryMem = null; noticeMem = null;
+}
+/** 往下拉重新整理（每一頁都會做）：清掉手機上記著的場次和影人資料，重畫時重讀 */
 export function pullRefresh(): void {
   expireShowtimes(0); forceServed(); forceUpcoming();
   for (const k of Object.keys(personMem)) delete personMem[Number(k)];

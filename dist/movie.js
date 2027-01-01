@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.01-1010
+// @movie-schedule-app 電影行程 v2027.01.01-1016
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3062,28 +3062,26 @@ body:has(.tabbar):has(.lv) .toast.act{bottom:calc(max(calc(env(safe-area-inset-b
 .clap-arm,.clap-base,.clap-p{transform-box:view-box;transform-origin:7px 18px;animation:clap 1.8s infinite}
 .clap-base{animation-name:clapbase}
 .clap-p{transform-origin:32px 44px;animation-name:clapplay}
-/* 往下拉重新整理：場記板跟著拉的距離出現、板蓋越拉越開；放手後扣一下、藍光掃過，然後重新整理 */
 /* 瀏覽器自己的下拉重新整理也一樣：不是資料頁（沒有 data-ptr）、或有視窗蓋著的時候關掉 */
 html:not(:has(.page[data-ptr])),html:not(:has(.page[data-ptr])) body,html:has(.sh-bg,.dlg-bg,.sheet,.cmp),html:has(.sh-bg,.dlg-bg,.sheet,.cmp) body,
 html:has([data-still]),html:has([data-still]) body,html:has(.mb-full),html:has(.mb-full) body{overscroll-behavior-y:none}
-/* 往下拉：倒數片頭（使用者定的，2026-12）。拉的時候從 3 數到 1，讀取時指針繞圈，讀好了打勾；顏色跟主題色走 */
-.ptr{position:fixed;left:0;right:0;z-index:4;height:0;overflow:hidden;pointer-events:none;display:flex;align-items:center;justify-content:center;color:var(--fg)}
-.ptr svg{flex:none;display:block;width:110px;height:52px}
-.ptr circle,.ptr path{fill:none;stroke-width:2.5}
-.ptr .pt-l,.ptr .pt-t{stroke:currentColor;opacity:.18}.ptr .pt-l{stroke-width:1}
-.ptr .pt-a,.ptr .pt-k{stroke:var(--accent)}
-.ptr .pt-w{stroke:var(--accent);stroke-width:20;opacity:.2}
-.ptr text{fill:currentColor;font:700 var(--t-h3) var(--font);text-anchor:middle;font-variant-numeric:tabular-nums}
-.ptr .pt-k{stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:26;stroke-dashoffset:26;opacity:0}
-.ptr.go text{display:none}
-.ptr.go .pt-a{stroke-dasharray:44 101;animation:ptspin .7s linear infinite}
-.ptr.go .pt-w{animation:ptwipe .7s linear infinite}
-.ptr .pt-a,.ptr .pt-w{transform-origin:55px 26px;transform:rotate(-90deg)}
-.ptr.ok .pt-a{animation:none;stroke-dasharray:none}.ptr.ok .pt-w{display:none}
-.ptr.ok .pt-k{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset .24s ease-out}
-@keyframes ptspin{from{transform:rotate(-200deg)}to{transform:rotate(160deg)}}
-@keyframes ptwipe{from{stroke-dasharray:0 63}to{stroke-dasharray:63 63}}
-@media(prefers-reduced-motion:reduce){.ptr.go .pt-a,.ptr.go .pt-w{animation-duration:2.4s}.ptr.ok .pt-a{animation:none}.ptr .pt-k{transition:none!important}}
+/* 往下拉：三格底片（使用者要換掉倒數片頭，2027-01-01）。拉的時候中間一格先出現、左右兩格滑出來，拉夠了中間變主題色；更新時一格一格往左走 */
+html.pt,html.pt body,html.pt #root{overscroll-behavior-y:none} /* 停在最上面時關掉手機自己的回彈：不然標題列會跟著掉下來，跟下面這個動畫疊成兩次 */
+.ptr{--pt-e:cubic-bezier(.2,.8,.2,1);position:fixed;left:0;right:0;z-index:4;height:0;overflow:hidden;pointer-events:none}
+.ptr i{position:absolute;left:50%;top:50%;width:14px;height:20px;margin:-10px 0 0 -7px;border-radius:var(--r-xs);background:var(--fg);opacity:0}
+.ptr .f0{transform:scale(calc(.5 + .5*var(--q,0)));opacity:calc(.5*var(--q,0));transition:background-color .15s,opacity .15s}
+.ptr .f1{transform:translateX(calc(18px*var(--s,0))) scale(.7);opacity:calc(.28*var(--s,0))}
+.ptr .f2{transform:translateX(calc(-18px*var(--s,0))) scale(.7);opacity:calc(.28*var(--s,0))}
+.ptr.on .f0{background:var(--accent);opacity:1}.ptr.on:not(.go) .f0{animation:ptpop .28s ease-out}
+.ptr.go i{animation:pt3 .8s cubic-bezier(.5,0,.2,1) infinite}
+.ptr.go .f1{animation-name:pt1}.ptr.go .f0{animation-name:pt0}.ptr.go .f2{animation-name:pt2}
+@keyframes ptpop{50%{transform:scale(1.2)}}
+@keyframes pt3{0%,12%{transform:translateX(36px) scale(.5);opacity:0}100%{transform:translateX(18px) scale(.7);opacity:.28}}
+@keyframes pt1{0%,12%{transform:translateX(18px) scale(.7);opacity:.28;background-color:var(--fg)}100%{transform:none;opacity:1;background-color:var(--accent)}}
+@keyframes pt0{0%,12%{transform:none;opacity:1;background-color:var(--accent)}100%{transform:translateX(-18px) scale(.7);opacity:.28;background-color:var(--fg)}}
+@keyframes pt2{0%,12%{transform:translateX(-18px) scale(.7);opacity:.28}100%{transform:translateX(-36px) scale(.5);opacity:0}}
+@keyframes ptdim{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.ptr.on:not(.go) .f0,.ptr.go i{animation:none}.ptr.go .f0{animation:ptdim 1.6s ease-in-out infinite}}
 @keyframes clap{0%{transform:rotate(0);animation-timing-function:cubic-bezier(.3,0,.2,1)}34%,44%{transform:rotate(-26deg);animation-timing-function:cubic-bezier(.6,0,1,.7)}53%{transform:rotate(0);animation-timing-function:ease-out}60%{transform:rotate(-5deg);animation-timing-function:ease-in}67%,100%{transform:rotate(0)}}
 @keyframes clapbase{0%,52%{transform:none}56%{transform:translateY(2px)}67%,100%{transform:none}}
 @keyframes clapplay{0%,52%{transform:none}58%{transform:scale(1.22)}74%,100%{transform:none}}
@@ -3331,33 +3329,29 @@ window.__badge=function(o){if(document.querySelector('.bx-un'))return false;
   document.addEventListener('mousemove',function(e){if(tp&&Math.abs(e.clientX-tp.x)+Math.abs(e.clientY-tp.y)>12){var p=lift();start(p.a,p.x,p.y);}if(g)move(e.clientX,e.clientY);});
   document.addEventListener('mouseup',function(){var p=lift();if(p){if(p.a.isConnected)kick(p.a);return;}end();});
 })();
-// 往下拉重新整理（只有加到主畫面的 App：瀏覽器自己就有這個功能）。在分頁的第一頁、捲到最上面時往下拉，
-// 上面露出倒數片頭（從 3 數到 1，數到 1 就是拉夠了），拉過門檻放手就整個重新整理、回到同一個分頁。
+// 往下拉重新整理（只有手機 App 和加到主畫面的：瀏覽器自己就有這個功能）。捲到最上面時往下拉，上面露出三格底片，
+// 中間那格變主題色就是拉夠了；放手後這一頁留在原地更新（不重新載入網頁：選的分類、篩選、搜尋字都留著，使用者要的，2027-01-01）。
 // 只有標了 data-ptr 的頁（呈現資料的頁，見 jsx.tsx 的 Page）能拉，而且手指要從內容開始（最上面那一條、底部頁籤、視窗都不算）
 (function(){
   var sa=window.__shell||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
   if(!sa||!('ontouchstart' in window))return;
-  var TH=72,MAX=120,y0=-1,pull=0,el=null,busy=false;
-  // 分頁的第一頁：整個重新整理；有「返回」的（電影頁、影城頁、影人頁）只重讀那一頁
+  var TH=64,MAX=110,HOLD=52,STEP=800,EASE=' .32s cubic-bezier(.2,.8,.2,1)',y0=-1,pull=0,el=null,busy=false; // STEP 跟 ui.ts 樣式裡底片走一格的時間一樣
   function topPage(){var pg=document.querySelectorAll('#root .page');return pg[pg.length-1]||null;}
-  function inner(){var p=topPage();return !!(p&&p.querySelector('.bar .back'));}
   function root(t){var p=topPage(),c=p&&p.getAttribute('data-ptr')&&p.querySelector('.content');return !!(c&&t&&c.contains(t))&&!document.querySelector('[data-still],.mb-full')&&!document.querySelector('.sh-bg,.dlg-bg,.sheet,.cmp,.bx-un')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));}
   function ind(){if(el)return el;el=document.createElement('div');el.className='ptr';el.setAttribute('aria-hidden','true');
-    el.innerHTML='<svg viewBox="0 0 110 52"><path class="pt-l" d="M1 26h27M82 26h27"/><circle class="pt-t" cx="55" cy="26" r="23"/><circle class="pt-w" cx="55" cy="26" r="10"/><circle class="pt-a" cx="55" cy="26" r="23"/><text x="55" y="33">3</text><path class="pt-k" d="M46 27l6 6l12-14"/></svg>';
-    document.body.appendChild(el);return el;}
-  function top(){var b=document.querySelector('.bar');return b?Math.max(0,b.getBoundingClientRect().bottom):0;}
+    el.innerHTML='<i class="f3"></i><i class="f1"></i><i class="f2"></i><i class="f0"></i>';document.body.appendChild(el);return el;}
+  function bar(){var b=document.querySelector('.bar');return b?Math.max(0,b.getBoundingClientRect().bottom):0;}
   function content(){return document.querySelector('#root .content');}
   function title(){var t=document.querySelector('.bar .bar-title .t');return t?t.textContent:'';}
-  // 內容往下讓出 p，上面那一格剛好就是 p 高；一圈＝數一下，拉到門檻剛好數完三圈
-  function show(p){var e=ind(),c=content(),q=Math.min(1,p/TH)*3,f=q>=3?1:q%1;e.style.top=top()+'px';e.style.height=p+'px';
-    e.firstChild.style.opacity=String(Math.min(1,p/30));
-    if(!e.classList.contains('go')){e.querySelector('text').textContent=String(3-Math.min(2,Math.floor(q)));
-      e.querySelector('.pt-a').style.strokeDasharray=(f*144.6)+' 145';e.querySelector('.pt-w').style.strokeDasharray=(f*62.9)+' 63';}
-    if(c)c.style.transform=p?'translateY('+p+'px)':'';}
-  function go(){var e=ind(),c=content();e.classList.add('go');e.querySelector('.pt-a').style.strokeDasharray='';e.querySelector('.pt-w').style.strokeDasharray='';
-    e.style.transition='height .2s ease';if(c){c.style.transition='transform .2s ease';setTimeout(function(){c.style.transition='';},220);}show(TH);}
-  function reset(){var c=content(),e=el;el=null;if(c){c.style.transition='transform .24s ease';c.style.transform='';setTimeout(function(){c.style.transition='';},260);}
-    if(e){e.style.transition='height .24s ease';e.style.height='0px';setTimeout(function(){e.remove();},260);}}
+  // 停在最上面才關掉手機自己的回彈（樣式的 html.pt）；捲到別的地方照舊
+  function edge(){document.documentElement.classList.toggle('pt',window.scrollY<=0);}
+  window.addEventListener('scroll',function(){edge();if(el)el.style.transform=window.scrollY>0?'translateY('+(-window.scrollY)+'px)':'';},{passive:true});edge(); // 更新到一半往下捲：底片跟著內容走，不蓋在內容上
+  // 內容往下讓出 p，上面那一格剛好就是 p 高
+  function show(p,ease){var e=ind(),c=content(),q=Math.min(1,p/TH);e.style.transition=ease?'height'+EASE:'';e.style.top=bar()+'px';e.style.height=p+'px';
+    if(!e.classList.contains('go')){e.style.setProperty('--q',String(q));e.style.setProperty('--s',String(Math.max(0,(q-.35)/.65)));e.classList.toggle('on',p>=TH);}
+    if(c){c.style.transition=ease?'transform'+EASE:'';c.style.transform=p?'translateY('+p+'px)':'';}}
+  function reset(){var c=content(),e=el;el=null;if(c){c.style.transition='transform'+EASE;c.style.transform='';setTimeout(function(){if(!c.style.transform)c.style.transition='';},340);}
+    if(e){e.style.transition='height'+EASE+',opacity .18s ease';e.style.height='0px';e.style.opacity='0';setTimeout(function(){e.remove();},340);}}
   // 可以左右滑的列（日期、排序、片單橫排…）上開始的不算下拉：之前手指只要往下偏 1px 就被當成下拉、把左右滑整個取消，那幾列很難滑
   var HS='.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.fsug-row,.nq-days,.cmp-fmt',x0=0,dir=0; // dir：0 還沒決定、1 是下拉、-1 是橫滑（這次不再判斷）
   document.addEventListener('touchstart',function(e){var t=e.target;if(busy||e.touches.length!==1||window.scrollY>0||!root(t)||(t&&t.closest&&t.closest(HS))){y0=-1;return;}y0=e.touches[0].clientY;x0=e.touches[0].clientX;pull=0;dir=0;},{passive:true});
@@ -3365,23 +3359,19 @@ window.__badge=function(o){if(document.querySelector('.bx-un'))return false;
     if(dir<0)return;
     if(!dir){if(dx>10&&dx>dy){dir=-1;return;}if(dy<10||dy<dx*1.5)return;dir=1;y0+=10;dy-=10;} // 明顯往下（超過 10px、直的比橫的多）才開始算下拉
     if(dy<=0||window.scrollY>0){if(pull){pull=0;reset();}return;}
-    pull=Math.min(MAX,dy*0.5);if(e.cancelable)e.preventDefault();show(pull);},{passive:false});
-  document.addEventListener('touchend',function(){if(y0<0)return;y0=-1;
-    if(pull>=TH&&inner()){busy=true;go();
-      // 只重讀這一頁：請 App 清掉場次再重畫（跟點了一個按鈕一樣）；新畫面出來、指針至少繞完一圈，打勾再收起來。
-      // 中途換到別頁、或 12 秒還沒好就直接收起來，不打勾
-      var t0=Date.now(),done=false,name=title();
-      var end=function(){done=true;window.__ptrDone=window.__ptrHold=null;reset();busy=false;};
-      var fin=function(){if(done)return;done=true;window.__ptrDone=null;
-        setTimeout(function(){if(title()!==name||!el){end();return;}el.classList.add('ok');setTimeout(end,600);},Math.max(0,700-(Date.now()-t0)));};
-      window.__ptrHold=function(){if(title()!==name){end();return;}if(el)show(TH);}; // 重畫之後內容是新的，要再往下讓一次
-      window.__ptrDone=fin;setTimeout(function(){if(!done)end();},12000);
-      if(window.__pending){var f=window.__pending;window.__pending=null;f(JSON.stringify({id:'__ptr',vals:{},y:0}));}else end();
-      pull=0;return;}
-    if(pull>=TH){busy=true;go();
-      var t=document.querySelector('.tabbar .tab.on');try{sessionStorage.setItem('ms:reload-tab',t?t.getAttribute('data-tab')||'home':'home');}catch(_){}
-      setTimeout(function(){if(window.__reloadKeep)window.__reloadKeep();else location.reload();},700);}
-    else if(pull){reset();}pull=0;},{passive:true});
+    pull=MAX*(1-Math.exp(-dy*.6/MAX));if(e.cancelable)e.preventDefault();show(pull);},{passive:false}); // 越拉越緊
+  document.addEventListener('touchend',function(){if(y0<0)return;y0=-1;var p=pull;pull=0;
+    if(p<TH){if(p)reset();return;}
+    if(!window.__pending){reset();return;} // 正在換頁
+    busy=true;ind().classList.add('go');show(HOLD,true);
+    // 請 App 清掉手機上記著的資料再重畫這一頁（跟點了一個按鈕一樣）；新畫面出來、底片走完那一格就收起來。中途換到別頁、或 12 秒還沒好就直接收起來
+    var t0=Date.now(),done=false,name=title();
+    var end=function(){if(!busy)return;done=true;window.__ptrDone=window.__ptrHold=null;reset();busy=false;};
+    window.__ptrHold=function(){if(title()!==name){end();return;}if(el)show(HOLD);}; // 重畫之後內容是新的，要再往下讓一次
+    window.__ptrDone=function(){if(done)return;done=true;window.__ptrDone=null;var t=Date.now()-t0;setTimeout(end,Math.max(1,Math.ceil(t/STEP))*STEP-t);};
+    setTimeout(function(){if(!done)end();},12000);
+    var f=window.__pending;window.__pending=null;f(JSON.stringify({id:'__ptr',vals:{},y:0}));},{passive:true});
+  document.addEventListener('touchcancel',function(){if(y0<0)return;y0=-1;if(pull){pull=0;reset();}},{passive:true});
 })();
 // 帶一顆按鈕的提示條（「已從待看移除・復原」）：停久一點，按了就當成點了一個 __undo 的按鈕
 window.__toastAct=function(t,b){var o=document.querySelector('.toast.act');if(o)o.remove();var d=document.createElement('div'),ms=5000;d.className='toast act';d.style.animationDuration=ms+'ms';var s=document.createElement('span');s.textContent=t;var k=document.createElement('button');k.type='button';k.textContent=b;
@@ -4047,7 +4037,8 @@ var CHANGELOG = [
     date: "2027/01/01",
     items: [
       { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，後面會接著放下週的新片" },
-      { kind: "better", text: "分享個人頁的圖卡換成跟個人頁一樣的五個數字：看過、今年、貼文、片單、特典" }
+      { kind: "better", text: "分享個人頁的圖卡換成跟個人頁一樣的五個數字：看過、今年、貼文、片單、特典" },
+      { kind: "better", text: "往下拉重新整理會留在原本的分類：在「即將上映」「歷年電影」「影展」往下拉，不會再跳回「現正上映」，篩選和搜尋字也都留著。動畫也換了新的" }
     ]
   },
   {

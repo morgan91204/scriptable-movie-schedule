@@ -19,7 +19,7 @@ import {
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, showOver, lastNight, nightShort, nightLong, showWhen, shareText,
   feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, statusText, PersonNow, faceOf, faceAsk, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, type FavLike, favApart, favDrop, favFill, favJoin, favNamed, favRelease, favSure, favTwin, filmIndexReady, favSame, isMono, origTitle, monoTwin, audioTwin, isAudio, twInfo, deviceId, nowTag, nextShow, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, FACE_ERR, faceWhole, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyScope, notifyEndPick, notifyEvPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, loadThemeExtra, ThemeFilm, ThemeList, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, splitFids, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
-import { PRE_LABEL, inviteHeld, inviteHold, INVITE_CODE, mdY, twDayOfTmdb, forceUpcoming } from "./core";
+import { PRE_LABEL, inviteHeld, inviteHold, INVITE_CODE, mdY, twDayOfTmdb, forceUpcoming, pullRoot } from "./core";
 import { LIST_FILMS, LIST_MAX, listFav, listFilmInfo, listFilmOf, type ListCard, type ListFilm, type ListFull } from "./core";
 import { SHOW_KINDS, showKindOf, showKindName, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
@@ -690,6 +690,25 @@ class App {
     if (twice) return;
     this.switchTab(id);
   }
+  pulling = false; // 剛往下拉：這一次重畫不顯示「讀取中」
+  feedOld: App["feedMem"] = null; // 下拉前的動態：重讀失敗時留著用
+  /** 往下拉重新整理：只清掉記著的資料、在原地重畫，不重新載入網頁，也不動頁籤、分類、篩選、搜尋字（使用者要的，2027-01-01） */
+  async pullNow(peek: () => void): Promise<void> {
+    this.pulling = true;
+    if (this.stack.length > 1) return pullRefresh(); // 電影頁、影城頁、影人頁
+    pullRoot();
+    this.weekMemo = {}; this.gsJob = null;
+    const jobs: Promise<unknown>[] = [];
+    if (signedIn() && this.sync()) jobs.push(this.syncRun(true)); // 別台裝置改的收藏、設定
+    if (this.tab === "home") { peek(); jobs.push(this.homeExtras()); }
+    if (this.tab === "activity") { this.feedOld = this.feedMem; this.feedMem = this.postsMem = null; }
+    if (this.tab === "me" || (this.tab === "activity" && this.feedTab === "me")) {
+      this.giftMem = null; this.listsMem = this.likedMem = null;
+      // 先讀好再重畫：讀不到就留著手上那一份
+      jobs.push(social<NonNullable<App["meMem"]>["data"]>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); }), this.diaryRead(true), this.badges(true));
+    }
+    await Promise.race([Promise.all(jobs.map((j) => j.catch(() => undefined))), sleep(5000)]);
+  }
   /** 整個重新整理（出問題那一頁的按鈕）：回到同一個頁籤，有新版也會順便換上 */
   hardReload(): void {
     const G = globalThis as any;
@@ -776,8 +795,8 @@ class App {
       this.switchTab("settings");
       if (!signedIn()) (globalThis as any).setTimeout(() => this.adminKeyLogin().catch(() => undefined), 300);
     }
-    // 往下拉、按「整個重新整理」之後：回到剛才那個頁籤
-    if (IS_WEB) { try { const G = globalThis as any; const t = G.sessionStorage.getItem("ms:reload-tab"); if (t) { G.sessionStorage.removeItem("ms:reload-tab"); forceUpcoming(); /* 往下拉整個重新整理：即將上映片單也重問一次 */ if (/^(movies|cinemas|settings|activity|me)$/.test(t)) this.switchTab(t); } } catch (_) {} }
+    // 按「整個重新整理」之後：回到剛才那個頁籤
+    if (IS_WEB) { try { const G = globalThis as any; const t = G.sessionStorage.getItem("ms:reload-tab"); if (t) { G.sessionStorage.removeItem("ms:reload-tab"); forceUpcoming(); /* 即將上映片單也重問一次 */ if (/^(movies|cinemas|settings|activity|me)$/.test(t)) this.switchTab(t); } } catch (_) {} }
     // 登入的人：開機時看一下有沒有新通知（頁籤上的紅點），不等它
     if (IS_WEB) (globalThis as any).__pushBack = () => this.pushSync(); // Android App：從舊版搬過來、自動接回通知時（web/shim.ts）
     this.pushSync(); // 有開通知的話：讓通知伺服器知道這台登入的是誰、設定是不是最新的
@@ -803,7 +822,7 @@ class App {
     peek();
     if (IS_WEB) this.homeExtras().catch(() => undefined);
     // 從背景切回來：再看一次有沒有新通知（頁籤紅點、主畫面圖示上的數字），最多半分鐘一次
-    onPullRefresh(pullRefresh); // 電影頁、影城頁、影人頁往下拉：清掉手機上記的場次、影人資料，重畫時重讀
+    onPullRefresh(() => this.pullNow(peek));
     if (IS_WEB) { try { let last = Date.now(); const D = (globalThis as any).document; D.addEventListener("visibilitychange", () => { if (D.visibilityState !== "visible") return; if (expireShowtimes()) this.ui.refresh().catch(() => false); /* 放了一陣子再切回來：場次資料重讀，這一頁重畫 */ if (Date.now() - last > 30e3) { last = Date.now(); peek(); } }); } catch (_) {} }
     if (back) await this.openBack(back.route).catch(() => undefined);
     else if (pushTag) await this.openPush(String((globalThis as any).location?.search || ""), pushTag).catch(() => undefined);
@@ -900,7 +919,9 @@ class App {
       const job = foregroundTask(Promise.resolve().then(() => view())); // 使用者在等：背景預抓暫停
       job.catch(() => {});
       // 超過 0.2 秒還沒好才顯示「讀取中」，避免快速操作時畫面閃一下
-      const quick = await Promise.race([job.then(() => true, () => true), sleep(peeled ? 1500 : 200).then(() => false)]);
+      // 往下拉重新整理：上面有底片在走，舊的內容留著等新的（8 秒還沒好才換成骨架），畫好在原位補
+      const pulled = this.pulling && same; this.pulling = false;
+      const quick = await Promise.race([job.then(() => true, () => true), sleep(pulled ? 8000 : peeled ? 1500 : 200).then(() => false)]);
       // 同一頁重新讀（換日期、換篩選、換分頁）：頁面留著，只把會變的那一塊換成骨架；換到別頁才顯示整頁的場記板
       if (!quick && !(same && (await this.ui.busy().catch(() => false)))) { this.ui.route = "~"; this.ui.peek = 0; await this.ui.render(<Page title="片刻" plain><Loading text={this.loadingText} /></Page>); }
       this.loadingText = "讀取中…";
@@ -3387,7 +3408,7 @@ class App {
     const listJob = heldList ? Promise.resolve(heldList) : this.myDiary().catch(() => null);
     if (IS_WEB) this.badges().catch(() => undefined);
     if (!this.rerendering) {
-      if (heldMe) this.late.push(readMe().catch(() => undefined));
+      if (heldMe && Date.now() - this.meMem!.at > 3e3) this.late.push(readMe().catch(() => undefined));
       if (heldList) this.late.push(this.diaryRead(false).catch(() => undefined));
     }
     let me: Me | null = heldMe, failed = "";
@@ -7187,6 +7208,8 @@ class App {
         const body = tab === "rec" ? { tab, fav: (this.settings.favMovies || []).map((f) => dataKey(f.title)).slice(0, 200), seen: feedSeen(), ...(this.settings.feedSugOff ? { nosug: 1 } : {}) } : {};
         const d = await social<{ list: DiaryEntry[]; more?: boolean; following: number; rest?: FeedRef[]; sug?: FeedSug[] }>("feed", body).catch(() => null);
         if (d) this.feedMem = { tab, list: (d.list || []).filter((e) => e.by), more: !!d.more, following: d.following, rest: d.rest, sug: d.sug };
+        else if (this.feedOld && this.feedOld.tab === tab) this.feedMem = this.feedOld;
+        this.feedOld = null;
       }
       const r = this.feedMem;
       const thumb = r && r.list.length ? await this.diaryThumbs(r.list) : null;
