@@ -405,6 +405,7 @@ export interface RatingBadge {
   value: string; // 顯示的分數，例如 8.5、94%
   tier: "good" | "mid" | "bad" | "none"; // none = 沒有這項評分
   note?: string; // 例如「新鮮認證」
+  cap?: string[]; // 分數下面那行小字（幾個人評的），分段寫，放不下就在段之間換行
   onTap?: Handler;
 }
 // 評分圖示（自己畫的，不是爛番茄的商標圖）：番茄＝認證新鮮／新鮮／腐爛，爆米花＝認證熱門／熱門／冷掉。大小跟著字
@@ -421,18 +422,20 @@ export function rateIcon(kind: "tomato" | "popcorn", tier: string): string {
   const inner = RATE_ICON[`${kind}:${tier === "none" ? "mid" : tier}`] || RATE_ICON[`${kind}:mid`];
   return `<svg class="ri" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
 }
+/** 評分來源的標誌：IMDb、TMDB 的字，番茄、爆米花的圖 */
+export const RateMark = (p: { kind: RatingBadge["kind"]; tier: string }): string => (p.kind === "tmdb" ? <span class="tmdb">TMDB</span> : p.kind === "imdb" ? <span class="imdb">IMDb</span> : <span class="emo">{rateIcon(p.kind, p.tier)}</span>);
 /** 評分徽章列：tier 為 none 表示沒有這項評分（顯示「-」，灰色、不可點） */
-export function Badges(props: { items: RatingBadge[]; cap?: boolean /* 每個徽章下面寫出來源：IMDb／影評／觀眾 */ }): string {
+export function Badges(props: { items: RatingBadge[]; cap?: boolean /* 每個徽章下面寫幾個人評的 */ }): string {
   if (!props.items.length) return "";
   return (
     <div class={"ratings" + (props.cap ? " cap" : "")}>
       {props.items.map((b) => (
-        <button class={"rate " + b.tier} onTap={b.tier === "none" ? undefined : b.onTap} aria-label={b.kind === "tmdb" ? "TMDB" : b.kind === "imdb" ? "IMDb" : b.kind === "tomato" ? "番茄指數" : "爆米花指數"}>
-          {b.kind === "tmdb" ? <span class="tmdb">TMDB</span> : b.kind === "imdb" ? <span class="imdb">IMDb</span> : <span class="emo">{rateIcon(b.kind, b.tier)}</span>}
+        <button class={"rate " + b.tier} onTap={b.onTap} aria-label={`${b.kind === "tmdb" ? "TMDB" : b.kind === "imdb" ? "IMDb" : b.kind === "tomato" ? "番茄指數" : "爆米花指數"}${b.cap ? (b.tier === "none" ? "，沒有評分" : ` ${b.value}，${b.cap.join("")}`) : ""}`}>
+          <RateMark kind={b.kind} tier={b.tier} />
           <span class="v">{esc(b.value)}</span>
           {b.note ? <span class="n">{esc(b.note)}</span> : null}
-          {/* 來源說明分兩段：放得下就同一行，窄螢幕四個擠一排時自動換成兩行（「爛番茄」／「影評」），不會被截掉 */}
-          {props.cap ? <span class="cap">{(b.kind === "tmdb" ? ["TMDB", "評分"] : b.kind === "imdb" ? ["IMDb", "評分"] : b.kind === "tomato" ? ["爛番茄", "影評"] : ["爆米花", "觀眾"]).map((t) => <i>{t}</i>)}</span> : null}
+          {/* 人數分兩段：放得下就同一行，窄螢幕四個擠一排時自動換成兩行（「14.4 萬」／「人評」），不會被截掉 */}
+          {props.cap && b.cap ? <span class="cap">{b.cap.map((t) => <i>{esc(t)}</i>)}</span> : null}
         </button>
       ))}
     </div>

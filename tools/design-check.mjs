@@ -51,6 +51,8 @@ const PAGES = {
   card: { url: SHOTS.film.url, go: cardAt }, cardMine: { url: SHOTS.film.url, inn: true, go: cardAt }, recOut: { url: SHOTS.film.url, go: async (p) => { await cardAt(p); await p.locator(".cm-ask .cm-num").nth(7).click(); await p.locator(".page.rec").waitFor(); await settle(p, 1500); } },
   rec: { url: SHOTS.film.url, inn: true, go: recAt }, recNew: { url: (d) => "/?m=" + encodeURIComponent(d.films[2]), inn: true, go: recAt }, recMine: { url: SHOTS.film.url, inn: true, go: mineAt }, recScore: { url: SHOTS.film.url, inn: true, go: async (p) => { await mineAt(p); await p.locator(".sec-act").first().click(); await p.locator(".cm-num").first().waitFor(); await settle(p, 800); } },
   streams: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2000); await p.locator(".hero-stream").first().click(); await p.locator(".sh .sm-w").first().waitFor(); await settle(p, 800); } }, // 電影頁「哪裡可以線上看」的面板
+  rates: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await p.locator(".ratings .rate").first().click(); await p.locator(".rs").first().waitFor(); await settle(p, 800); } }, // 電影頁「評分」的面板
+  festDay: { go: async (p) => { await sub("影展")(p); await p.locator(".fest-days .chip").nth(1).click(); await settle(p, 800); } }, // 影展：看某一天
   cities: { inn: true, go: async (p) => { await p.locator("#root .item").first().waitFor(); await p.waitForTimeout(1500); await p.locator("#root .qg-c", { hasText: "依影城找" }).click(); await p.locator("#root .bar .back").last().waitFor(); await settle(p, 800); } },
   // 影集：頁籤的三個分頁、類別面板、搜尋、影集頁、平台面板、收藏（清單用 TV_DATA 給的，見 promo-shots）
   tv: { set: TVSET, go: tvGo() }, tvNew: { set: TVSET, go: tvGo("最近首播") }, tvUp: { set: TVSET, go: tvGo("即將播出") },
@@ -60,6 +62,7 @@ const PAGES = {
   // 電影頁的「同名影集」那一列（執行時要加 TV_TWIN=1，示範帳號才會假裝查得到）
   filmTwin: { set: TVSET, url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); const r = p.locator("#root .item", { hasText: "同名影集" }).first(); await r.waitFor(); await r.evaluate((e) => e.scrollIntoView({ block: "center" })); await settle(p, 1200); } },
   tvShowOne: { set: TVSET, url: () => "/?tv=95717", go: async (p) => { await p.locator(".hero-go").waitFor(); await settle(p, 2500); } },
+  tvRates: { set: TVSET, url: () => "/?tv=93405", go: async (p) => { await p.locator(".ratings .rate").first().waitFor(); await p.locator(".ratings .rate").first().click(); await p.locator(".rs").first().waitFor(); await settle(p, 800); } }, // 影集頁「評分」的面板
   tvStream: { set: TVSET, url: () => "/?tv=93405", go: async (p) => { await p.locator(".hero-go").click(); await p.locator(".sh .item").first().waitFor(); await settle(p, 800); } },
   tvRec: { inn: true, set: TVSET, url: () => "/?tv=93405", go: async (p) => { await p.locator(".cm-card .cm-ask,.cm-card .cm-log").waitFor(); await settle(p, 2000); await p.locator(".cm-card .cm-log,.cm-ask .cm-num:nth-child(8)").first().click(); await p.locator(".page.rec").waitFor(); await settle(p, 1500); await p.locator(".lg-seen .cm-tag").first().click(); await settle(p, 1200); } },
   tvWatch: { inn: true, set: { ...TVSET, watchShows: TVFAV }, go: async (p) => { await SHOTS.watch.go(p); await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await settle(p, 800); } },
