@@ -25,8 +25,9 @@ runs.push((async () => {
   const p = await start("/?l=rainday1"); await edit(p);
   const save = p.locator(".bar-save"), H = (await p.locator(".le-r").nth(0).boundingBox()).height;
   ok("照存的順序列、還沒改「儲存」是淡的", same(await names(p), orig) && (await save.getAttribute("class")).includes("off"), await names(p));
-  await p.locator("[name=lx]").fill("改過的介紹"); await drag(p, 0, H * 2 + 6);
+  await p.locator("[name=lx]").fill("改過的介紹"); await p.evaluate(() => { const f = window.__land; window.__landed = 0; window.__land = (r, off) => { window.__landed++; f(r, off); }; }); await drag(p, 0, H * 2 + 6);
   let want = [orig[1], orig[2], orig[0], ...orig.slice(3)]; ok("拖曳：第 1 部放到第 3 部", same(await names(p), want), await names(p));
+  ok("拖曳：放下之後滑進位置，不留樣式", await p.evaluate(() => window.__landed > 0 && [...document.querySelectorAll(".le-r")].every((r) => !r.style.transform && !r.classList.contains("up") && !r.getAnimations().length)), await p.evaluate(() => window.__landed));
   ok("打到一半的介紹還在", (await p.locator("[name=lx]").inputValue()) === "改過的介紹"); ok("放開之後位置是乾淨的", await p.locator(".le-r").evaluateAll((l) => l.every((x) => !x.style.transform && !x.classList.contains("up"))));
   await p.locator(".le-g").nth(2).focus(); await p.keyboard.press("ArrowUp"); await wait(p); want = [orig[1], orig[0], orig[2], ...orig.slice(3)];
   ok("上鍵往前一格，焦點跟著走", same(await names(p), want) && (await p.evaluate(() => document.activeElement.getAttribute("data-i"))) === "1", await names(p));

@@ -60,7 +60,11 @@ mp4-muxer
 $(cat node_modules/mp4-muxer/LICENSE) */" --outfile=web/public/badge3d.js
 BADGE3D_V=$(sha256sum web/public/badge3d.js 2>/dev/null || shasum -a 256 web/public/badge3d.js); BADGE3D_V=$(printf %.10s "$BADGE3D_V")
 npx esbuild web/entry.ts --bundle --format=esm --target=safari16 --jsx-factory=h --jsx-fragment=Fragment --charset=utf8 --legal-comments=none --log-level=warning \
-  --define:APP_VERSION="\"$VERSION\"" --define:IS_WEB=true --define:RETIRED=false --define:BADGE3D_V="\"$BADGE3D_V\"" --minify --outfile=web/public/app.js
+  --define:APP_VERSION="\"$VERSION\"" --define:IS_WEB=true --define:RETIRED=false --define:BADGE3D_V="\"$BADGE3D_V\"" --minify --banner:js="/* motion（只用 spring）
+$(cat node_modules/motion/LICENSE*)
+
+number-flow
+$(cat node_modules/number-flow/LICENSE*) */" --outfile=web/public/app.js
 # Worker 只需要知道上線的是哪一版（/api/version）：寫成一個小檔給它，App 本體不再打包進 Worker（太大，會撐爆 Worker 的 3 MB 上限）
 printf 'export const DEPLOYED = "%s";\n' "$VERSION" > web/version.js
 # 靜態檔另外整理一份到 web/site/：部署時當成 Cloudflare 的靜態資源上傳，由 Cloudflare 直接送出，

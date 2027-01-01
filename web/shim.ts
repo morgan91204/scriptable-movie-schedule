@@ -4,6 +4,7 @@ import type { Platform } from "../src/platform";
 import { stubCard } from "./stub";
 import type { StubSpec } from "../src/stub";
 import { qrMatrix } from "./qr";
+import { withMotion } from "./motion";
 
 const g = globalThis as any;
 
@@ -2267,6 +2268,7 @@ class WebView {
     for (const st of Array.from(doc.querySelectorAll("style"))) document.head.appendChild(st.cloneNode(true));
     document.body.innerHTML = '<div id="root"></div>';
     for (const sc of Array.from(doc.querySelectorAll("script"))) (0, eval)(sc.textContent || "");
+    g.__render = withMotion(g.__render); // 面板收起、頁籤滑動、數字滾動（web/motion.ts）
   }
   evaluateJavaScript(code: string, useCallback = false): Promise<unknown> {
     if (!useCallback) return Promise.resolve((0, eval)(code));

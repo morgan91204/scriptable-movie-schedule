@@ -14,6 +14,8 @@ export const CSS = `
  /* 圓角、高度、陰影：意思和用法見 DESIGN.md，改數值兩邊一起改（node tools/design-lint.mjs 會比對） */
  --r-xs:4px;--r-sm:6px;--r-md:8px;--r-ctl:10px;--r-box:12px;--r-card:14px;--r-dlg:16px;--r-sheet:18px;--r-hero:20px;--r-full:999px;
  --sh-1:0 1px 3px rgba(0,0,0,.12);--sh-menu:0 8px 28px rgba(0,0,0,.22);--sh-dlg:0 12px 40px rgba(0,0,0,.25);--sh-sheet:0 -4px 24px rgba(0,0,0,.18);
+ /* 動態：--ease 是 iOS 面板那條曲線（一開始快、慢慢停下來）；長短見 DESIGN.md「動態」 */
+ --ease:cubic-bezier(.32,.72,0,1);--d-tap:.25s;--d-pop:.2s;--d-move:.32s;
  /* 文字大小：--fs 是使用者的放大倍率（1～1.5；web/shim.ts 的 __fs 放在 <html> 上，跟著系統字級或設定的「文字大小」）。--fh 給 20px 以上的大標題、--fb 給裝文字的固定高度框（按鈕、膠囊），都跟著長一部分。
     <html> 另外有 .fs1（1.1 以上）、.fs2（1.3 以上）給要換排法的地方用。新的框要裝文字：高度寫 calc(Npx*var(--fb)) 或 min-height，不要寫死 */
  --fs:1;--fh:calc(1 + (var(--fs) - 1)*.6);--fb:calc(1 + (var(--fs) - 1)*.6);
@@ -31,6 +33,8 @@ export const CSS = `
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:var(--t-call)/1.4 var(--font);-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left}
+/* 按下去馬上有反應，放開才慢慢回來（所有點得到的東西共用；各自寫了 transition 的照自己的） */
+[data-act]{transition:opacity var(--d-tap) ease-out,background-color var(--d-tap) ease-out}[data-act]:active{transition-duration:0s}
 .page{min-height:100vh;display:flex;flex-direction:column}
 /* iPhone 的 App 和主畫面版（web/shim.ts 決定）：整頁固定不動，只捲 #root，固定在底部的東西才不會被捲走。
    #root 要有 position:relative，裡面用 absolute 擺的東西才會跟著捲、不會露到外面 */
@@ -142,13 +146,13 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
  background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%);
  border:1px solid rgba(255,255,255,.55);box-shadow:0 10px 36px rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.7)}
 @media(prefers-color-scheme:dark){.tabbar{background:rgba(40,40,44,.9);border-color:rgba(255,255,255,.1);box-shadow:0 10px 36px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}}
-.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px 6px;border-radius:var(--r-full);color:var(--fg2);font-size:var(--t-mini);font-weight:600;line-height:1;transition:background .2s,color .2s}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px 6px;border-radius:var(--r-full);color:var(--fg2);font-size:var(--t-mini);font-weight:600;line-height:1}
 .tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tab.on{color:var(--accent);background:rgba(var(--accent-rgb),.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
-@media(prefers-color-scheme:dark){.tab.on{background:rgba(var(--accent-rgb),.22)}}
+/* 選到的底色畫在 ::before：換頁籤時滑過去（web/motion.ts），圖示和字不動 */
+.tab.on{color:var(--accent)}.tab.on::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(var(--accent-rgb),.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+@media(prefers-color-scheme:dark){.tab.on::before{background:rgba(var(--accent-rgb),.22)}}
 .tab:active{opacity:.6}
 /* iPhone App 用系統的頁籤列時（web/shim.ts 的 GlassTabs）：網頁這一條變透明、照舊佔位置；示範打亮其中一格時才現身 */
-html.ntab .tab{transition:none}
 html.ntab:not(.ntab-web) .tabbar{opacity:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 .tab{position:relative}
 .tab span{white-space:nowrap}
@@ -253,8 +257,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .item .sub.one{display:block;white-space:normal;overflow:visible;-webkit-line-clamp:unset}
 .item .sub.full{display:block;overflow:visible;-webkit-line-clamp:unset}
 .item.danger .title{color:var(--red-t)}
-.tg{flex:none;position:relative;width:46px;height:28px;margin-left:10px;border-radius:var(--r-full);background:var(--chip);transition:background .2s}
-.tg i{position:absolute;left:2px;top:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.tg{flex:none;position:relative;width:46px;height:28px;margin-left:10px;border-radius:var(--r-full);background:var(--chip);transition:background var(--d-move) var(--ease)}
+.tg i{position:absolute;left:2px;top:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform var(--d-move) var(--ease)}
 .tg.on{background:var(--green)}
 .tg.on i{transform:translateX(18px)}
 .steps{flex:none;display:flex;gap:3px;margin-left:10px;padding:3px;border-radius:var(--r-ctl);background:var(--chip)}
@@ -364,7 +368,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wk-b.off{opacity:.3}
 .dlg-wrap{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:24px;overscroll-behavior:contain;animation:dlg-in .16s ease-out}
 .dlg-bg{position:absolute;inset:0;background:rgba(0,0,0,.4)}
-.dlg{position:relative;width:100%;max-width:320px;max-height:100%;display:flex;flex-direction:column;border-radius:var(--r-dlg);background:var(--card);overflow:hidden;box-shadow:var(--sh-dlg)}
+.dlg{animation:dlg-pop var(--d-pop) var(--ease);position:relative;width:100%;max-width:320px;max-height:100%;display:flex;flex-direction:column;border-radius:var(--r-dlg);background:var(--card);overflow:hidden;box-shadow:var(--sh-dlg)}
 .dlg-tx{padding:20px 20px 16px;overflow-y:auto;text-align:left}
 .dlg-tx b{display:block;font-size:var(--t-body);font-weight:600;text-align:center;margin-bottom:10px}
 .dlg-tx p,.dlg-tx ul{margin:0;font-size:var(--t-sub2);line-height:1.5;color:var(--fg2)}
@@ -379,7 +383,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlg-col .ok{font-weight:600}.dlg-col .danger{color:var(--red-t)}.dlg-col button:active{background:var(--chip)}
 .dlg-act .ok{font-weight:600}.dlg-act .danger{color:var(--red-t)}
 .dlg-act button:active{background:var(--chip)}
-@keyframes dlg-in{from{opacity:0}to{opacity:1}}
+@keyframes dlg-in{from{opacity:0}to{opacity:1}}@keyframes dlg-pop{from{transform:scale(1.06)}}@keyframes menu-in{from{opacity:0;transform:scale(.94)}}
 .tour{position:fixed;inset:0;z-index:95;animation:dlg-in .2s ease-out}
 .tour-hole{position:absolute;border-radius:var(--r-box);box-shadow:0 0 0 9999px rgba(0,0,0,.6);transition:top .35s ease,left .35s ease,width .35s ease,height .35s ease;pointer-events:none}
 .tour-hole::after{content:"";position:absolute;inset:-3px;border-radius:var(--r-card);border:2px solid #fff;animation:tour-ring 1.6s ease-out infinite}
@@ -631,7 +635,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fp.on .cv.ar{color:#fff}
 .fp-x{display:flex;align-items:center;justify-content:center;height:var(--h-m);padding:0 6px;color:var(--accent);font-size:var(--t-sub)}
 .fp-bg{position:fixed;inset:0;z-index:58}
-.fp-m{position:absolute;z-index:59;top:calc(100% + 6px);left:0;min-width:200px;max-width:calc(100vw - 2 * var(--gut));border-radius:var(--r-card);background:var(--card);box-shadow:var(--sh-menu),0 0 0 1px var(--line);overflow:hidden;animation:fadein .12s ease-out}
+.fp-m{position:absolute;z-index:59;top:calc(100% + 6px);left:0;min-width:200px;max-width:calc(100vw - 2 * var(--gut));border-radius:var(--r-card);background:var(--card);box-shadow:var(--sh-menu),0 0 0 1px var(--line);overflow:hidden;transform-origin:20% 0;animation:menu-in var(--d-pop) var(--ease)}
 .fp-o{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-m);width:100%;min-height:calc(46px*var(--fb));padding:0 var(--inset);color:var(--fg);font-size:var(--t-body);text-align:left;white-space:nowrap}
 .fp-o+.fp-o{border-top:1px solid var(--line)}
 .fp-o small{color:var(--fg2);font-size:var(--t-foot);font-weight:400}
@@ -1608,7 +1612,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .pf-head{position:relative}
 .pf-head .bell.on{background:var(--chip)}
 .pf-menu-bg{position:fixed;inset:0;z-index:1}
-.pf-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:2;min-width:200px;margin-top:0;white-space:nowrap;box-shadow:var(--sh-menu)}
+.pf-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:2;min-width:200px;margin-top:0;white-space:nowrap;box-shadow:var(--sh-menu);transform-origin:90% 0;animation:menu-in var(--d-pop) var(--ease)}
 .pf-blk{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-s);padding:0 var(--inset) 16px;font-size:var(--t-sub);color:var(--fg2)}
 .pf-blk .us-follow{margin-left:0}
 .cb-bar{position:relative;height:4px;margin-top:14px;border-radius:2px;background:var(--chip);overflow:hidden}
@@ -2488,7 +2492,7 @@ button.item{width:100%;text-align:left}
 .lg-busy .lg-sum{display:none}.lg-busy .lg-ing{display:block;color:var(--fg);font-weight:600}
 .lg-busy .lg-pill{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;align-items:center;justify-content:center;height:var(--h-l);padding:0 18px;border-radius:var(--r-full);background:var(--fg);color:var(--bg);font-size:var(--t-sub);font-weight:600}
 .sh{position:fixed;left:0;right:0;bottom:0;z-index:61;display:flex;flex-direction:column;height:78vh;height:78dvh;max-width:720px;margin:0 auto;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--card);box-shadow:var(--sh-sheet);overflow:hidden}
-.sh.in{animation:shup .26s cubic-bezier(.2,.8,.2,1)}
+.sh.in{animation:shup var(--d-move) var(--ease)}
 .sh.big{height:calc(100vh - env(safe-area-inset-top) - 8px);height:calc(100dvh - env(safe-area-inset-top) - 8px)}
 .sh-grab,.sh-hd{touch-action:none}
 .sh-bg:has(+.sh.in){animation:fadein .2s ease-out}
@@ -2765,7 +2769,7 @@ html.pt,html.pt body,html.pt #root{overscroll-behavior-y:none} /* 停在最上�
 @keyframes skel{to{transform:translateX(100%)}}
 .content.busy>*{opacity:.45;transition:opacity .15s}
 .seg{position:relative;display:flex;margin:10px 0 0;padding:3px;border-radius:var(--r-box);background:var(--chip)}
-.seg-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n));border-radius:9px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18);transform:translateX(calc(var(--i)*100%));transition:transform .18s ease}
+.seg-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n));border-radius:9px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18);transform:translateX(calc(var(--i)*100%));transition:transform var(--d-move) var(--ease)}
 @media(prefers-color-scheme:dark){.seg{background:var(--card)}.seg-thumb{background:#48484a}}
 .seg button{position:relative;z-index:1;flex:1 1 0;min-width:0;padding:8px 2px;text-align:center;font-size:clamp(15px,var(--t-sub),5vw);font-weight:600;color:var(--fg2);white-space:nowrap;transition:color .18s}
 .seg button.on{color:var(--fg)}
@@ -2792,7 +2796,7 @@ input.field.mag[placeholder]:not([inputmode]):not(:placeholder-shown){background
 .fs2 .iv-2 .pf-btn{padding:0 4px;white-space:normal;line-height:1.2}
 @media(min-width:760px){.hwk-row{margin-left:0;margin-right:0;padding-left:var(--inset);padding-right:var(--inset)}.hwk-row.ppl{padding-left:calc(var(--inset) - var(--po))}.nq-days{margin:0;padding:0}} /* 寬螢幕：可以滑的那一排停在卡片邊緣，不凸出去（手機是滑到螢幕邊） */
 @media(max-width:319px){.chips.tabs .chip .l{font-size:4.4vw}}
-@media(prefers-reduced-motion:reduce){.clap-arm,.clap-base,.clap-p,.skel::after,.content.fade-in,.fd-note.rv{animation:none}.clap-arm{transform:rotate(-14deg)}.seg-thumb,.seg button{transition:none}}
+@media(prefers-reduced-motion:reduce){.sh.in,.dlg,.fp-m,.pf-menu{animation:none}.tg,.tg i{transition:none}.clap-arm,.clap-base,.clap-p,.skel::after,.content.fade-in,.fd-note.rv{animation:none}.clap-arm{transform:rotate(-14deg)}.seg-thumb,.seg button{transition:none}}
 `;
 const SHELL = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -3102,7 +3106,7 @@ function stripSync(){var hs=document.querySelectorAll(HSTRIP);for(var h=0;h<hs.l
   document.addEventListener('click',function(e){if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
 })();
 // 片單的排序（.le-r）：按住三條線拖曳、鍵盤用上下鍵；往左滑露出「移除」，滑超過一半直接移除。做完把「從第幾>到第幾」或「x第幾」放進 lop，再按隱藏的那顆讓程式重排
-var leDg=null,leSw=null,leEat=false,leFocus=-1;
+var leDrop=null,leDg=null,leSw=null,leEat=false,leFocus=-1;
 function leRows(){return Array.prototype.slice.call(document.querySelectorAll('.le-r'));}
 function leSend(v){var i=document.querySelector('input[name="lop"]'),b=document.querySelector('.le-op');if(!i||!b)return;i.value=v;b.click();}
 function leX(r,x){if(x)r.style.setProperty('--x',x+'px');else r.style.removeProperty('--x');r.classList.toggle('sw-o',x<0);}
@@ -3110,6 +3114,7 @@ function leShut(k){var a=document.querySelectorAll('.le-r.sw-o'),n=0;for(var i=0
 // 重畫之後：把拖曳、左滑留下的位置清掉，「⋯」的選單放到那一列按鈕的下面（靠近底部就往上開）
 function leSync(){if(leDg)leEnd(false);leSw=null;var rs=leRows();if(!rs.length)return;
   rs.forEach(function(r){r.style.transition='none';r.style.transform='';r.classList.remove('sw-m','up');leX(r,0);});void rs[0].offsetHeight;rs.forEach(function(r){r.style.transition='';});
+  if(leDrop){var dp=leDrop,dr=rs[dp.j];leDrop=null;if(dr&&window.__land)window.__land(dr,dp.y-dr.getBoundingClientRect().top-window.scrollY);} // 從手放開的地方滑進新的位置
   if(leFocus>=0){var g=rs[leFocus]&&rs[leFocus].querySelector('.le-g');leFocus=-1;if(g)g.focus();}
   var m=document.querySelector('.le-menu'),b=m&&rs[+m.getAttribute('data-at')]&&rs[+m.getAttribute('data-at')].querySelector('.le-m');if(!b)return;
   var q=b.getBoundingClientRect(),h=m.offsetHeight,w=m.offsetWidth,up=q.bottom+h+12>window.innerHeight;
@@ -3119,7 +3124,7 @@ function leMove(){var d=leDg,dy=Math.max(d.lo,Math.min(d.hi,d.y+window.scrollY-d
   d.rows.forEach(function(r,k){if(k!==d.i)r.style.transform=k>d.i&&k<=j?'translateY('+-d.h+'px)':k<d.i&&k>=j?'translateY('+d.h+'px)':'';});}
 function leStep(){if(!leDg)return;var top=110,bot=window.innerHeight-80,v=leDg.y<top?(leDg.y-top)/6:leDg.y>bot?(leDg.y-bot)/6:0;
   if(v){window.scrollTo(0,window.scrollY+Math.max(-14,Math.min(14,v)));leMove();}requestAnimationFrame(leStep);}
-function leEnd(ok){var d=leDg;if(!d)return;leDg=null;document.body.classList.remove('sorting');if(ok&&d.i!==d.j)leSend(d.i+'>'+d.j);else d.rows.forEach(function(r){r.style.transform='';r.classList.remove('up');});}
+function leEnd(ok){var d=leDg;if(!d)return;leDg=null;document.body.classList.remove('sorting');if(ok&&d.i!==d.j){leDrop={j:d.j,y:d.row.getBoundingClientRect().top+window.scrollY};leSend(d.i+'>'+d.j);}else d.rows.forEach(function(r){r.style.transform='';r.classList.remove('up');});}
 document.addEventListener('pointerdown',function(e){var t=e.target;if(!t||!t.closest)return;leEat=false;var r=t.closest('.le-r'),g=t.closest('.le-g'),open=r&&r.classList.contains('sw-o');
   if(leShut(r)&&!r)leEat=true; // 有一列開著、點到清單外面：這一下只收回，不算點
   if(!r||e.button||leDg||leSw||t.closest('.le-x'))return;
@@ -3296,7 +3301,7 @@ window.__render=function(html,to,soft){
   gwBack();stripSync();leadSync();autoMore();feedLook();fitText();growAreas();landSync();shSync();sheetFit();menuFit();leSync();nwFit();recX();if(!holdFix(root)&&!still)scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
 // 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
-function menuFit(){var m=document.querySelector('.fp-m');if(!m)return;m.style.left='0px';var r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-16);if(over>0)m.style.left=(-Math.min(over,r.left-16))+'px';}
+function menuFit(){var m=document.querySelector('.fp-m');if(!m)return;m.style.left='0px';var q=m.offsetParent||document.body,l=q.getBoundingClientRect().left+q.clientLeft,over=l+m.offsetWidth-(document.documentElement.clientWidth-16);if(over>0)m.style.left=(-Math.min(over,l-16))+'px';} // 量 offsetWidth：選單打開時從 0.94 倍放大，getBoundingClientRect 會量到縮小的
 // 上緣一律讓開手機的狀態列（時間、電量），輸入框下面不再留 Home 橫條的空白（.kb）。Android App 是整個視窗縮小（不是 visualViewport），用「同一個寬度看過的最大高度」認出來
 var shMax=0,shW=0;
 function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh');if(!vv)return;
@@ -3346,6 +3351,8 @@ function shSync(){var s=document.querySelector('.sh');if(!s){shBig=false;return;
     else to=shBig?(d.max-d.cur>60?'mid':'big'):(d.cur-d.base>60?'big':'mid');
     var b=s.previousElementSibling,ms=calm?0:220;if(!b||!b.classList.contains('sh-bg'))b=null;
     s.style.transition='transform '+ms+'ms ease-out,height '+ms+'ms ease-out';if(b)b.style.transition='opacity '+ms+'ms ease-out';
+    // 網頁版：接著手指放開時的速度走（web/motion.ts 的 __glide）；沒有它就照上面固定的時間
+    var gl=window.__glide&&low>0&&(to==='shut'||to==='mid')?window.__glide(s,low,to==='shut'?d.base:0,v,to==='shut'?.24:.3):0;if(gl){ms=gl;s.style.transition='none';if(b)b.style.transition='opacity '+ms+'ms ease-out';}
     if(to==='shut'){s.setAttribute('data-shut','1');s.style.transform='translateY(100%)';if(b)b.style.opacity='0';
       setTimeout(function(){var k=s.isConnected&&s.querySelector('.sh-grab');if(!k)return;k.click();
         setTimeout(function(){if(s.isConnected){s.removeAttribute('data-shut');clear(s);}},700);},ms); // 剛好在忙、沒收成：把面板放回來，不要停在畫面外
