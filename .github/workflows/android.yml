@@ -46,6 +46,8 @@ jobs:
         run: |
           (cd ios-app && npm ci --ignore-scripts --no-audit --no-fund)
           (cd android && npm ci --ignore-scripts --no-audit --no-fund)
+          # wip/ 分支建的是測試版：不自動換成正式站放出的程式（docs/rules/app-shell.md）
+          case "$GITHUB_REF" in refs/heads/wip/*) export LIVE_HOLD=1;; esac
           node ios-app/prepare.mjs android/app/src/main/assets/public
       - name: Google 推播的專案設定
         id: fcm
@@ -131,6 +133,8 @@ jobs:
         run: |
           (cd ios-app && npm ci --ignore-scripts --no-audit --no-fund)
           (cd android && npm ci --ignore-scripts --no-audit --no-fund)
+          # wip/ 分支建的是測試版：不自動換成正式站放出的程式（docs/rules/app-shell.md）
+          case "$GITHUB_REF" in refs/heads/wip/*) export LIVE_HOLD=1;; esac
           node ios-app/prepare.mjs android/app/src/main/assets/public
           node -e 'const f="android/app/src/main/assets/capacitor.config.json",fs=require("fs"),c=JSON.parse(fs.readFileSync(f));c.android.webContentsDebuggingEnabled=true;fs.writeFileSync(f,JSON.stringify(c))'
           keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -alias upload -storepass test-only -keypass test-only -keyalg RSA -validity 30 -dname CN=test

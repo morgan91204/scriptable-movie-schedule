@@ -21,11 +21,13 @@ final class LiveCore {
         var h: String, n: Int
         init(from d: Decoder) throws { var c = try d.unkeyedContainer(); h = try c.decode(String.self); n = try c.decode(Int.self) }
     }
-    private struct Manifest: Decodable { var v: String; var need: Need; var files: [String: Entry] }
+    private struct Manifest: Decodable { var v: String; var need: Need; var files: [String: Entry]; var hold: Bool? }
 
     typealias Progress = (_ state: String, _ v: String, _ percent: Int) -> Void
 
     private let dir: URL, url: URL, base: String, own: [String: String]
+    /// 測試版（從 wip/ 分支建的，內建的 live.json 有 hold）：裡面有正式站還沒有的功能，不換成正式站放出的程式
+    private let hold: Bool
     private let lock = NSRecursiveLock()
     private var st = State()
     private var map: [String: String] = [:]
@@ -38,6 +40,7 @@ final class LiveCore {
         let m = builtin.flatMap { try? JSONDecoder().decode(Manifest.self, from: $0) } // 沒有清單就永遠用內建的
         base = m?.v ?? ""
         own = m?.files.mapValues { $0.h } ?? [:]
+        hold = m?.hold ?? false
     }
 
     /// App 打開時決定用哪一版。要在網頁開始讀之前呼叫
@@ -107,6 +110,7 @@ final class LiveCore {
     @discardableResult
     func check(now: Double, force: Bool, tell: @escaping Progress) -> String {
         lock.lock()
+        if hold { lock.unlock(); return "latest" }
         if busy || base.isEmpty || (!force && st.at <= now && now - st.at < Self.every) { defer { lock.unlock() }; return busy ? "busy" : base.isEmpty ? "app" : "wait" }
         busy = true
         st.at = now // 失敗也等下一次（every），不連續重試

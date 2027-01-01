@@ -88,5 +88,8 @@ is("內建的比放出的新：不換", [await ask("check force"), await ask("ne
 site["latest.json"] = B(JSON.stringify({ v: v4, need: { ios: 1, android: 1 }, files: { "/../../x.js": [sha(B("x")), 1] } })); is("路徑不對的清單：不收", [await ask("check force"), await ask("next")], ["", ""]);
 site["latest.json"] = B("<html>"); is("清單不是 JSON：不收", [await ask("check force"), await ask("next"), await ask("ask force")], ["", "", "fail"]);
 fs.writeFileSync(path.join(dir, "state.json"), "{壞"); await open(); is("紀錄檔壞了：用內建的", await app(), "內建");
+// 測試版（wip/ 分支建的）：內建的清單有 hold，正式站放出更新的也不換
+fs.rmSync(dir, { recursive: true, force: true }); fs.writeFileSync(own, JSON.stringify({ ...JSON.parse(list(v0, f0)), hold: true })); release(v4, f4); await open(); hits = [];
+is("測試版：正式站有更新的也不下載、不換", [await ask("check force"), await ask("ask force"), await ask("next"), await app(), hits.length], ["", "latest", "", "內建", 0]);
 proc.kill(); srv.close(); fs.rmSync(tmp, { recursive: true, force: true });
 console.log(bad ? `${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);
