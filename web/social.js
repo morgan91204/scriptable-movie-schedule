@@ -1303,8 +1303,10 @@ function counts(sql, uid, onlyPublic, full = false) {
   return {
     films: e.films,
     notes: e.notes || 0,
+    // shown = 別人看得到的數字（分享出去的圖卡用這個，跟對方點進個人頁看到的一樣；不含只有自己看得到的）
+    ...(full && !onlyPublic ? { shown: (({ films, notes, year, lists, gifts }) => ({ films, notes, year, lists, gifts }))(counts(sql, uid, true, true)) } : {}),
     ...(full ? { year: e.year || 0, lists: listCount(sql, uid, onlyPublic) } : {}),
-    // giftsPub = 別人看得到的張數（分享出去的名片用這個，不把「只有自己看得到」的片算進去）
+    // giftsPub = 別人看得到的張數（舊版 App 分享出去的名片用這個，不把「只有自己看得到」的片算進去）
     ...(onlyPublic ? {} : { giftsPub: one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ? AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)", uid, uid).c }),
     gifts: one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ?" + (onlyPublic ? " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)" : ""), ...(onlyPublic ? [uid, uid] : [uid])).c,
     following: one(sql, "SELECT COUNT(*) AS c FROM follows WHERE a = ?", uid).c,

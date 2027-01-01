@@ -95,7 +95,7 @@ async function previewOf(q, env, origin) {
     const t = `${u.name}${q.get("y") === "1" ? "的年度回顧" : "的個人頁"}｜片刻`;
     if (r.private || r.locked) return { t, d: `${u.name} 在片刻記下看過的電影。` };
     const c = r.counts || {};
-    const nums = [c.films ? `看過 ${c.films} 部` : "", c.notes ? `貼文 ${c.notes} 則` : "", c.followers ? `粉絲 ${c.followers}` : ""].filter(Boolean).join("・");
+    const nums = [c.films ? `看過 ${c.films} 部` : "", c.year ? `今年 ${c.year} 部` : "", c.notes ? `貼文 ${c.notes} 則` : "", c.lists ? `片單 ${c.lists} 份` : "", c.gifts ? `特典 ${c.gifts} 件` : ""].filter(Boolean).join("・");
     const bio = String(u.bio || "").replace(/\s+/g, " ").trim().slice(0, 80);
     return { t, d: [bio, nums].filter(Boolean).join("｜") || `${u.name} 在片刻記下看過的電影。`, ...(/^https:\/\/i\.ibb\.co\//.test(u.ph || "") ? { img: u.ph, small: 1 } : {}) };
   }

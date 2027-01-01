@@ -59,6 +59,8 @@ declare const RETIRED: boolean; // 這一份是不是已停止服務的 Scriptab
 type View = () => string | Promise<string>;
 /** 個人卡片上可以點的數字 */
 /** 個人頁的數字：一萬以上寫成「1.2萬」、十萬以上「12萬」，格子才放得下 */
+/** 個人頁的五個數字和順序：個人頁、分享圖卡共用 */
+const NUM_LABELS: ["films" | "year" | "notes" | "lists" | "gifts", string][] = [["films", "看過"], ["year", "今年"], ["notes", "貼文"], ["lists", "片單"], ["gifts", "特典"]];
 const numShort = (n: number): string => (n >= 1e7 ? `${+(n / 1e8).toFixed(1)}億` : n >= 1e4 ? `${+(n / 1e4).toFixed(n >= 1e5 ? 0 : 1)}萬` : String(n));
 type NumKind = "films" | "notes" | "followers" | "following" | "gifts" | "year" | "lists";
 /** 搜尋電影找到的一筆（searchFilms）：cat = TMDB 的候選，還沒認定是哪一部 */
@@ -3060,10 +3062,10 @@ class App {
     const sheet = ShareSheet as any;
     // 附上一張名片圖（頭像、暱稱、數字、自介、社群帳號）；這台裝置不能分享圖片時只分享文字和連結
     if (card && sheet.presentCard) {
-      const c = card.counts, u = card.u as Record<string, string | undefined>;
+      const n = card.counts, c = n ? { ...n, gifts: n.giftsPub ?? n.gifts ?? 0, ...n.shown } : null, u = card.u as Record<string, string | undefined>; // 自己分享的用別人看得到的數字
       await sheet.presentCard(items, {
         name, color: profileColor(card.u.color), ink: profileInk(card.u.color), emoji: card.u.emoji || "", photo: card.u.ph || "", bio: card.u.bio || "",
-        stats: c ? [{ n: c.films, label: "看過" }, { n: c.notes, label: "貼文" }, (c.giftsPub ?? c.gifts) ? { n: (c.giftsPub ?? c.gifts)!, label: "特典" } : null, { n: c.followers, label: "粉絲" }, (c.giftsPub ?? c.gifts) ? null : { n: c.following, label: "追蹤中" }].filter(Boolean) : [], // 名片上放四個數字：有特典就放特典（追蹤中讓位）
+        stats: c ? NUM_LABELS.map(([k, label]) => ({ n: c[k], label })).filter((x): x is { n: number; label: string } => x.n !== undefined) : [], // 跟個人頁同樣五個、同樣順序
         socials: SOCIALS.filter((x) => u[x.id]).map((x) => ({ name: x.name, handle: `@${u[x.id]}` })), link: url, cta: mine ? "來追蹤我" : "看看他的個人頁",
       });
     } else await ShareSheet.present(items);
@@ -3250,7 +3252,7 @@ class App {
   profileNums(c: SocialCounts | null, onNum?: (kind: NumKind) => void): string {
     if (!c) return "";
     const num = (kind: NumKind, n: number, label: string) => (onNum ? <button class={"pf-stat k-" + kind} onTap={() => onNum(kind)} aria-label={`${n} ${label}`}><b>{numShort(n)}</b><span>{label}</span></button> : <span class="pf-stat"><b>{numShort(n)}</b><span>{label}</span></span>);
-    return <div class="pf-nums">{num("films", c.films, "看過")}{c.year === undefined ? null : num("year", c.year, "今年")}{num("notes", c.notes, "貼文")}{c.lists === undefined ? null : num("lists", c.lists, "片單")}{num("gifts", c.gifts || 0, "特典")}</div>;
+    return <div class="pf-nums">{NUM_LABELS.map(([k, label]) => { const n = k === "gifts" ? c.gifts || 0 : c[k]; return n === undefined ? null : num(k, n, label); })}</div>;
   }
   /** 片單上的一筆：片名、分數、看過的日期、貼文（有雷的摺疊）。by = 動態裡是誰的紀錄 */
   /** 片單上幾筆紀錄的海報（先等一下，還沒好的讀好再補畫）。回傳 片名鍵 → 海報 */

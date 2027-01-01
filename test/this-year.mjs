@@ -25,6 +25,9 @@ const mine = await call(A, "year-list"), other = await call(B, "year-list", { na
 eq("自己的今年", ks(mine), ["不公開的", "今年一次", "今年兩次", "跨年重看"].sort());
 eq("別人看的今年：不含只有自己看得到的", ks(other), ["今年一次", "今年兩次", "跨年重看"].sort());
 eq("個人頁的數字跟這一頁一樣", [(await call(A, "me")).counts.year, (await call(B, "profile", { name: "阿哲" })).counts.year], [mine.list.length, other.list.length]);
+const meC = (await call(A, "me")).counts, othC = (await call(B, "profile", { name: "阿哲" })).counts;
+eq("分享圖卡用的數字跟別人看到的五個一樣，不含只有自己看得到的", meC.shown, { films: othC.films, notes: othC.notes, year: othC.year, lists: othC.lists, gifts: othC.gifts });
+eq("別人看到的回應沒有 shown", "shown" in othC, false);
 const mineL = await call(A, "year-list", { year: L }), otherL = await call(B, "year-list", { name: "阿哲", year: L });
 eq("自己看去年：跨年重看的也算，日期和影城用去年那一次", mineL.list.map((x) => [x.k, x.seen, x.loc || "", (x.w || []).map((w) => w.name)]), [["去年看", `${L}-12-31`, "", []], ["跨年重看", `${L}-05-05`, "c|去年的影城", ["小美"]]]);
 eq("別人看去年：較早的那一次不露出來", ks(otherL), ["去年看"]);

@@ -473,7 +473,7 @@ g.ShareSheet = {
   },
 };
 
-// ── 個人頁名片圖：分享個人頁時附上一張圖（頭像、暱稱、四個數字、自介、社群帳號、片刻的網址）──
+// ── 個人頁名片圖：分享個人頁時附上一張圖（頭像、暱稱、五個數字、自介、社群帳號、片刻的網址）──
 // 在這台裝置上用 canvas 畫，不經過伺服器。畫不出來或系統不能分享圖片時，退回只分享文字
 type CardSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; bio: string; stats: { n: number; label: string }[]; socials: { name: string; handle: string }[]; link: string; cta?: string };
 // 分享圖卡用思源黑體（Noto Sans TC，可商用）：每台手機畫出來的圖都一樣，不會用到只限 Apple 裝置的蘋方。
@@ -519,13 +519,13 @@ async function profileCard(sp: CardSpec): Promise<Blob | null> {
   const cv = document.createElement("canvas"); cv.width = W; cv.height = 1400;
   const m = cv.getContext("2d"); if (!m) return null;
   const X = P + IN, CW = W - 2 * X;
-  // 先量高度：頭像區 → 自介 → 社群帳號 → 底下的片刻標記
+  // 先量高度：頭像區 → 五個數字 → 自介 → 社群帳號 → 底下的片刻標記
   m.font = `40px ${FONT}`; const bio = wrapText(m, sp.bio, CW, 3, true);
   m.font = `600 32px ${FONT}`;
   const pills: { x: number; y: number; w: number; t: string }[] = []; let px = 0, py = 0;
   for (const so of sp.socials) { const t = `${so.name}  ${so.handle}`; const w = Math.min(CW, m.measureText(t).width + 56); if (px && px + w > CW) { px = 0; py += 84; } pills.push({ x: px, y: py, w, t }); px += w + 18; }
   const top = P + IN, avatar = 232;
-  const bioY = top + avatar + 50, pillY = bioY + (bio.length ? bio.length * 56 + 24 : 0), footY = pillY + (pills.length ? py + 68 + 44 : 0);
+  const numY = top + avatar + 44, bioY = numY + (sp.stats.length ? 112 + 44 : 6), pillY = bioY + (bio.length ? bio.length * 56 + 24 : 0), footY = pillY + (pills.length ? py + 68 + 44 : 0);
   const H = footY + 150 + P;
   cv.height = H;
   const c = cv.getContext("2d")!;
@@ -540,16 +540,20 @@ async function profileCard(sp: CardSpec): Promise<Blob | null> {
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink;
   c.font = sp.emoji ? `124px ${FONT}` : `700 108px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", ax, ay + (sp.emoji ? 8 : 4));
   drawFace(c, face, ax, ay, avatar / 2);
-  // 暱稱和四個數字
+  // 暱稱：頭像右邊，上下置中
   const tx = X + avatar + 52, tw = W - X - tx;
-  c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7";
-  let size = 68; c.font = `700 ${size}px ${FONT}`; while (c.measureText(sp.name).width > tw && size > 40) { size -= 2; c.font = `700 ${size}px ${FONT}`; }
-  c.fillText(sp.name, tx, top + 74);
-  const col = tw / sp.stats.length;
+  c.textAlign = "left"; c.fillStyle = "#f2f2f7";
+  let size = 76; c.font = `700 ${size}px ${FONT}`; while (c.measureText(sp.name).width > tw && size > 40) { size -= 2; c.font = `700 ${size}px ${FONT}`; }
+  c.fillText(sp.name, tx, ay + 4);
+  // 數字：頭像下面一排，每格等寬置中（跟個人頁一樣）
+  c.textBaseline = "alphabetic"; c.textAlign = "center";
+  const col = CW / sp.stats.length;
   sp.stats.forEach((st, i) => {
-    c.fillStyle = "#f2f2f7"; c.font = `700 56px ${FONT}`; c.fillText(st.n >= 10000 ? `${(st.n / 10000).toFixed(st.n >= 100000 ? 0 : 1)} 萬` : String(st.n), tx + i * col, top + 158, col - 18);
-    c.fillStyle = "#98989d"; c.font = `34px ${FONT}`; c.fillText(st.label, tx + i * col, top + 208);
+    const cx = X + (i + 0.5) * col;
+    c.fillStyle = "#f2f2f7"; c.font = `700 56px ${FONT}`; c.fillText(st.n >= 10000 ? `${(st.n / 10000).toFixed(st.n >= 100000 ? 0 : 1)} 萬` : String(st.n), cx, numY + 50, col - 18);
+    c.fillStyle = "#98989d"; c.font = `34px ${FONT}`; c.fillText(st.label, cx, numY + 102);
   });
+  c.textAlign = "left";
   // 自介
   c.fillStyle = "#f2f2f7"; c.font = `40px ${FONT}`; bio.forEach((l, i) => c.fillText(l, X, bioY + 42 + i * 56));
   // 社群帳號

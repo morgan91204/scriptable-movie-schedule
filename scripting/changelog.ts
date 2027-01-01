@@ -8,6 +8,7 @@ export const CHANGELOG: ChangeEntry[] = [
     date: "2027/01/01",
     items: [
       { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，後面會接著放下週的新片" },
+      { kind: "better", text: "分享個人頁的圖卡換成跟個人頁一樣的五個數字：看過、今年、貼文、片單、特典" },
     ],
   },
   {

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.01-0920
+// @movie-schedule-app 電影行程 v2027.01.01-1010
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -4046,7 +4046,8 @@ var CHANGELOG = [
     id: "2027-01-01",
     date: "2027/01/01",
     items: [
-      { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，後面會接著放下週的新片" }
+      { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，後面會接著放下週的新片" },
+      { kind: "better", text: "分享個人頁的圖卡換成跟個人頁一樣的五個數字：看過、今年、貼文、片單、特典" }
     ]
   },
   {

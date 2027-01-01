@@ -7082,7 +7082,7 @@ export function agoLabel(at: number): string {
   if (m < 60 * 24 * 30) return `${Math.floor(m / 1440)} 天`;
   return noteDate(at);
 }
-export interface SocialCounts { films: number; notes: number; following: number; followers: number; gifts?: number; giftsPub?: number; year?: number /* 今年看過幾部 */; lists?: number /* 幾份片單 */ }
+export interface SocialCounts { films: number; notes: number; following: number; followers: number; gifts?: number; giftsPub?: number; year?: number /* 今年看過幾部 */; lists?: number /* 幾份片單 */; shown?: { films: number; notes: number; year: number; lists: number; gifts: number } /* 自己的才有：別人看得到的數字，分享圖卡用 */ }
 export const PROFILE_COLORS: { id: string; hex: string }[] = [
   { id: "blue", hex: "#0a84ff" }, { id: "green", hex: "#30b158" }, { id: "orange", hex: "#ff9f0a" }, { id: "red", hex: "#ff453a" },
   { id: "purple", hex: "#bf5af2" }, { id: "pink", hex: "#ff375f" }, { id: "teal", hex: "#40c8e0" }, { id: "gray", hex: "#8e8e93" },
