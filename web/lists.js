@@ -5,6 +5,7 @@
 // - 每部片只存片名鍵 k、片名 t、編號 i、年份 y。y 只有沒編號的片才存（用來分開同名的片，來自台灣的上映年）；有編號的顯示時照編號查，不把 TMDB 的年份存著。
 // - 管理員合併、分開、復原：片單裡的鍵不改寫，讀的時候用 keyNow 換成現在的鍵，復原後自己會回到原樣。
 // - 別人看「今年」只用最近一次觀影（較早的日期只有本人看得到），也不含只有自己看得到的片。
+import { FILM_SQL, isTv } from "../tools/tv-core.mjs";
 export const LIST_MAX = 30, LIST_FILMS = 100, LIST_NAME = 30, LIST_TEXT = 200, LIST_DAY = 10, LIKE_DAY = 200, LIKED_PAGE = 20;
 const FAN = 5; // 清單上疊幾張海報
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -39,6 +40,7 @@ const uniq = (films) => { const out = []; for (const f of films) if (!out.some((
 function filmsNow(ctx, films) {
   const { sql, keyNow } = ctx;
   return uniq(films.map((f) => {
+    if (isTv(f.k)) return { k: f.k, t: f.t }; // 影集：鍵就是編號
     const k = keyNow(sql, f.k, f.i);
     const i = f.i || (one(sql, "SELECT fid FROM film_keys WHERE k = ?", k) || {}).fid || "";
     return { k, t: f.t, ...(/^(tt|tm)\d/.test(i) ? { i } : {}), ...(!i && f.y ? { y: f.y } : {}) };
@@ -51,6 +53,7 @@ function filmsIn(ctx, list, old) {
   for (const x of Array.isArray(list) ? list : []) {
     const t = cleanTitle(x && x.t), i = /^(tt\d{6,10}|tm\d{1,9})$/.test(String((x && x.i) || "")) ? x.i : "";
     if (!t || !x || !okKey(x.k)) continue;
+    if (isTv(x.k)) { if (!out.some((o) => o.k === x.k)) out.push({ k: x.k, t }); continue; }
     const y = !i && Number.isInteger(x.y) && x.y > 1880 && x.y < 2100 ? x.y : 0;
     const f = { k: keyNow(sql, x.k, i), t, ...(i ? { i } : {}), ...(y ? { y } : {}) };
     if (out.some((o) => sameFilm({ ...o, k: keyNow(sql, o.k, o.i) }, f))) continue;
@@ -127,7 +130,7 @@ export function listsAdmin(ctx, b) {
 /** 這一年看過的（一部片一筆）。自己的：那一年裡最近的那一次（跟年度回顧同一個算法）；別人的：只看最近一次觀影 */
 export function yearRows(ctx, uid, year, self) {
   const y = String(year), years = {}, rows = [];
-  for (const r of all(ctx.sql, "SELECT * FROM entries WHERE uid = ? AND seen != ''" + (self ? "" : " AND priv = 0"), uid)) {
+  for (const r of all(ctx.sql, "SELECT * FROM entries WHERE uid = ? AND seen != '' AND " + FILM_SQL() + (self ? "" : " AND priv = 0"), uid)) {
     const vs = (self ? ctx.viewsOf(r) : [{ seen: r.seen, loc: r.loc, wth: r.wth, tm: r.tm }]).filter((v) => /^\d{4}-\d{2}/.test(v.seen || ""));
     for (const v of vs) years[v.seen.slice(0, 4)] = 1;
     const v = vs.filter((x) => x.seen.slice(0, 4) === y).sort((a, b) => (a.seen < b.seen ? 1 : a.seen > b.seen ? -1 : 0))[0];
@@ -150,7 +153,7 @@ export async function lists(ctx, op, b) {
     const who = u ? u.uid : uid, self = who === uid, now = thisYear(), year = Number(b.year) | 0 || now;
     if (year < 1900 || year > 2200) return json({ error: "bad year" }, 400);
     const { rows, years } = yearRows(ctx, who, year, self);
-    return json({ ok: true, self, year, now, years: Array.from(new Set([now, ...years])).sort((x, y) => y - x), user: u ? ctx.userOut(u) : null, list: rows.map((r) => ctx.entrySlim(sql, uid, r)), ...(self ? { undated: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ? AND (seen = '' OR seen = '?')", who).c } : {}) });
+    return json({ ok: true, self, year, now, years: Array.from(new Set([now, ...years])).sort((x, y) => y - x), user: u ? ctx.userOut(u) : null, list: rows.map((r) => ctx.entrySlim(sql, uid, r)), ...(self ? { undated: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ? AND (seen = '' OR seen = '?') AND " + FILM_SQL(), who).c } : {}) });
   }
   if (op === "lists") {
     if (b.liked) {

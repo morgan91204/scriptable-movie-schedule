@@ -13,6 +13,7 @@
     "esbuild": "^0.28.2",
     "linkedom": "^0.18.15",
     "mp4-muxer": "^5.2.2",
+    "opencc-js": "^1.4.2",
     "sharp": "^0.35.5",
     "three": "^0.180.0",
     "typescript": "^7.0.2"
