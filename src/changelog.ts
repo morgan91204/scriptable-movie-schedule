@@ -4,6 +4,13 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2027-01-01",
+    date: "2027/01/01",
+    items: [
+      { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，後面會接著放下週的新片" },
+    ],
+  },
+  {
     id: "2026-12-31q",
     date: "2026/12/31",
     items: [

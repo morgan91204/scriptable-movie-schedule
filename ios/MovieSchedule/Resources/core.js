@@ -334,6 +334,7 @@
     isLate: () => isLate,
     isLocalSrc: () => isLocalSrc,
     isMono: () => isMono,
+    isNextWeek: () => isNextWeek,
     isOffline: () => isOffline,
     isReissue: () => isReissue,
     isWatch: () => isWatch,
@@ -616,6 +617,8 @@
     wallLang: () => wallLang,
     watchSlim: () => watchSlim,
     weekFilms: () => weekFilms,
+    weekRail: () => weekRail,
+    weekRailTitle: () => weekRailTitle,
     weekStart: () => weekStart,
     weekday: () => weekday,
     withLabel: () => withLabel,
@@ -5247,8 +5250,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     };
   }
   var weekStart = (today = todayTPE()) => addDays(today, -(((/* @__PURE__ */ new Date(today + "T00:00:00Z")).getUTCDay() + 6) % 7));
-  function weekFilms(movies, upcoming, today = todayTPE(), recent = []) {
-    const from = weekStart(today), to = addDays(from, 6);
+  function weekFilms(movies, upcoming, today = todayTPE(), recent = [], next = false) {
+    const from = addDays(weekStart(today), next ? 7 : 0), to = addDays(from, 6);
     const inWeek = (r) => !!r && r >= from && r <= to;
     const upOf = {};
     for (const u of upcoming) upOf[communityKey(u.title)] ||= u;
@@ -5268,11 +5271,20 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       seen[k] = true;
       out.push({ key: "u|" + u.title + "|" + u.release, title: u.title, release: u.release, approx: !!u.approx, m: null, u, rating: u.rating || "", runtime: u.runtime || 0 });
     }
-    return out.sort((a, b) => b.release.localeCompare(a.release) || (b.m ? b.m.cinemaCount || 0 : -1) - (a.m ? a.m.cinemaCount || 0 : -1));
+    return out.sort((a, b) => (next ? a.release.localeCompare(b.release) : b.release.localeCompare(a.release)) || (b.m ? b.m.cinemaCount || 0 : -1) - (a.m ? a.m.cinemaCount || 0 : -1));
+  }
+  function weekRail(movies, upcoming, today = todayTPE(), recent = []) {
+    const now = weekFilms(movies, upcoming, today, recent);
+    return now.some((w) => w.release > today) ? now : [...now, ...weekFilms(movies, upcoming, today, recent, true)];
+  }
+  var isNextWeek = (release, today = todayTPE()) => release >= addDays(weekStart(today), 7);
+  function weekRailTitle(rows, today = todayTPE()) {
+    const n = rows.filter((r) => isNextWeek(r.release, today)).length;
+    return !n ? "本週新片" : n === rows.length ? "下週新片" : "本週・下週新片";
   }
   async function loadWeekFilms() {
     const [movies, upcoming, recent] = await Promise.all([loadMovies(), loadUpcoming().catch(() => []), loadRecentReleases()]);
-    return weekFilms(movies.filter((m) => !isAudio(m.title)), upcoming, todayTPE(), recent);
+    return weekRail(movies.filter((m) => !isAudio(m.title)), upcoming, todayTPE(), recent);
   }
   function hotFilms(movies, max = 20) {
     return movies.filter((m) => !m.comingSoon && !m.pre && !m.noShowToday && (m.cinemaCount || 0) > 0 && !comboIs(m.title)).sort((a, b) => (b.cinemaCount || 0) - (a.cinemaCount || 0)).slice(0, max).map((m) => ({ key: "m|" + m.slug, title: m.title, release: m.release || "", approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 }));
@@ -9127,7 +9139,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.01-0223",
+    version: "2027.01.01-0907",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -42,7 +42,7 @@ const themePage = (id, list) => async (p) => { await themeBox(p, id, list); awai
 const cardOf = (d, u, c) => { const x = { ...d, social: structuredClone(d.social) }; for (const k of ["me", "profile"]) { Object.assign(x.social[k].user, u); Object.assign(x.social[k].counts, c); } return x; };
 // 新增頁面時加在這裡：u＝網址、inn＝要登入、go＝怎麼走到
 const PAGES = {
-  home: SHOTS.home, movies: { go: async (p) => { await tab(p, "電影"); await settle(p, 1500); } }, soon: { go: sub("即將上映") }, old: { go: sub("歷年電影") }, fest: { go: sub("影展") },
+  home: SHOTS.home, homeWeek: { ...SHOTS.home, set: { homeRail: "week" } }, movies: { go: async (p) => { await tab(p, "電影"); await settle(p, 1500); } }, soon: { go: sub("即將上映") }, old: { go: sub("歷年電影") }, fest: { go: sub("影展") },
   film: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2500); } }, cinema: SHOTS.cinema,
   // 評分卡（沒登入＝沒記過；登入的示範帳號記過）、新增紀錄、我的紀錄（收著、按了更改）
   card: { url: SHOTS.film.url, go: cardAt }, cardMine: { url: SHOTS.film.url, inn: true, go: cardAt }, recOut: { url: SHOTS.film.url, go: async (p) => { await cardAt(p); await p.locator(".cm-ask .cm-num").nth(7).click(); await p.locator(".page.rec").waitFor(); await settle(p, 1500); } },

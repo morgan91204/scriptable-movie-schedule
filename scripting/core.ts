@@ -4724,8 +4724,8 @@ export interface WeekFilm { key: string; title: string; release: string; approx:
 export const weekStart = (today = todayTPE()): string => addDays(today, -((new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7));
 /** 從場次通的片和開眼的近期上映片單挑出這個星期上映的：同一部片只列一筆（場次通有的用場次通那一筆），連映場不算新片。
  *  排序：上映日新的在前，同一天的院數多的在前 */
-export function weekFilms(movies: TwMovie[], upcoming: UpcomingFilm[], today = todayTPE(), recent: { title: string; release: string }[] = []): WeekFilm[] {
-  const from = weekStart(today), to = addDays(from, 6);
+export function weekFilms(movies: TwMovie[], upcoming: UpcomingFilm[], today = todayTPE(), recent: { title: string; release: string }[] = [], next = false /* 改挑下個星期的（日期近的在前） */): WeekFilm[] {
+  const from = addDays(weekStart(today), next ? 7 : 0), to = addDays(from, 6);
   const inWeek = (r?: string) => !!r && r >= from && r <= to;
   const upOf: Record<string, UpcomingFilm> = {};
   for (const u of upcoming) upOf[communityKey(u.title)] ||= u;
@@ -4745,11 +4745,23 @@ export function weekFilms(movies: TwMovie[], upcoming: UpcomingFilm[], today = t
     seen[k] = true;
     out.push({ key: "u|" + u.title + "|" + u.release, title: u.title, release: u.release, approx: !!u.approx, m: null, u, rating: u.rating || "", runtime: u.runtime || 0 });
   }
-  return out.sort((a, b) => b.release.localeCompare(a.release) || (b.m ? b.m.cinemaCount || 0 : -1) - (a.m ? a.m.cinemaCount || 0 : -1));
+  return out.sort((a, b) => (next ? a.release.localeCompare(b.release) : b.release.localeCompare(a.release)) || (b.m ? b.m.cinemaCount || 0 : -1) - (a.m ? a.m.cinemaCount || 0 : -1));
+}
+/** 首頁那一排：這個星期的片都上映了（或這星期沒有新片），後面接著放下個星期的（使用者定的，2027-01-01） */
+export function weekRail(movies: TwMovie[], upcoming: UpcomingFilm[], today = todayTPE(), recent: { title: string; release: string }[] = []): WeekFilm[] {
+  const now = weekFilms(movies, upcoming, today, recent);
+  return now.some((w) => w.release > today) ? now : [...now, ...weekFilms(movies, upcoming, today, recent, true)];
+}
+/** 上映日是不是在下個星期（那一排的標題、海報上的日期用） */
+export const isNextWeek = (release: string, today = todayTPE()): boolean => release >= addDays(weekStart(today), 7);
+/** 那一排的標題：照實際放了哪幾個星期的片寫 */
+export function weekRailTitle(rows: { release: string }[], today = todayTPE()): string {
+  const n = rows.filter((r) => isNextWeek(r.release, today)).length;
+  return !n ? "本週新片" : n === rows.length ? "下週新片" : "本週・下週新片";
 }
 export async function loadWeekFilms(): Promise<WeekFilm[]> {
   const [movies, upcoming, recent] = await Promise.all([loadMovies(), loadUpcoming().catch(() => [] as UpcomingFilm[]), loadRecentReleases()]);
-  return weekFilms(movies.filter((m) => !isAudio(m.title)), upcoming, todayTPE(), recent); // 口述影像場不另外算一部新片
+  return weekRail(movies.filter((m) => !isAudio(m.title)), upcoming, todayTPE(), recent); // 口述影像場不另外算一部新片
 }
 /** 首頁的「熱映中」：已經上映、今天有場次、放映影城最多的片（跟現正上映清單照影城數排是同一個數字），連映場不算 */
 export function hotFilms(movies: TwMovie[], max = 20): WeekFilm[] {

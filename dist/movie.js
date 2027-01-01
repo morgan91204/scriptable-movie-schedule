@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.01-0223
+// @movie-schedule-app 電影行程 v2027.01.01-0907
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -815,8 +815,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fv-p b{word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;max-width:100%;margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35;text-align:center}
 .fv-p small{font-size:var(--t-cap2);line-height:1.35;color:var(--fg2);white-space:nowrap}.fv-p small.on{color:var(--accent);font-weight:600}
 .hwk-h{display:flex;align-items:center;justify-content:space-between;margin:0 var(--inset) var(--gap-s)}
-.hwk-t{margin:0;font-size:var(--t-body);font-weight:700;line-height:1.3}
-.hwk-more{display:flex;align-items:center;min-height:var(--h-s);font-size:var(--t-foot);font-weight:600;color:var(--accent)}
+.hwk-t{margin:0;word-break:keep-all;font-size:var(--t-body);font-weight:700;line-height:1.3}
+.hwk-more{display:flex;flex:none;white-space:nowrap;align-items:center;min-height:var(--h-s);font-size:var(--t-foot);font-weight:600;color:var(--accent)}
 .hwk-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:-4px calc(-1 * var(--gut)) -4px;padding:4px calc(var(--gut) + var(--inset))}
 .hwk-row::-webkit-scrollbar{display:none}
 .hwk-c{position:relative;display:flex;flex-direction:column;flex:none;width:112px;min-width:0}
@@ -4042,6 +4042,13 @@ var FMT_OF = back(FMT);
 
 // src/changelog.ts
 var CHANGELOG = [
+  {
+    id: "2027-01-01",
+    date: "2027/01/01",
+    items: [
+      { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，後面會接著放下週的新片" }
+    ]
+  },
   {
     id: "2026-12-31q",
     date: "2026/12/31",
