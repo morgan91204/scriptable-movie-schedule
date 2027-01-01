@@ -1296,9 +1296,10 @@ const canSee = (sql, viewer, u) => !!u.pub || u.uid === viewer || !!(viewer && o
 function counts(sql, uid, onlyPublic, full = false) {
   const w = onlyPublic ? " AND priv = 0" : "", y = String(thisYear());
   const f = FILM_SQL(); // 看過、今年只算電影；貼文連影集一起算（docs/rules/tv.md）
-  const e = one(sql, "SELECT SUM(" + f + ") AS films, SUM(x != '') AS notes, SUM(" + f + " AND (seen GLOB ?" + (onlyPublic ? "" : " OR more GLOB ?") + ")) AS year FROM entries WHERE uid = ?" + w, y + "-[0-9][0-9]*", ...(onlyPublic ? [] : [`*"seen":"${y}-[0-9][0-9]*`]), uid);
+  const e = one(sql, "SELECT SUM(" + f + ") AS films, SUM(NOT " + f + ") AS tv, SUM(x != '') AS notes, SUM(" + f + " AND (seen GLOB ?" + (onlyPublic ? "" : " OR more GLOB ?") + ")) AS year FROM entries WHERE uid = ?" + w, y + "-[0-9][0-9]*", ...(onlyPublic ? [] : [`*"seen":"${y}-[0-9][0-9]*`]), uid);
   return {
     films: e.films || 0,
+    ...(e.tv ? { tv: e.tv } : {}), // 記過影集的才有：個人頁才出現「電影｜影集」
     notes: e.notes || 0,
     // shown = 別人看得到的數字（分享出去的圖卡用這個，跟對方點進個人頁看到的一樣；不含只有自己看得到的）
     ...(full && !onlyPublic ? { shown: (({ films, notes, year, lists, gifts }) => ({ films, notes, year, lists, gifts }))(counts(sql, uid, true, true)) } : {}),

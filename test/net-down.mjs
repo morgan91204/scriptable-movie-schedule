@@ -35,7 +35,7 @@ async function run(name, { warm, mode, hours = 0, inn, back, scheme, max = 9 }) 
   const shot = (n) => (OUT ? p.screenshot({ path: `${OUT}/${name}-${n}.png` }) : 0), t0 = Date.now(); await p.goto("https://localhost/", { waitUntil: "commit" });
   await p.locator("#root .page").waitFor({ timeout: 20e3 }); while (Date.now() - t0 < 20e3 && await p.locator(LOAD).count()) await p.waitForTimeout(200);
   const s = (Date.now() - t0) / 1e3; ck(`${name}：首頁 ${s.toFixed(1)} 秒`, s < max, "太慢"); await shot("首頁");
-  for (const t of ["電影", "影城"]) {
+  for (const t of ["電影"]) { // 影城不再是頁籤（換成影集，清單是另一份資料）：這裡只看電影
     const s = await go(p, tab(p, t)), x = await text(p), n = await p.locator("#root .item").count(), bar = await p.locator(BAR).allInnerTexts(); await p.waitForTimeout(400); await shot(t);
     ck(`${name}：${t} ${s.toFixed(1)} 秒`, s < (warm ? max : 20), "太慢");
     if (warm) { ck(`${name}：${t}有清單（${n} 列）`, n >= 20, x.slice(0, 160)); ck(`${name}：${t}標明「${bar[0] || ""}」`, bar.length === 1 && SAY.test(bar[0]), JSON.stringify(bar)); }

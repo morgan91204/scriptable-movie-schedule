@@ -94,9 +94,13 @@ export interface Settings {
   favPub?: { m?: boolean; c?: boolean; i?: boolean; p?: boolean }; // 個人頁顯示收藏：開了哪幾種（伺服器上有一份清單） // 待看頁上「從收藏挑幾部加進來」的提示：看過、關掉了
   favIssuers?: string[]; // 收藏發行商（官方票房資料裡的名稱）
   feedSugOff?: boolean; // 社群「為你推薦」不顯示「你可能想追蹤」（只存在這台裝置）
-  favTab?: "c" | "m" | "p" | "i" | "-"; // 「我的收藏」看的是哪一種（影城／電影／影人／發行商；首頁和收藏頁共用；"-" 是舊版的「都收合」；只存在這台裝置）
+  favTab?: "c" | "m" | "t" | "p" | "i" | "-"; // 「我的收藏」看的是哪一種（影城／電影／影集／影人／發行商；首頁和收藏頁共用；"-" 是舊版的「都收合」；只存在這台裝置）
   favTourSeen?: number; // 看過首頁「我的收藏」的示範了
   favPeople?: FavPerson[]; // 收藏影人（TMDB 人物編號；名字、照片路徑是收藏當下的，顯示用）
+  favShows?: FavShow[]; // 收藏的影集（TMDB 影集編號）
+  watchShows?: FavShow[]; // 待看的影集
+  tvTourSeen?: number; // 看過「影集頁籤、依影城找」的示範了（每台裝置一次）
+  tvTab?: "hot" | "new" | "up"; // 影集頁籤上次看的分頁（只存在這台裝置）
   noticeOff?: number; // 首頁的站長公告卡片：按掉的是哪一則
   notifyCardOff?: number; // 首頁「開通知」的提醒：什麼時候按掉的（30 天內不再出現）
   yearCardOff?: number; // 首頁的年度回顧卡片：按掉的是哪一年的
@@ -204,6 +208,8 @@ export const notifyFavs = (s: Settings): { key: string; title: string; fid?: str
  *  記下片名、英文片名、海報，下檔後清單上還是看得到；fest = 從哪個影展收藏的（影展結束後也連得回去） */
 /** 收藏的影人：id = TMDB 人物編號（認人只看它），name／orig／img 是收藏當下的名字、原文名、TMDB 照片路徑 */
 export interface FavPerson { id: number; name: string; orig?: string; img?: string; at: number }
+/** 收藏、待看的一部影集：id = TMDB 影集編號；t 片名、p 海報路徑、y 首播年、a 動畫，都是加入當下的（顯示用） */
+export interface FavShow { id: number; t: string; p?: string; y?: number; a?: number; at: number }
 export interface FavMovie { key: string; title: string; en?: string; poster?: string; fest?: { id: string; film: string; name: string }; fid?: string; y?: number /* 這個編號的出品年 */; at: number }
 
 export type MapsApp = "apple" | "google";
@@ -462,9 +468,9 @@ export function saveSettings(s: Settings): void {
 // ── 用 Google 登入同步設定（網頁版）──
 const DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
 /** 會同步的設定：三種收藏、廣告時間、地圖、通知的選項。行事曆名稱是每台裝置各自的，不同步 */
-export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; watch?: FavMovie[]; favPub?: Settings["favPub"]; favIssuers?: string[]; favPeople?: FavPerson[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean; calPlain?: boolean; mt?: SyncTimes /* 單一設定各自最後改的時間 */ }
+export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; watch?: FavMovie[]; favPub?: Settings["favPub"]; favIssuers?: string[]; favPeople?: FavPerson[]; favShows?: FavShow[]; watchShows?: FavShow[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean; calPlain?: boolean; mt?: SyncTimes /* 單一設定各自最後改的時間 */ }
 export function syncPick(s: Settings): SyncData {
-  return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favPub: { m: !!(s.favPub || {}).m, c: !!(s.favPub || {}).c, i: !!(s.favPub || {}).i, p: !!(s.favPub || {}).p }, favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), plans: s.plans || [], afterOff: !!s.afterOff, calPlain: !!s.calPlain }; // 開關一律帶 true／false：關掉再打開時，另一台才會跟著改回來
+  return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favPub: { m: !!(s.favPub || {}).m, c: !!(s.favPub || {}).c, i: !!(s.favPub || {}).i, p: !!(s.favPub || {}).p }, favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], favShows: s.favShows || [], watchShows: s.watchShows || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), plans: s.plans || [], afterOff: !!s.afterOff, calPlain: !!s.calPlain }; // 開關一律帶 true／false：關掉再打開時，另一台才會跟著改回來
 }
 // ── 看完後提醒：加入行事曆的場次散場後，提醒記下這一場（只在 App 裡提醒，不推播）──
 /** 一筆加入行事曆的場次：t 片名、s 開演、e 預計散場（毫秒）、c 影城；sh 第一次提醒的時間、off 不用再提醒（按了「沒去看」、記好了） */
@@ -514,6 +520,19 @@ export function okFavPeople(list: unknown): FavPerson[] {
   }
   return out;
 }
+export const SHOWS_MAX = 200;
+/** 影集收藏、待看的清單把關：編號正整數、片名不能空、海報只收 TMDB 的路徑；最多 200 部 */
+export function okShows(list: unknown): FavShow[] {
+  const out: FavShow[] = [];
+  for (const x of Array.isArray(list) ? (list as Partial<FavShow>[]) : []) {
+    const id = Number(x && x.id), t = String((x && x.t) || "").slice(0, 100);
+    if (!Number.isInteger(id) || id <= 0 || id > 999999999 || !t || isTv(t) || out.some((y) => y.id === id)) continue;
+    const p = /^\/[\w.-]+$/.test(String(x.p || "")) ? String(x.p) : "", y = Number(x.y) || 0;
+    out.push({ id, t, ...(p ? { p } : {}), ...(y > 1900 && y < 2200 ? { y } : {}), ...(x.a ? { a: 1 } : {}), at: Number(x.at) || 0 });
+    if (out.length >= SHOWS_MAX) break;
+  }
+  return out;
+}
 /** 把伺服器上的那一份整個套用到這台（另一台改過之後，這台開啟時用） */
 export function syncApply(s: Settings, r: Partial<SyncData>): Settings {
   const out: Settings = { ...s };
@@ -525,6 +544,8 @@ export function syncApply(s: Settings, r: Partial<SyncData>): Settings {
   if (r.favPub && typeof r.favPub === "object") out.favPub = { m: !!r.favPub.m, c: !!r.favPub.c, i: !!r.favPub.i, p: !!r.favPub.p };
   if (Array.isArray(r.favIssuers)) out.favIssuers = issuersNow(r.favIssuers.filter((x) => typeof x === "string"));
   if (Array.isArray(r.favPeople)) out.favPeople = okFavPeople(r.favPeople);
+  if (Array.isArray(r.favShows)) out.favShows = okShows(r.favShows);
+  if (Array.isArray(r.watchShows)) out.watchShows = okShows(r.watchShows);
   if (typeof r.ads === "number") out.ads = r.ads;
   if (r.maps === "apple" || r.maps === "google") out.maps = r.maps;
   if (r.notify && typeof r.notify === "object") out.notify = r.notify;
@@ -545,6 +566,8 @@ export function syncMerge(local: Settings, r: Partial<SyncData>): Settings {
     watch: favJoin(remote.watch, local.watch).slice(0, WATCH_MAX),
     favIssuers: issuersNow([...(remote.favIssuers || []), ...(local.favIssuers || [])]),
     favPeople: uniq([...(remote.favPeople || []), ...(local.favPeople || [])], (x) => String(x.id)),
+    favShows: uniq([...(remote.favShows || []), ...(local.favShows || [])], (x) => String(x.id)).slice(0, SHOWS_MAX),
+    watchShows: uniq([...(remote.watchShows || []), ...(local.watchShows || [])], (x) => String(x.id)).slice(0, SHOWS_MAX),
   };
 }
 
@@ -596,6 +619,8 @@ export function syncJoin(base: SyncData, mine: SyncData, theirs: SyncData, their
     favMovies: films("favMovies", 200), watch: films("watch", WATCH_MAX),
     favIssuers: issuersNow(syncList(base.favIssuers || [], mine.favIssuers || [], theirs.favIssuers || [], id, false)),
     favPeople: syncList(base.favPeople || [], mine.favPeople || [], theirs.favPeople || [], (a, b) => a.id === b.id, false).slice(0, 200),
+    favShows: syncList(base.favShows || [], mine.favShows || [], theirs.favShows || [], (a, b) => a.id === b.id, true).slice(0, SHOWS_MAX),
+    watchShows: syncList(base.watchShows || [], mine.watchShows || [], theirs.watchShows || [], (a, b) => a.id === b.id, true).slice(0, SHOWS_MAX),
     plans: syncList(base.plans || [], mine.plans || [], theirs.plans || [], (a, b) => a.t === b.t && a.s === b.s, true, planBoth).slice(0, 30),
   };
   const mt: SyncTimes = {}, tm = (d: SyncData, k: keyof SyncTimes) => Number((d.mt || {})[k]) || 0;
@@ -618,7 +643,7 @@ export function syncSent(base: SyncData, sent: SyncData, theirs: SyncData): Sync
   const out: any = {
     ...base, mt: { ...(base.mt || {}) }, favorites: rows(base.favorites, sent.favorites, theirs.favorites, id), favIssuers: rows(base.favIssuers, sent.favIssuers, theirs.favIssuers, id),
     favMovies: rows(base.favMovies, sent.favMovies, theirs.favMovies, syncFilm), watch: rows(base.watch, sent.watch, theirs.watch, syncFilm),
-    favPeople: rows(base.favPeople, sent.favPeople, theirs.favPeople, (a, b) => a.id === b.id), plans: rows(base.plans, sent.plans, theirs.plans, (a, b) => a.t === b.t && a.s === b.s),
+    favPeople: rows(base.favPeople, sent.favPeople, theirs.favPeople, (a, b) => a.id === b.id), favShows: rows(base.favShows, sent.favShows, theirs.favShows, (a, b) => a.id === b.id), watchShows: rows(base.watchShows, sent.watchShows, theirs.watchShows, (a, b) => a.id === b.id), plans: rows(base.plans, sent.plans, theirs.plans, (a, b) => a.t === b.t && a.s === b.s),
   };
   for (const k of SYNC_ONE) if (syncSig(sent[k]) === syncSig(theirs[k])) { out[k] = sent[k]; if (sent.mt && sent.mt[k]) out.mt[k] = sent.mt[k]; }
   return out;
@@ -626,7 +651,7 @@ export function syncSent(base: SyncData, sent: SyncData, theirs: SyncData): Sync
 /** 換成這一版之前就登入的裝置沒有「上次同步的內容」：上次同步之後才加的當成新增，其餘照伺服器的（跟以前一樣） */
 export function syncGuess(mine: SyncData, at: number): SyncData {
   const old = <T extends SyncRow>(l: T[] | undefined): T[] => (l || []).filter((x) => !(rowAt(x) > at));
-  return { ...mine, favMovies: old(mine.favMovies), watch: old(mine.watch), favPeople: old(mine.favPeople) };
+  return { ...mine, favMovies: old(mine.favMovies), watch: old(mine.watch), favPeople: old(mine.favPeople), favShows: old(mine.favShows), watchShows: old(mine.watchShows) };
 }
 /** 合好的套用到這台：直接改 s（開著的頁面還拿著它），提醒的那幾筆沿用原本的物件 */
 export function syncInto(s: Settings, d: SyncData): void {
@@ -799,6 +824,31 @@ export function dropStaleCaches(version: string): void {
     cacheSet("cache-version.txt", version);
   } catch (_) {}
 }
+
+/** 讀 data 分支上一個不大、整份讀的 JSON 檔（影集清單、影集評分）：ttl 內用手機上那一份，讀不到也先用舊的（最多 keep 毫秒）；ok 檢查格式 */
+const jsonMem: Record<string, { at: number; job: Promise<unknown> }> = {};
+export function dataJson<T>(file: string, ttl: number, ok: (d: any) => boolean, keep = 7 * 864e5): Promise<T | null> {
+  const hit = jsonMem[file];
+  if (hit && Date.now() - hit.at < Math.min(ttl, 1800e3)) return hit.job as Promise<T | null>;
+  const job = (async (): Promise<T | null> => {
+    let disk: { at: number; d: T } | null = null;
+    try { disk = JSON.parse(cacheGet(file) || "null"); } catch (_) {}
+    if (disk && !ok(disk.d)) disk = null;
+    if (disk && Date.now() - keptAt(file, disk.at) < ttl) return disk.d;
+    try {
+      if (disk && (await dataSame(file, file, disk.at, ttl))) return disk.d;
+      const r = await dataGet(`${DATA_BASE}${file}?t=${Math.floor(Date.now() / 1800e3)}`, disk);
+      if (disk && r.status === 200 && r.v && r.v === heldVer(file, disk.at)) { dataKeep(file, file, disk.at, r.v, ttl); return disk.d; }
+      const d = r.status === 200 ? (JSON.parse(r.body) as T) : null;
+      if (d && ok(d)) { const now = Date.now(); cacheSet(file, JSON.stringify({ at: now, d })); dataNote(file, now, r.v); return d; }
+    } catch (_) {}
+    if (jsonMem[file]) jsonMem[file].at = Date.now() - Math.min(ttl, 1800e3) + 60e3; // 沒讀到：一分鐘後才再試（同一頁補畫時每次都重讀，會一直停在「讀取中…」）
+    return disk && Date.now() - disk.at < keep ? disk.d : null;
+  })();
+  jsonMem[file] = { at: Date.now(), job };
+  return job;
+}
+export const dataJsonDrop = (file: string): void => { delete jsonMem[file]; };
 
 // ───────────────────────── 每月主題的名單 ─────────────────────────
 /** 某個主題有哪些片算（tools/month.mjs 排的，伺服器判斷也用同一份）：回片名鍵的集合；讀不到回 null。打開主題頁、新增紀錄時才讀 */
@@ -1973,7 +2023,43 @@ const memoStr = (fn: (t: string) => string) => {
     return v;
   };
 };
-export const normTitle = memoStr((t: string) =>
+// ── 影集 ──
+// 影集不用片名認：鍵是 tv:<TMDB 影集編號>，整個 App 把這個鍵當成它的「片名」傳（評分、貼文、收藏的函式都收片名），
+// 所以片名鍵、去裝飾字這些函式遇到它一律原樣回傳；畫面上要顯示時用 shownTitle 換成真正的片名。規則在 docs/rules/tv.md
+export const TV_KEY = /^tv:[1-9]\d{0,8}$/;
+export const isTv = (k: unknown): boolean => typeof k === "string" && TV_KEY.test(k);
+export const tvKey = (id: number): string => "tv:" + id;
+export const tvId = (k: unknown): number => (isTv(k) ? Number(String(k).slice(3)) : 0);
+/** 清單上的一部影集：t 片名、y 首播年、c 國家、p 海報（TMDB 的路徑）、a 是不是動畫、o 原文片名 */
+export interface TvBrief { id: number; t: string; y?: number; c?: string; p?: string; a?: number; o?: string }
+const tvMem: Record<number, TvBrief> = {};
+let tvSeeded = false, tvSaveJob = 0;
+const TV_NAMES = "tv-names.json", TV_NAMES_MAX = 600;
+function tvSeed(): void {
+  if (tvSeeded) return;
+  tvSeeded = true;
+  try { for (const b of JSON.parse(platform().cacheGet(TV_NAMES) || "[]") as TvBrief[]) if (b && b.id > 0 && b.t && !tvMem[b.id]) tvMem[b.id] = b; } catch (_) {}
+}
+/** 記下這部影集的片名、海報（伺服器回的紀錄、清單、搜尋結果都會經過這裡）；只給片名的不蓋掉已經有的海報 */
+export function tvNote(b: Partial<TvBrief> & { id: number }): void {
+  const id = Number(b.id), t = String(b.t || "").trim();
+  if (!(id > 0) || !t || isTv(t)) return;
+  tvSeed();
+  const had = tvMem[id], next: TvBrief = { ...(had || {}), id, t };
+  if (b.y) next.y = b.y; if (b.c) next.c = b.c; if (b.a !== undefined) next.a = b.a ? 1 : 0; if (b.o) next.o = b.o;
+  if (b.p && /^\/[\w.-]+$/.test(b.p)) next.p = b.p;
+  if (had && JSON.stringify(had) === JSON.stringify(next)) return;
+  tvMem[id] = next;
+  if (!tvSaveJob) { tvSaveJob = 1; delay(800).then(() => { tvSaveJob = 0; try { platform().cacheSet(TV_NAMES, JSON.stringify(Object.values(tvMem).slice(-TV_NAMES_MAX))); } catch (_) {} }); }
+}
+export const tvKnown = (k: unknown): TvBrief | null => { tvSeed(); return tvMem[typeof k === "number" ? k : tvId(k)] || null; };
+/** 畫面上顯示的片名：影集的鍵換成它的片名（還不知道的寫「影集」），電影照原樣 */
+export const shownTitle = (title: string): string => (isTv(title) ? (tvKnown(title) || { t: "影集" }).t : title);
+(globalThis as any).__tvName = (s: string): string => (isTv(s) ? shownTitle(s) : s);
+/** 清單上的灰色標籤 */
+export const tvTag = (b?: { a?: number } | null): string => (b && b.a ? "TV 動畫" : "影集");
+
+export const normTitle = memoStr((t: string) => isTv(t) ? t :
   t
     .toLowerCase()
     .replace(/[\s:：·・\-–—_＿!！?？,，.。'"’‘“”「」『』《》〈〉＜＞<>()（）\[\]【】／/]/g, "")
@@ -2068,10 +2154,12 @@ export const isAudio = (t: string): boolean => /口述影像/.test(String(t || "
 /** 口述影像場 → 原片的片名；其他的照原樣（黑白版也照原樣，它是另一部作品） */
 export const filmTitle = (t: string): string => {
   const s = String(t || "");
+  if (isTv(s)) return s;
   return isAudio(s) ? s.replace(/\s*[（(\[【]\s*口述影像(?:版|場)?\s*[）)\]】]\s*|口述影像(?:版|場)?/g, " ").replace(/^[\s\-－–—:：]+|[\s\-－–—:：]+$/g, "").replace(/\s+/g, " ") || s : s;
 };
 export const baseTitle = memoStr(baseTitleRaw);
 function baseTitleRaw(t: string): string {
+  if (isTv(t)) return t;
   if (isAudio(t)) { const o = filmTitle(t); return o !== t ? `${baseTitleRaw(o)} 口述影像` : o.trim(); }
   if (isMono(t)) { const o = monoCut(t); return o ? `${baseTitleRaw(o)} 黑白版` : String(t || "").trim(); }
   let s = String(t || "").replace(/[《》]/g, "").trim();
@@ -2987,6 +3075,7 @@ const latestPosterYear = (yp: Record<string, string>, nt: string): string => pos
 /** 連映場只能放一張海報的地方：用第一部的（TMDB 的圖）；還沒認定是哪幾部就不放，不用整串片名去猜 */
 const comboPoster = (title: string): string => { const c = comboOf(title); return c && c[0].p ? "https://image.tmdb.org/t/p/w500" + c[0].p : ""; };
 export function posterLight(title: string, release?: string): Promise<string> {
+  if (isTv(title)) return tvThumbUrl(title);
   title = filmTitle(title);
   if (comboIs(title)) return Promise.resolve(comboPoster(title));
   if (!release) release = releaseOf(title) || undefined; // 沒帶上映日期來問的（片單、收藏…）：跟電影頁用同一個年份找
@@ -3053,6 +3142,7 @@ export function posterLight(title: string, release?: string): Promise<string> {
  *  不走 IMDb（會連評分一起查）和預告縮圖（會搜 YouTube）那兩段。找不到先回預告縮圖或空白，也不記成「查過沒有」：
  *  點進電影頁時照樣完整查，查到的記住（posterFinal），回到清單就是同一張 */
 export function moviePoster(title: string, slug?: string, en?: string, release?: string, quick = false): Promise<string> {
+  if (isTv(title)) return tvThumbUrl(title, 342);
   if (isAudio(title)) { title = filmTitle(title); slug = undefined; }
   if (comboIs(title)) return Promise.resolve(comboPoster(title));
   // 沒帶上映日期來問的（首頁、搜尋、收藏…）：用票房資料裡這部片的上映日，跟電影頁用同一個年份找，才會是同一張
@@ -4909,6 +4999,7 @@ export async function movieGenres(title: string, release?: string): Promise<stri
 }
 /** 同一件事，回傳完整的類別代號（movieGenres 只留前 3 個中文名）：要照類別判斷時用這個 */
 export async function movieGenreCodes(title: string, release?: string): Promise<number[]> {
+  if (isTv(title)) return []; // 影集的類別跟著影集編號（src/tv.ts），不用片名找
   title = filmTitle(title);
   // 順序跟清單的類別篩選（movieBoard 的 gOf）一樣：管理員核可的 → 年度總表（片名＋上映年）→ 上映中那份資料。
   // 兩邊順序不同的話，同一部片在清單和電影頁可能顯示不同的類別
@@ -6804,7 +6895,7 @@ export function deviceId(): string {
   cacheSet("device-id.txt", id);
   return id;
 }
-export const communityKey = (title: string) => normTitle(baseTitle(title)).slice(0, 120);
+export const communityKey = (title: string) => (isTv(title) ? title : normTitle(baseTitle(title)).slice(0, 120));
 
 // ── 帳號（只有網頁版有 Google 登入）：登入後，評分、標籤、貼文改用帳號身分（一個帳號一票，不分裝置），
 //    另外記進「我的片單」；個人頁公開的話，貼文旁邊會顯示暱稱。沒登入的人照舊用裝置的匿名代號。
@@ -6829,6 +6920,7 @@ export async function socialCall(op: string, body: Record<string, unknown> = {})
   const token = accountToken ? accountToken() : "";
   // 會留下紀錄的動作（評分、貼文、片單、特典）：帶上這部片的電影編號，伺服器跟著片名鍵一起記
   if (FID_OPS[op] && typeof body.m === "string" && !body.fid) { const fid = await fidForKey(body.m).catch(() => ""); if (fid) body = { ...body, fid }; }
+  body = tvOut({ ...body, tv: 1 }) as Record<string, unknown>; // 新版認得影集：伺服器才會把影集的紀錄、貼文給這一台
   const r = await sendText(`${siteApi()}/api/social/${op}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token, ...body } : { d: deviceId(), ...body }) });
   let data: any = null;
   try { data = JSON.parse(r.body); } catch (_) {}
@@ -6843,11 +6935,29 @@ export async function social<T = any>(op: string, body: Record<string, unknown> 
   const r = await socialCall(op, body);
   if (r.status !== 200 || !r.data) { const why = String((r.data && r.data.error) || ""); throw new Error(SOCIAL_ERR[why] || (/[\u4e00-\u9fff]/.test(why) ? why : "暫時連不上，請稍後再試")); } // 伺服器寫的中文原因照樣顯示
   // 片單多了（或改了）一筆：評分、記觀影、發文。待看清單靠這個知道「看過了」
-  if (entryHook && typeof body.m === "string" && body.m && ((op === "entry" && (r.data as any).entry) || (op === "vote" && Number(body.s) > 0) || op === "note-add")) { try { entryHook(body.m, String(body.title || "")); } catch (_) {} }
-  return r.data as T;
+  if (entryHook && typeof body.m === "string" && body.m && ((op === "entry" && (r.data as any).entry) || (op === "vote" && Number(body.s) > 0) || op === "note-add")) { try { entryHook(body.m, String(body.title || ""), typeof body.sn === "number" ? body.sn : undefined); } catch (_) {} }
+  return tvIn(r.data) as T;
 }
-let entryHook: ((k: string, title: string) => void) | null = null;
-export const onEntryWrite = (f: (k: string, title: string) => void): void => { entryHook = f; };
+/** 伺服器回的資料：鍵是影集的那幾筆，片名記下來、換成鍵（之後整個 App 都拿這個鍵當片名用，才不會寫到同名的電影底下） */
+export function tvIn<T>(x: T, depth = 0): T {
+  if (!x || typeof x !== "object" || depth > 8) return x;
+  if (Array.isArray(x)) { for (const v of x) tvIn(v, depth + 1); return x; }
+  const o = x as any, k: string = isTv(o.k) ? o.k : isTv(o.m) ? o.m : "";
+  if (k) for (const f of ["title", "t"]) if (typeof o[f] === "string" && o[f] && !isTv(o[f])) { tvNote({ id: tvId(k), t: o[f] }); o[f] = k; }
+  for (const key of Object.keys(o)) if (o[key] && typeof o[key] === "object") tvIn(o[key], depth + 1);
+  return x;
+}
+/** 送給伺服器的資料：反過來，影集的鍵換回片名（伺服器存的是片名） */
+function tvOut(x: unknown, depth = 0): unknown {
+  if (!x || typeof x !== "object" || depth > 6) return x;
+  if (Array.isArray(x)) return x.map((v) => tvOut(v, depth + 1));
+  const o = x as Record<string, unknown>, out: Record<string, unknown> = {}, k = String(isTv(o.k) ? o.k : isTv(o.m) ? o.m : "");
+  for (const key of Object.keys(o)) out[key] = (key === "title" || key === "t") && k && isTv(o[key]) ? shownTitle(k) : tvOut(o[key], depth + 1);
+  return out;
+}
+let entryHook: ((k: string, title: string, sn?: number) => void) | null = null;
+/** sn = 影集這次記的是看完第幾季（有填才有） */
+export const onEntryWrite = (f: (k: string, title: string, sn?: number) => void): void => { entryHook = f; };
 /** 問過要不要取暱稱、使用者按了「稍後再說」：記在這台，之後評分、發文不再跳出來問（設定 → 我的片單 隨時可以設） */
 export const profileSkipped = (): boolean => cacheGet("profile-skip.txt") === "1";
 export const setProfileSkipped = (on: boolean): void => cacheSet("profile-skip.txt", on ? "1" : "");
@@ -6863,7 +6973,7 @@ export interface InviteWho { user: { name: string; color: string; emoji?: string
 export const WATCH_HOW: { id: string; label: string }[] = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
 export const howLabel = (how?: string[]): string => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
 /** 一次觀影：哪一天、在哪裡、跟誰（只有自己的片單拿得到每一次；最近的排最前面） */
-export interface Viewing { seen: string; loc?: string; tm?: string /* 場次時間 HH:MM（在影城看的才有，只給本人） */; w: { name: string; color: string; emoji?: string; ph?: string; mb?: number }[] }
+export interface Viewing { seen: string; loc?: string; tm?: string /* 場次時間 HH:MM（在影城看的才有，只給本人） */; sn?: number /* 影集：看完第幾季 */; w: { name: string; color: string; emoji?: string; ph?: string; mb?: number }[] }
 /** 一筆紀錄的每一次觀影（自己的片單）。沒有分次的資料就當成一次（三欄上的那一次） */
 export function viewingsOf(e?: DiaryEntry | null): Viewing[] {
   if (!e) return [];
@@ -6934,7 +7044,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "wfilt" | "stream" | "streamgo" | "pick" | "pickgo" | "pkfilm" | "pknow" | "pknowgo" | "textsize" | "mcard" | "mshare" | "lopen" | "lshare" | "lsave" | "llink" | "yrlist" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "bvideo" | "bvshare" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin" | "ncpush" | "nccard" | "nclist" | "ntev" | "ntfav" | "ntppl" | "ntweek" | "ntfest" | "ntsoc" | "monthnews" | "monthbox" | "monthfilm" | "monthpost" | "railfilm" | "railnext" | "railpop" | "railall" | "pkall" | "recsave" | "lnew" | "llike" | "addrcopy" | "evrep" | "threads"): void {
+export function useEvent(e: "tvtab" | "tvopen" | "tvstream" | "tvstreamgo" | "tvshare" | "tvtour" | "tvfind" | "wfilt" | "stream" | "streamgo" | "pick" | "pickgo" | "pkfilm" | "pknow" | "pknowgo" | "textsize" | "mcard" | "mshare" | "lopen" | "lshare" | "lsave" | "llink" | "yrlist" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "bvideo" | "bvshare" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin" | "ncpush" | "nccard" | "nclist" | "ntev" | "ntfav" | "ntppl" | "ntweek" | "ntfest" | "ntsoc" | "monthnews" | "monthbox" | "monthfilm" | "monthpost" | "railfilm" | "railnext" | "railpop" | "railall" | "pkall" | "recsave" | "lnew" | "llike" | "addrcopy" | "evrep" | "threads"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {
@@ -7084,7 +7194,7 @@ export function agoLabel(at: number): string {
   if (m < 60 * 24 * 30) return `${Math.floor(m / 1440)} 天`;
   return noteDate(at);
 }
-export interface SocialCounts { films: number; notes: number; following: number; followers: number; gifts?: number; giftsPub?: number; year?: number /* 今年看過幾部 */; lists?: number /* 幾份片單 */; shown?: { films: number; notes: number; year: number; lists: number; gifts: number } /* 自己的才有：別人看得到的數字，分享圖卡用 */ }
+export interface SocialCounts { films: number; tv?: number /* 記過幾部影集（有才有） */; notes: number; following: number; followers: number; gifts?: number; giftsPub?: number; year?: number /* 今年看過幾部 */; lists?: number /* 幾份片單 */; shown?: { films: number; notes: number; year: number; lists: number; gifts: number } /* 自己的才有：別人看得到的數字，分享圖卡用 */ }
 export const PROFILE_COLORS: { id: string; hex: string }[] = [
   { id: "blue", hex: "#0a84ff" }, { id: "green", hex: "#30b158" }, { id: "orange", hex: "#ff9f0a" }, { id: "red", hex: "#ff453a" },
   { id: "purple", hex: "#bf5af2" }, { id: "pink", hex: "#ff375f" }, { id: "teal", hex: "#40c8e0" }, { id: "gray", hex: "#8e8e93" },
@@ -7286,7 +7396,7 @@ export interface StreamAt { name: string; logo: string; how: string[]; url: stri
 /** local = 本土平台（Hami、friDay、LiTV）的資料讀到了沒 */
 export interface StreamHit { tm: number; list: StreamAt[]; local: boolean }
 /** 平台名稱照我們的寫法（跟「在哪裡看」那份清單一致） */
-const STREAM_NAME: Record<string, string> = { "Disney Plus": "Disney+", "Amazon Prime Video": "Prime Video", Catchplay: "CATCHPLAY+", "PTS +": "公視+", "Apple TV": "Apple TV+", "Apple TV Store": "Apple TV" };
+export const STREAM_NAME: Record<string, string> = { "Disney Plus": "Disney+", "Amazon Prime Video": "Prime Video", Catchplay: "CATCHPLAY+", "PTS +": "公視+", "Apple TV": "Apple TV+", "Apple TV Store": "Apple TV" };
 /** 本土平台（streams-tw.json，tools/streams.mjs 整理）：TMDB 編號 → [平台的片號, 方式代號] */
 type StreamsOne = Record<string, [number | string, string]>;
 export type StreamsTw = { updated: number; hami: StreamsOne; fri: StreamsOne; litv?: StreamsOne };
@@ -7413,7 +7523,7 @@ let catalogKnowFail = 0;
 export async function catalogKnow(titles: string[], wait = false): Promise<void> {
   const st = catalogStore();
   // wait = 盤點用：一定要問到（不看一天內問過沒有、不設 2.5 秒上限、前一批失敗也照問），不然片庫裡有的片會被當成「沒有編號」
-  const ask = Array.from(new Set(titles.filter((t) => { const k = communityKey(t), had = st.films[k]; return t && (!had || (!wait && catalogBare(had))) && (wait || !(Date.now() - (st.miss[k] || 0) < 86400e3)); }))).slice(0, 60);
+  const ask = Array.from(new Set(titles.filter((t) => { const k = communityKey(t), had = st.films[k]; return t && !isTv(t) && (!had || (!wait && catalogBare(had))) && (wait || !(Date.now() - (st.miss[k] || 0) < 86400e3)); }))).slice(0, 60);
   if (!ask.length || (!wait && Date.now() - catalogKnowFail < 60e3)) return; // 剛問失敗（連不上、逾時）：一分鐘內不再問，畫面每補畫一次就重問只會拖慢海報
   const r = await Promise.race([socialCall("film-get", { ts: ask }).catch(() => null), delay(wait ? 30000 : 2500).then(() => null)]);
   if (!r || r.status !== 200 || !r.data) { if (wait) throw new Error("片庫暫時查不到"); catalogKnowFail = Date.now(); return; }
@@ -7588,6 +7698,7 @@ export function favFix(s: Settings): void {
 }
 /** 這部片的評分、貼文、片單、特典、收藏存在哪個鍵底下（不等網路）。release = 上映日或年份；沒給就用電影頁記下的那一年 */
 export function dataKey(title: string, release?: string | number | null): string {
+  if (isTv(title)) return title; // 影集：鍵就是它自己
   const k = communityKey(filmTitle(title)); // 口述影像場跟原片是同一部：評分、貼文、收藏放在一起
   aliasSeed();
   const y = Number(String(release || "").slice(0, 4)) || filmHints[k] || 0;
@@ -7617,6 +7728,7 @@ export async function fidsFor(keys: string[]): Promise<Record<string, string>> {
   return out;
 }
 async function fidForKey(k: string): Promise<string> {
+  if (isTv(k)) return ""; // 影集沒有電影編號
   if (dataFid[k]) return dataFid[k];
   const got = await Promise.race([loadFilmIndex().then((r) => r.ix), delay(1500).then(() => null)]).catch(() => null);
   const ix = got || filmIxNow;
@@ -7734,6 +7846,17 @@ export async function audioTwin(title: string): Promise<TwMovie | null> {
   if (comboIs(title)) return null;
   const a = isAudio(title), k = communityKey(filmTitle(title));
   return (await loadMovies().catch(() => [] as TwMovie[])).find((m) => isAudio(m.title) !== a && communityKey(filmTitle(m.title)) === k) || null;
+}
+/** 片名完全相同的電影（影集頁的「同名電影」）：上映中 → 即將上映 → 歷年最新的一部；沒有回 null。只拿來放一列連結，不拿來認片 */
+export async function twFilmOfTitle(name: string): Promise<TwFilm | null> {
+  const k = communityKey(name);
+  if (!k || isTv(name)) return null;
+  const { movies, soon, years } = await loadFilmIndex();
+  const is = (t: string) => !isAudio(t) && !isMono(t) && !comboIs(t) && communityKey(t) === k;
+  const m = movies.find((x) => is(x.title)); if (m) return { kind: "now", m };
+  const u = soon.find((x) => is(x.title)); if (u) return { kind: "soon", u };
+  const x = years.filter((v) => is(v.name)).sort((a, b) => String(b.release || "").localeCompare(String(a.release || "")))[0];
+  return x ? { kind: "year", x } : null;
 }
 /** 這部片的另一個版本：原版 → 黑白版、黑白版 → 原版（照片名找，上映年差兩年以內）。上映中 → 即將上映 → 歷年 */
 export async function monoTwin(title: string, release?: string): Promise<TwFilm | null> {
@@ -8758,4 +8881,34 @@ export function shareText(p: { movie: { title: string }; version: { label: strin
     p.address ? `🏠 ${p.address}` : "",
     `🗺 ${maps}`,
   ].filter(Boolean).join("\n");
+}
+
+// ── 影集：只知道片名的補上海報、年份 ──
+const briefAsked: Record<number, number> = {};
+let briefJob: Promise<void> | null = null, briefWant: number[] = [];
+/** 只知道片名的影集（伺服器回的紀錄、貼文、片單）補上海報、年份：一次最多問 60 部，問過的 10 分鐘內不再問 */
+export function tvNeed(keys: (string | number)[]): Promise<void> | null {
+  const now = Date.now();
+  for (const k of keys) {
+    const id = typeof k === "number" ? k : tvId(k), b = id ? tvKnown(id) : null;
+    if (!id || (b && b.p) || (briefAsked[id] && now - briefAsked[id] < 600e3) || briefWant.includes(id)) continue;
+    briefWant.push(id);
+  }
+  if (!briefWant.length) return briefJob;
+  if (briefJob) return briefJob;
+  briefJob = (async () => {
+    await new Promise<void>((r) => Promise.resolve().then(() => r())); // 同一次畫面要的湊成一批
+    while (briefWant.length) {
+      const ids = briefWant.splice(0, 60);
+      for (const id of ids) briefAsked[id] = Date.now();
+      try { const r = await social<{ shows: Record<string, TvBrief> }>("tv-brief", { ids }); for (const b of Object.values(r.shows || {})) if (b && b.id > 0 && b.t) tvNote(b); } catch (_) { /* 這次沒補到：畫面照樣有片名 */ }
+    }
+  })().finally(() => { briefJob = null; });
+  return briefJob;
+}
+/** 影集的小海報（清單、貼文卡、紀錄共用的 posterLight 遇到影集鍵走這裡）：不知道的先問一次 */
+async function tvThumbUrl(key: string, w = 185): Promise<string> {
+  let b = tvKnown(key);
+  if (!b || !b.p) { await tvNeed([key]); b = tvKnown(key); }
+  return b && b.p && /^\/[\w.-]+$/.test(b.p) ? `https://image.tmdb.org/t/p/w${w}${b.p}` : "";
 }

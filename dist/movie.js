@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.01-1046
+// @movie-schedule-app 電影行程 v2027.01.01-1145
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -72,7 +72,27 @@ var memoStr = (fn) => {
     return v;
   };
 };
-var normTitle = memoStr((t) => t.toLowerCase().replace(/[\s:：·・\-–—_＿!！?？,，.。'"’‘“”「」『』《》〈〉＜＞<>()（）\[\]【】／/]/g, "").replace(/[祕臺裏艶羣峯砲]/g, (c) => VARIANTS[c] || c));
+var TV_KEY = /^tv:[1-9]\d{0,8}$/;
+var isTv = (k) => typeof k === "string" && TV_KEY.test(k);
+var tvId = (k) => isTv(k) ? Number(String(k).slice(3)) : 0;
+var tvMem = {};
+var tvSeeded = false;
+var TV_NAMES = "tv-names.json";
+function tvSeed() {
+  if (tvSeeded) return;
+  tvSeeded = true;
+  try {
+    for (const b of JSON.parse(platform().cacheGet(TV_NAMES) || "[]")) if (b && b.id > 0 && b.t && !tvMem[b.id]) tvMem[b.id] = b;
+  } catch (_) {
+  }
+}
+var tvKnown = (k) => {
+  tvSeed();
+  return tvMem[typeof k === "number" ? k : tvId(k)] || null;
+};
+var shownTitle = (title) => isTv(title) ? (tvKnown(title) || { t: "影集" }).t : title;
+globalThis.__tvName = (s) => isTv(s) ? shownTitle(s) : s;
+var normTitle = memoStr((t) => isTv(t) ? t : t.toLowerCase().replace(/[\s:：·・\-–—_＿!！?？,，.。'"’‘“”「」『』《》〈〉＜＞<>()（）\[\]【】／/]/g, "").replace(/[祕臺裏艶羣峯砲]/g, (c) => VARIANTS[c] || c));
 var REISSUE_WORDS = "全新|加碼|數位|[248]K|修復|重映|重製|再映|經典|紀念|[\\d一二三四五六七八九十百]*週年";
 var DECOR_LEAD = /^\s*(?:[（(\[【][^）)\]】]{1,12}[）)\]】]|[A-Z]\d?-|(?:法文|中文|英文|日文|韓文|台語|國語|粵語)版[-－:：]?)\s*/;
 var DECOR_TAIL = /\s*(?:[（(\[【]\s*(?:真人版|\d{4}|[^）)\]】]{0,8}版)\s*[）)\]】]|[-－:：]?\s*(?:海報)?特別場|[-－:：]?\s*(?:粉絲)?特典場|[-－:：]?\s*LIVE VIEWING|應援場|現場直播|安可重播|特別版|口白場|中文配音版?|(?:日|英|韓|法|國|台)語版)\s*$/;
@@ -81,10 +101,12 @@ var monoCut = (t) => String(t || "").replace(/\s*[（(\[【]\s*黑白版\s*[）)
 var isAudio = (t) => /口述影像/.test(String(t || ""));
 var filmTitle = (t) => {
   const s = String(t || "");
+  if (isTv(s)) return s;
   return isAudio(s) ? s.replace(/\s*[（(\[【]\s*口述影像(?:版|場)?\s*[）)\]】]\s*|口述影像(?:版|場)?/g, " ").replace(/^[\s\-－–—:：]+|[\s\-－–—:：]+$/g, "").replace(/\s+/g, " ") || s : s;
 };
 var baseTitle = memoStr(baseTitleRaw);
 function baseTitleRaw(t) {
+  if (isTv(t)) return t;
   if (isAudio(t)) {
     const o = filmTitle(t);
     return o !== t ? `${baseTitleRaw(o)} 口述影像` : o.trim();
@@ -323,7 +345,7 @@ var LUCIDE = {
 
 // src/jsx.tsx
 var tabSvg = (n) => `<svg viewBox="0 0 24 24">${LUCIDE[n] || ""}</svg>`;
-var TAB_ICONS = { house: tabSvg("house"), people: tabSvg("users"), bell: tabSvg("bell"), film: tabSvg("film"), building: tabSvg("building-2"), gear: tabSvg("settings") };
+var TAB_ICONS = { house: tabSvg("house"), people: tabSvg("users"), bell: tabSvg("bell"), film: tabSvg("film"), building: tabSvg("building-2"), tv: tabSvg("tv"), gear: tabSvg("settings") };
 var LAUREL = (() => {
   let s = "";
   for (let i = 0; i < 6; i++) for (const k of [1, -1]) {
@@ -1296,6 +1318,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-notes{margin-top:6px;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
 .hero-go{display:block;width:100%;margin-top:12px;padding:13px 16px;border-radius:var(--r-card);background:var(--accent-bg);color:#fff;font-size:var(--t-body);font-weight:700;text-align:center}
 .hero-go:active{opacity:.75}
+.hero-go.dim{background:var(--chip);color:var(--fg2)}
+.hero-tag{font-weight:600}
 .fx-step{padding:0 var(--inset);margin-bottom:var(--gap-s);font-size:var(--t-foot);color:var(--fg2)}
 /* 修正資料頁：上面的步驟、固定在最下面的送出鈕、送出後的完成畫面 */
 .rp-steps{display:flex;gap:var(--gap-xs);list-style:none;margin:4px 0 var(--gap-m);padding:0}
@@ -1448,7 +1472,7 @@ button.fr:active{opacity:.6}
 .rate.good{background:rgba(48,209,88,.18);color:var(--green-t)}
 .rate.mid{background:rgba(255,159,10,.2);color:var(--orange-t)}
 .rate.bad{background:rgba(255,69,58,.18);color:var(--red-t)}
-.rate.none{background:var(--chip);color:var(--fg2);opacity:.8}
+.rate.none{background:var(--chip);color:var(--fg2)}
 .rate.none .emo{filter:grayscale(1);opacity:.7}
 .rate.none .imdb{opacity:.55}
 @media(prefers-color-scheme:dark){.rate.good{color:#30d158}.rate.mid{color:#ffb340}.rate.bad{color:#ff6961}}
@@ -3993,6 +4017,9 @@ var scriptablePlatform = {
     })().catch(() => null);
   }
 };
+
+// src/tv.ts
+var SHOW_KEEP = 10 * 6e4;
 
 // src/nowlink.ts
 var CITY = {

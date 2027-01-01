@@ -21,6 +21,8 @@ import {
 } from "./core";
 import { PRE_LABEL, inviteHeld, inviteHold, INVITE_CODE, mdY, twDayOfTmdb, forceUpcoming, pullRoot } from "./core";
 import { LIST_FILMS, LIST_MAX, listFav, listFilmInfo, listFilmOf, type ListCard, type ListFilm, type ListFull } from "./core";
+import { isTv, tvKey, tvId, tvKnown, tvNote, tvTag, shownTitle, twFilmOfTitle, filmTitle, type TvBrief, type FavShow } from "./core";
+import { TV_GENRES, tvGenres, loadTvList, tvListDrop, tvRow, tvShow, tvShowNow, tvShowKeep, tvFind, tvFound, tvNeed, tvRatings, tvStreams, streamName, isFavShow, isWatchShow, toggleFavShow, toggleWatchShow, showNow, tvPoster, airLabel, tvLine, epLabel, seasonName, type TvRow, type TvShow, type TvList } from "./tv";
 import { SHOW_KINDS, showKindOf, showKindName, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
 import type { StreamAt, FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
@@ -100,7 +102,7 @@ const RAIL_DESC = { week: "這星期上映的片，都上映了就接著放下�
 const WEEK_MAX = 20; // 首頁「本週新片」最多列幾部（多的到「即將上映」看）
 const FAV_HOME = 5; // 首頁「我的收藏」的影城、發行商列幾筆；其餘按「看全部」到「我的收藏」
 const FAV_STRIP = 12; // 首頁「我的收藏」的電影、影人一排放幾個
-type FavKind = "c" | "m" | "p" | "i";
+type FavKind = "c" | "m" | "t" | "p" | "i";
 /** 首頁海報下面那一行：清單那一行狀態的短寫法（海報寬度只放得下十個字左右） */
 const favShort = (line: string): string => {
   const at = line.split("｜"), n = at.find((x) => /^\d+ 間影城$/.test(x));
@@ -231,6 +233,7 @@ const USE_GROUPS: [string, [string, string][]][] = [
   ["找場次", [["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowfilm", "挑電影找場次"], ["pkfilm", "在現正上映按「幫我挑一部」"], ["pknow", "在找到的場次按「幫我挑一部」"], ["pknowgo", "從上映中挑出一部"], ["nowshare", "分享找場次結果"], ["nowpickshare", "挑場次分享"], ["nowlink", "打開找場次結果的連結"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"], ["railfilm", "首頁海報：點本週新片"], ["railnext", "首頁海報：點下週新片"], ["railpop", "首頁海報：點熱映中"], ["railall", "首頁海報：按即將上映／現正上映"], ["pkall", "「幫我挑一部」選全台"], ["addrcopy", "複製影城地址"], ["evrep", "回報特別場"]]],
   ["公告與通知", [["ncpush", "點公告的推播"], ["nccard", "按首頁的公告卡片"], ["nclist", "在通知頁點公告"], ["ntev", "點特別場的通知"], ["ntfav", "點收藏電影的通知"], ["ntppl", "點影人有新片的通知"], ["ntweek", "點本週新片的通知"], ["ntfest", "點影展片單的通知"], ["ntsoc", "點社群的推播"]]],
   ["每月主題", [["month", "打開每月主題（全部）"], ["monthnews", "從公告打開每月主題"], ["monthbox", "從徽章盒打開每月主題"], ["monthfilm", "從主題片單點開電影"], ["monthpost", "從主題片單按「寫貼文」"]]],
+  ["影集", [["tvtab", "打開影集頁籤"], ["tvopen", "打開影集頁"], ["tvfind", "搜尋影集"], ["tvstream", "影集頁查哪裡可以線上看"], ["tvstreamgo", "從影集的「哪裡可以線上看」點開平台"], ["tvshare", "分享影集"], ["tvtour", "看了影集頁籤的示範"]]],
   ["線上看", [["stream", "查哪裡可以線上看"], ["streamgo", "從「哪裡可以線上看」點開平台"], ["pick", "待看清單打開「幫我挑一部」"], ["pickgo", "從待看清單挑出一部"], ["wfilt", "用平台篩選待看清單"]]],
   ["評分與社群", [["recsave", "儲存新增紀錄"], ["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"], ["block", "封鎖片友"], ["bell", "開片友發文通知"]]],
   ["分享", [["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["nshare", "分享貼文圖卡"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["plink", "個人頁連結被打開"], ["ylink", "年度回顧 QR Code 被打開"], ["nlink", "貼文圖卡 QR Code 被打開"], ["spage", "從搜尋頁打開片刻"]]],
@@ -401,6 +404,12 @@ const QR_TOUR = [
 const QR_PC_TOUR = [
   { sel: ".qr-pc", tap: 1, title: "用這支手機登入電腦", text: "電腦的登入頁有 QR Code，用相機掃就好。掃不了，就從這裡輸入代碼。" },
 ];
+/** 影集頁籤第一次打開：影集在這裡、影城改從首頁找（使用者定的，2027-01-01） */
+const TV_TOUR = [
+  { sel: '.tabbar [data-tab="shows"]', fixed: 1, title: "這裡換成影集了", text: "台劇、韓劇、日劇、中劇、歐美劇、動畫都找得到，一樣可以評分、收藏、加入待看。" },
+  { sel: '.tabbar [data-tab="home"]', fixed: 1, title: "影城改從首頁找", text: "首頁的「依影城找」裡有收藏的影城、搜尋和各縣市。" },
+];
+const TV_STRIP = 12; // 最近首播每一組先放幾張
 const PEOPLE_TOUR = [
   { sel: ".cr", title: "簡介多了演職員", text: "導演、監製、編劇和演員現在都列在簡介下面。" },
   { sel: ".cr-n", tap: 1, title: "點名字看作品", text: "點任何一位的名字，看他參與過的其他電影；在他的頁面按 ♥ 就能收藏。" },
@@ -512,6 +521,7 @@ const LOG_TOUR = [
 const giftIcon = (kind: string): string => (kind === "poster" ? "image" : kind === "card" ? "ticket" : "gift");
 /** 「看完的感覺」先列的 7 個，其他按「更多」 */
 const TAGS_FIRST = ["funny", "tears", "brainy", "tense", "healing", "credits", "bigscreen"];
+const TV_NO_TAGS = ["stream", "cinema", "again", "credits", "bigscreen", "long"]; // 影集不列的「看完的感覺」：只適合電影的
 const GIFT_PAGE = 60; // 特典清單一次畫幾件
 /** 特典收藏的排法：結尾的 - 是反過來排。第一個是預設 */
 const GIFT_SORTS: { id: string; label: string }[] = [
@@ -578,6 +588,7 @@ interface PostDraft {
   x: string; sp: boolean; ph: string[]; // 貼文：內文、有沒有雷、照片
   sent: string; sentId: number; // 已經發出去的那段字和那一則的編號（後面的照片沒附成功時，不會再發一次）
   loc: string; seen: string; w: string[]; tm?: string; // 這次看過（tm = 場次時間）
+  sn?: number; // 影集：這次看完的是第幾季（沒選就沒有）
   priv?: boolean; // 只有自己看得到：有動過才有值
   mode?: "new" | "last" | "note"; // 舊草稿才有：又看了一次／補充上次／只發心得
   tv?: "new" | "last" | { seen: string; loc: string; tm?: string }; // 使用者選的：記成新的一次、補在最近那一次、補在這一次；沒選照 recAim 的規則
@@ -665,7 +676,7 @@ class App {
     this.loadingText = loading; this.leaveAsk = ""; this.noteDelAsk = null; this.draftDelAsk = ""; this.cardMenu = "";
     this.stack.push(view);
   }
-  // ── 底部分頁：首頁／電影／影城／設定，各自是一個根畫面；點目前的分頁會回到該分頁的根
+  // ── 底部分頁：首頁／電影／影集／社群／個人頁，各自是一個根畫面；點目前的分頁會回到該分頁的根
   tab = "home";
   pageRoute = ""; // 最上面那一頁怎麼開回來（跟分享連結一樣的參數；空的 = 開不回來）
   restoring = false; // 換新版後正在開回原本那一頁（分享連結的計次、提示都不算）
@@ -674,7 +685,7 @@ class App {
     return [
       { id: "home", label: "首頁", icon: "house" },
       { id: "movies", label: "電影", icon: "film" },
-      { id: "cinemas", label: "影城", icon: "building" },
+      { id: "shows", label: "影集", icon: "tv" },
       ...(this.sync() ? [{ id: "activity", label: "社群", icon: "people" }] : []),
       // 網頁版：最右邊是自己的大頭貼＝我的個人頁（設定從個人頁右上角的齒輪進去，使用者定的）
       this.sync() ? { id: "me", label: "個人頁", icon: "avatar" } : { id: "settings", label: "設定", icon: "gear" },
@@ -701,6 +712,7 @@ class App {
     const jobs: Promise<unknown>[] = [];
     if (signedIn() && this.sync()) jobs.push(this.syncRun(true)); // 別台裝置改的收藏、設定
     if (this.tab === "home") { peek(); jobs.push(this.homeExtras()); }
+    if (this.tab === "shows") { tvListDrop(); this.tvFindAsk = null; }
     if (this.tab === "activity") { this.feedOld = this.feedMem; this.feedMem = this.postsMem = null; }
     if (this.tab === "me" || (this.tab === "activity" && this.feedTab === "me")) {
       this.giftMem = null; this.listsMem = this.likedMem = null;
@@ -720,12 +732,14 @@ class App {
     // 網頁版沒有「設定」頁籤：設定在「我的個人頁」右上角，要開設定就疊在個人頁上面（按返回回到個人頁）
     if (id === "settings" && this.sync()) { this.tab = "me"; this.leaveAsk = ""; this.diaryTab = "mine"; this.diaryOld(); this.diaryUndated = false; this.loadingText = "讀取中…"; this.stack = [() => this.diaryView(false, true), () => this.settingsView()]; return; }
     if (id === "me") { this.diaryTab = "mine"; this.diaryOld(); this.diaryUndated = false; }
+    // 影城不再是頁籤（換成影集了，使用者定的，2027-01-01）：舊的入口（推播、分享連結、換新版時記住的頁籤）一律是首頁亮著、上面疊「找影城」
+    if (id === "cinemas") { this.tab = "home"; this.leaveAsk = ""; this.noteDelAsk = null; this.draftDelAsk = ""; this.cardMenu = ""; this.comboAsk = null; this.loadingText = "讀取中…"; this.stack = [() => this.homeView(), () => this.citiesView()]; return; }
     this.tab = id; this.leaveAsk = ""; this.noteDelAsk = null; this.draftDelAsk = ""; this.cardMenu = ""; this.comboAsk = null;
     if (id === "activity") { this.feedMem = this.postsMem = null; this.fcEntry = null; } // 點進社群頁籤：動態重讀
     const root: Record<string, [View, string]> = {
       home: [() => this.homeView(), "讀取中…"],
       movies: [() => this.movieListView(), "讀取電影清單…"],
-      cinemas: [() => this.citiesView(), "讀取中…"],
+      shows: [() => this.tvTabView(), "讀取影集…"],
       settings: [() => this.settingsView(), "讀取中…"],
       activity: [() => this.activityView(), "讀取中…"],
       me: [() => this.diaryView(false, true), "讀取個人頁…"],
@@ -733,6 +747,7 @@ class App {
     const [view, loading] = root[id] || root.home;
     this.loadingText = loading;
     this.stack = [view];
+    if (id === "shows") useEvent("tvtab");
   }
   back() {
     this.leaveAsk = ""; this.noteDelAsk = null; this.draftDelAsk = ""; this.cardMenu = ""; // 確認框開著就離開：不留到下次進這一頁
@@ -779,7 +794,7 @@ class App {
     if (IS_WEB) setPageTop((live) => (live ? this.netBar() : "") + this.storeBar());
     setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => (t.id === "me" ? { ...t, html: this.tabAvatar() } : t)).map((t) => (((t.id === "settings" || t.id === "me") && !!this.setTodo()) || (t.id === "home" && this.unread + this.devUnread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
     setBackGuard(() => this.stack.length > 1);
-    onEntryWrite((k, title) => this.watchDone(k, title));
+    onEntryWrite((k, title, sn) => (isTv(k) ? this.tvWatchDone(k, sn) : this.watchDone(k, title)));
     this.go(() => this.homeView(), "讀取影城清單…");
     // 換新版自動重新整理之前記下的「在哪一頁」（web/shim.ts 的 __reloadKeep）：開回那個頁籤、那一頁，網址上的參數不再處理
     const back = IS_WEB ? ((globalThis as any).__restoreJob as { route: string } | null) || null : null;
@@ -796,7 +811,7 @@ class App {
       if (!signedIn()) (globalThis as any).setTimeout(() => this.adminKeyLogin().catch(() => undefined), 300);
     }
     // 按「整個重新整理」之後：回到剛才那個頁籤
-    if (IS_WEB) { try { const G = globalThis as any; const t = G.sessionStorage.getItem("ms:reload-tab"); if (t) { G.sessionStorage.removeItem("ms:reload-tab"); forceUpcoming(); /* 即將上映片單也重問一次 */ if (/^(movies|cinemas|settings|activity|me)$/.test(t)) this.switchTab(t); } } catch (_) {} }
+    if (IS_WEB) { try { const G = globalThis as any; const t = G.sessionStorage.getItem("ms:reload-tab"); if (t) { G.sessionStorage.removeItem("ms:reload-tab"); forceUpcoming(); /* 即將上映片單也重問一次 */ if (/^(movies|cinemas|shows|settings|activity|me)$/.test(t)) this.switchTab(t); } } catch (_) {} }
     // 登入的人：開機時看一下有沒有新通知（頁籤上的紅點），不等它
     if (IS_WEB) (globalThis as any).__pushBack = () => this.pushSync(); // Android App：從舊版搬過來、自動接回通知時（web/shim.ts）
     this.pushSync(); // 有開通知的話：讓通知伺服器知道這台登入的是誰、設定是不是最新的
@@ -1041,11 +1056,11 @@ class App {
     }).filter(Boolean);
   }
   /** 搜尋結果最上面的兩塊：「最符合」（可以收合），以及照原本的字找不到時的說明 */
-  searchTop(hits: GlobalHits, q: string, tools: { head: (id: string, title: string) => string; shut: (id: string) => boolean }, heart?: Parameters<App["bestRows"]>[1]): string {
-    const rows = this.bestRows(hits, heart);
+  searchTop(hits: GlobalHits, q: string, tools: { head: (id: string, title: string) => string; shut: (id: string) => boolean }, heart?: Parameters<App["bestRows"]>[1], extra: string[] = [] /* 片名完全一樣的影集 */): string {
+    const rows = [...this.bestRows(hits, heart), ...extra];
     return (
       <>
-        {hits.loose ? <Note text={`找不到完全符合「${q}」的結果，你是不是要找下面這些？`} /> : null}
+        {hits.loose && !extra.length ? <Note text={`找不到完全符合「${q}」的結果，你是不是要找下面這些？`} /> : null}
         {rows.length ? (
           <Section>
             {tools.head("best", `最符合（${rows.length}）`)}
@@ -1158,15 +1173,16 @@ class App {
       </div>
     ) : "";
     if (!list.length) this.watchSay = "";
+    const tvSec = this.tvWatchGroup(tools);
     if (!list.length) return (
       <>
         {fromFav}
-        {await this.noneCard({ t: "把想看的片收在這裡", x: "用上面的搜尋加進來，或在電影頁按「待看」。看過之後會自動移除。", fan: "new" })}
+        {tvSec ? <>{tvSec}<p class="hint">評分或新增紀錄之後會自動移除；影集只看完前面幾季的會先留著。</p></> : await this.noneCard({ t: "把想看的片收在這裡", x: "用上面的搜尋加進來，或在電影頁、影集頁按「待看」。看過之後會自動移除。", fan: "new" })}
       </>
     );
     const job = this.watchRowsJob();
     const got = await Promise.race([job, sleep(this.rerendering ? 0 : 150).then(() => null)]);
-    if (!got) { this.late = [...(this.late || []), job]; return <>{fromFav}<Note text="讀取中…" /></>; }
+    if (!got) { this.late = [...(this.late || []), job]; return <>{fromFav}<Note text="讀取中…" />{tvSec}</>; }
     const groups = this.watchGroups(got);
     const at = this.watchAt, on = at.length > 0, ask = on || this.filt === "watch.at";
     let bad = false, wait = false;
@@ -1229,7 +1245,8 @@ class App {
           </Section>
         ))}
         {on && !hits ? <Section><Note text="沒有符合的片。" /></Section> : null}
-        {on ? <>{none && set && !set.twFail ? <p class="hint">{`另外 ${none} 部查不到訂閱或免費就能看的平台。`}</p> : null}<p class="hint">{src}</p></> : <p class="hint">評分或新增紀錄之後會自動移除。</p>}
+        {on ? null : tvSec}
+        {on ? <>{none && set && !set.twFail ? <p class="hint">{`另外 ${none} 部查不到訂閱或免費就能看的平台。`}</p> : null}<p class="hint">{src}</p></> : <p class="hint">{tvSec ? "評分或新增紀錄之後會自動移除；影集只看完前面幾季的會先留著。" : "評分或新增紀錄之後會自動移除。"}</p>}
         {sheet}
         {this.streamSheet()}
       </>
@@ -1455,19 +1472,19 @@ class App {
   /** 四種收藏各有幾個 */
   favCount(): Record<FavKind, number> {
     const s = this.settings;
-    return { c: s.favorites.length, m: favUniq(s.favMovies).length, p: (s.favPeople || []).length, i: (s.favIssuers || []).length };
+    return { c: s.favorites.length, m: favUniq(s.favMovies).length, t: (s.favShows || []).length, p: (s.favPeople || []).length, i: (s.favIssuers || []).length };
   }
   /** 現在看哪一種收藏：首頁和「我的收藏」共用、記在這台裝置；沒選過就先看有收藏的那一種 */
   favKind(): FavKind {
     const t = this.settings.favTab, n = this.favCount();
-    return t && t !== "-" ? t : (["c", "m", "p", "i"] as FavKind[]).find((k) => n[k]) || "c";
+    return t && t !== "-" ? t : (["c", "m", "t", "p", "i"] as FavKind[]).find((k) => n[k]) || "c";
   }
   favSeg(): string {
-    return <div class="fav-seg"><Seg active={this.favKind()} items={[{ id: "c", label: "影城" }, { id: "m", label: "電影" }, { id: "p", label: "影人" }, { id: "i", label: "發行商" }]} onPick={(id) => { this.settings.favTab = id as FavKind; saveSettings(this.settings); }} /></div>;
+    return <div class="fav-seg"><Seg active={this.favKind()} items={[{ id: "c", label: "影城" }, { id: "m", label: "電影" }, { id: "t", label: "影集" }, { id: "p", label: "影人" }, { id: "i", label: "發行商" }]} onPick={(id) => { this.settings.favTab = id as FavKind; saveSettings(this.settings); }} /></div>;
   }
   /** 「我的收藏」：一頁管四種，上面切換；每一種各自的搜尋、已收藏的清單和愛心照原本的做法 */
   openFavs(): void {
-    this.cinemaFavQuery = this.favQuery = this.favPplQuery = this.issuerQuery = "";
+    this.cinemaFavQuery = this.favQuery = this.favPplQuery = this.issuerQuery = this.favTvQuery = "";
     this.favWas = [...(this.settings.favMovies || [])];
     this.favTop = [...this.favWas];
     this.favOff = [];
@@ -1477,7 +1494,7 @@ class App {
   }
   favsView(): Promise<string> {
     const k = this.favKind();
-    return k === "m" ? this.favManageView() : k === "p" ? this.favPeopleView() : k === "i" ? this.issuerManageView() : this.cinemaManageView();
+    return k === "m" ? this.favManageView() : k === "t" ? this.tvFavsView() : k === "p" ? this.favPeopleView() : k === "i" ? this.issuerManageView() : this.cinemaManageView();
   }
   async favManageView(mode: "fav" | "watch" = "fav"): Promise<string> {
     const favs = this.settings.favMovies || [];
@@ -1569,7 +1586,7 @@ class App {
         </>
       );
     }
-    const wn = favUniq(this.settings.watch).length;
+    const wn = favUniq(this.settings.watch).length + (this.settings.watchShows || []).length;
     if (mode === "watch") return (
       <Page title="待看清單" subtitle={!q && this.watchSay ? this.watchSay : wn ? `${wn} 部・只有你看得到` : "只有你看得到"} onBack={() => this.back()}>
         <Search mag value={this.favQuery} placeholder="找想看的電影加進來" onInput={(t) => { this.favQuery = t; }} />
@@ -1914,9 +1931,11 @@ class App {
     // 收藏電影：收合時只顯示有幾部（不用讀資料）；展開才查每部片現在的狀態
     const favMovies = this.settings.favMovies || [];
     const favIssuers = this.settings.favIssuers || [];
+    const favShows = (this.settings.favShows || []).map(showNow);
     if (/[?&]fav=1/.test(String((globalThis as any).location?.search || "")) && !this.favTabSeen) this.settings.favTab = "m"; // 從通知點進來
     this.favTabSeen = true;
     const favTab = this.favKind(); // 首頁「我的收藏」：一次看一種，只讀那一種的資料
+    if (favTab === "t") this.tvFill(favShows.filter((f) => !f.p).map((f) => f.id));
     // 展開時：每部片現在的狀態要查好幾份資料。這次執行查過（5 分鐘內）就直接用；
     // 還沒查好就先畫上一次記在手機上的那一份（狀態、說明、海報），查好最新的再在原位換上
     const favJob = favTab === "m" && favMovies.length ? this.favRowsJob() : null;
@@ -1992,7 +2011,11 @@ class App {
       const catJob = cq && this.catJob ? this.catJob.job : null;
       const catGot = catJob ? await Promise.race([catJob, sleep(0).then(() => null)]) : [];
       const pendingCat = !catGot;
-      if (pendingGs || pendingCat || people.wait.length) this.late = [pendingGs ? gs : null, pendingCat ? catJob : null, ...people.wait].filter(Boolean) as Promise<unknown>[];
+      // 影集：跟所有電影同一種做法（停手 0.7 秒才查），比較晚查到時插在電影下面，不推走正要點的那一列
+      const tvJob = cq ? this.tvFindJob(cq).catch(() => [] as TvBrief[]) : null;
+      const tvGot = tvJob ? await Promise.race([tvJob, sleep(0).then(() => null)]) : [];
+      const tvHits = tvGot || [], tvBest = tvHits.filter((b) => communityKey(b.t) === communityKey(q)).slice(0, 1);
+      if (pendingGs || pendingCat || !tvGot || people.wait.length) this.late = [pendingGs ? gs : null, pendingCat ? catJob : null, !tvGot ? tvJob : null, ...people.wait].filter(Boolean) as Promise<unknown>[];
       // 台灣資料裡已經列出來的同一部（片名相同、年份對得上）不重複列
       const twYears: Record<string, number[]> = {};
       const noteY = (t: string, y: number) => { (twYears[communityKey(t)] ||= []).push(y); };
@@ -2009,16 +2032,16 @@ class App {
         ...hits.year.map((x) => <Item title={x.name} subtitle={[boxRunTag(x), boxDayLabel(x), `票房 ${money(x.total)}`].filter(Boolean).join("｜")} tag={{ text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) }} onTap={() => this.go(() => this.boxMovieView(x), `讀取《${x.name}》…`)} />),
         ...cats.filter((c) => !exact(c)).map(catRow),
       ];
-      const total = hits.cinemas.length + hits.now.length + hits.soon.length + yearRows.length + hits.fest.length;
+      const total = hits.cinemas.length + hits.now.length + hits.soon.length + yearRows.length + hits.fest.length + tvHits.length;
       const MAX = 5;
       const tools = this.showAllOf("home|" + q, MAX);
       const { lim, more, head } = tools; // 每一組先列 5 筆，點「顯示全部」在原地展開
       return (
         <Page title="🎬 片刻" ptr="root" subtitle={pendingGs || (pendingCat && !total) ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆`}>
-          <Search mag value={this.homeQuery} placeholder="搜尋電影、影城、影人" onInput={(t) => { this.homeQuery = t; }} />
+          <Search mag value={this.homeQuery} placeholder="搜尋電影、影集、影城、影人" onInput={(t) => { this.homeQuery = t; }} />
           {pendingGs ? null : peopleSec}
           {pendingGs ? null : firmSec}
-          {pendingGs ? null : this.searchTop(hits, q, tools)}
+          {pendingGs ? null : this.searchTop(hits, q, tools, undefined, tvBest.map((b) => this.tvFindRow(b, true)))}
           {hits.cinemas.length ? (
             <Section>
               {head("cinemas", `影城（${hits.cinemas.length}）`)}
@@ -2054,7 +2077,14 @@ class App {
               {more("fest", hits.fest.length, "部")}
             </Section>
           ) : null}
-          {pendingGs || (pendingCat && !total) ? <Note text="正在找電影…" /> : total || peopleSec || firmSec ? null : <Empty icon="🔎" text="找不到相符的電影、影城或影人，換個關鍵字試試。" />}
+          {tvHits.length ? (
+            <Section hint="影集的搜尋範圍是 TMDB 全部的影集。">
+              {head("tv", `影集（${tvHits.length}）`)}
+              {tvHits.slice(0, lim("tv")).map((b) => this.tvFindRow(b, true))}
+              {more("tv", tvHits.length, "部")}
+            </Section>
+          ) : null}
+          {pendingGs || (pendingCat && !total) ? <Note text="正在找電影…" /> : total || peopleSec || firmSec ? null : <Empty icon="🔎" text="找不到相符的電影、影集、影城或影人，換個關鍵字試試。" />}
         </Page>
       );
     }
@@ -2115,7 +2145,7 @@ class App {
             <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.yearCardOff = yearCardYear(); saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
           </div>
         ) : null}
-        <Search mag value={this.homeQuery} placeholder="搜尋電影、影城、影人" onInput={(t) => { this.homeQuery = t; }} />
+        <Search mag value={this.homeQuery} placeholder="搜尋電影、影集、影城、影人" onInput={(t) => { this.homeQuery = t; }} />
         {railIntro}
         {week.length || snapRow || weekHold ? (
           <div class="hwk">
@@ -2139,7 +2169,7 @@ class App {
             this.go(() => this.movieListView(), "讀取電影清單…");
           })}
           {this.quickTile("🧭", "附近的影城", "依距離排序", () => this.go(() => this.nearbyView(), "取得目前位置…"))}
-          {this.quickTile("🎦", "依縣市找", srcDown ? "也可以搜尋影城" : `全台 ${this.cinemas.length} 間`, () => this.go(() => this.citiesView()))}
+          {this.quickTile("🎦", "依影城找", srcDown ? "也可以搜尋影城" : `全台 ${this.cinemas.length} 間`, () => this.go(() => this.citiesView()))}
         </div>
         {/* 我的收藏：上面切換四種，下面直接是內容；全部的清單、搜尋、取消收藏在「看全部」（favsView） */}
         <section class="fav-home">
@@ -2153,6 +2183,10 @@ class App {
               {favGot ? favRows.slice(0, FAV_STRIP).map((r) => this.favCard(r.fav.title, r.line, favThumb(r.fav.key), () => this.openFavRow(r), favTwin(favMovies, r.fav)))
                 : (favSnap ? favSnap.map((x) => ({ f: favMovies.find((y) => y.key === x.key), line: x.line, poster: x.poster })) : favMovies.map((f) => ({ f, line: "", poster: "" }))).filter((x) => x.f).slice(0, FAV_STRIP).map(({ f, line, poster }) => { const u = poster || f!.poster || ""; return this.favCard(f!.title, line, { src: u ? posterSrc(u) : "", url: u || undefined, pending: !u }, () => openSnap(f!.key), favTwin(favMovies, f!)); })}
             </div>
+          ) : favTab === "t" && favShows.length ? (
+            <div class="hwk-row" data-k="fav-t">
+              {favShows.slice(0, FAV_STRIP).map((f) => this.tvCard(f, f.y ? `${f.y} 年首播` : ""))}
+            </div>
           ) : favTab === "p" && favPeople.length ? (
             <div class="hwk-row ppl" data-k="fav-p">
               {favPeople.slice(0, FAV_STRIP).map((f) => this.favFace(f, pplSt ? pplSt[f.id] || { now: [], next: [], soon: [] } : undefined))}
@@ -2162,6 +2196,7 @@ class App {
               {favTab === "c" ? (favs.length ? favs.slice(0, FAV_HOME).map((c) => <Item title={cinemaLabel(c.name)} right={favs.some((x) => x.city !== c.city) ? `${c.city.replace(/[市縣]$/, "")} ${c.district}`.trim() : c.district} onTap={() => this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`)} />)
                   : <Item title="去找影城來收藏" subtitle={srcDown && this.settings.favorites.length ? "影城清單暫時讀不到，等一下再試" : ""} accent full onTap={() => this.openFavs()} />)
                 : favTab === "m" ? <Item title="去找電影來收藏" accent full onTap={() => this.openFavs()} />
+                : favTab === "t" ? <Item title="去找影集來收藏" accent full onTap={() => this.switchTab("shows")} />
                 : favTab === "p" ? <Item title="去找影人來收藏" accent full onTap={() => this.openFavs()} />
                 : favIssuers.length ? favIssuers.slice(0, FAV_HOME).map((id) => <Item title={id} subtitle={(issRecent[id] || []).length ? `近 30 天上映：${issRecent[id].slice(0, 2).map((x) => x.name).join("、")}${issRecent[id].length > 2 ? `等 ${issRecent[id].length} 部` : ""}` : ""} right={(issRecent[id] || []).length ? `新片 ${issRecent[id].length}` : ""} onTap={() => this.openIssuer(id)} />)
                 : <Item title="去選發行商來收藏" accent full onTap={() => this.openFavs()} />}
@@ -2170,7 +2205,7 @@ class App {
         </section>
         {/* 待看清單：跟收藏分開（有興趣、還沒看的片） */}
         <Section>
-          <Item icon="🔖" title="待看清單" right={(this.settings.watch || []).length ? `${favUniq(this.settings.watch).length} 部` : ""} onTap={() => this.openWatch()} />
+          <Item icon="🔖" title="待看清單" right={(this.settings.watch || []).length + (this.settings.watchShows || []).length ? `${favUniq(this.settings.watch).length + (this.settings.watchShows || []).length} 部` : ""} onTap={() => this.openWatch()} />
         </Section>
         {/* 最上面那一條「加到主畫面」還在的時候，下面不再放一次 */}
         {installCard ? null : this.installEntry()}
@@ -2627,6 +2662,7 @@ class App {
   }
   /** 用片名開那部片的頁面（上映中、即將上映、已下檔、影展片都找得到） */
   async openTitle(title: string, fid?: string): Promise<void> {
+    if (isTv(title)) { this.openTv(tvId(title), shownTitle(title)); return; }
     // 紀錄上有電影編號：先開「現在認定成同一個編號」的那一部（同名的別部片、改過片名的才不會開錯）；找不到才照舊用片名
     if (fid && /^tt\d+$/.test(fid) && (await this.openTw(await twFilmOfImdb(fid).catch(() => null)))) return;
     const fav: FavMovie = { key: communityKey(title), title, at: 0 };
@@ -3314,7 +3350,7 @@ class App {
         <button class="en-poster p44" aria-hidden="true" tabindex="-1" onTap={onTap}>{this.posterBox(e.title, thumb)}</button>
         <div class="dy-b">
           <div class="dy-main" role="button" aria-label={say} onTap={onTap}>
-            <div class="dy-top"><span class="en-title">{esc(e.title)}</span>{e.s ? <span class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</span> : null}</div>
+            <div class="dy-top"><span class="en-title">{esc(e.title)}{this.tvPill(e.title)}</span>{e.s ? <span class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</span> : null}</div>
             <div class="dy-segs"><div>{parts.map((t) => <span>{esc(t)}</span>)}</div></div>
           </div>
           {marks.length || canShare ? (
@@ -3423,14 +3459,16 @@ class App {
     }
     let body = "";
     {
-      const list = await listJob;
+      const all = await listJob, list = all ? all.filter((e) => !isTv(e.k)) : all; // 看過只列電影；影集在「電影｜影集」的另一邊
+      const tvN = (me.counts && me.counts.tv) || 0, seg = this.tvSeg("", me.counts ? me.counts.films : list ? list.length : 0, tvN);
       const thumb = list && list.length ? await this.diaryThumbs(list) : () => undefined;
       // 「未填日期」篩選：年度回顧只算有日期的，讓人集中補（沒有沒填日期的就不顯示這一排）
       const undated = list ? list.filter((e) => !/^\d{4}-\d{2}-\d{2}$/.test(e.seen)) : [];
       if (!undated.length) this.diaryUndated = false;
       const groups = list ? (this.diaryUndated ? [{ label: "沒有日期", rows: undated.slice().sort((a, b) => b.at - a.at) }] : this.diaryGroups(list)) : [];
-      body = !list ? <Note kind="warn" text="看過的片暫時讀不到" /> : list.length ? (
+      body = tvN && this.pfKind.tv ? seg + (await this.tvDiary("", true, true)) : !list ? <Note kind="warn" text="看過的片暫時讀不到" /> : list.length ? (
         <>
+          {seg}
           {undated.length ? (
             <div class="diary-seg"><Seg active={this.diaryUndated ? "u" : ""} items={[{ id: "", label: `全部 ${list.length}` }, { id: "u", label: `沒有日期 ${undated.length}` }]} onPick={(v) => { this.diaryUndated = v === "u"; }} /></div>
           ) : null}
@@ -3441,7 +3479,7 @@ class App {
           ))}
           {this.diaryMore && !this.diaryUndated && me.counts && me.counts.films > list.length ? <Section><Item title="看更多看過的片" right={`共 ${me.counts.films} 部`} onTap={() => this.go(() => this.profileListView("", "films"), "讀取中…")} /></Section> : null}
         </>
-      ) : <Section><Note text="還沒有看過的片。到任何一部電影的頁面評分或新增紀錄，就會列在這裡。" /></Section>;
+      ) : <>{seg}<Section><Note text="還沒有看過的片。到任何一部電影的頁面評分或新增紀錄，就會列在這裡。" /></Section></>;
     }
     return wrap(
       <>
@@ -4548,13 +4586,14 @@ class App {
             </div></div>
           </Section>
         ) : null}
-        {list.length ? (
-          <Section title={`看過（${p.counts ? p.counts.films : list.length}）`}>
+        {p.counts && p.counts.tv ? <><h2 class="sec-title pf-seen-t">看過</h2>{this.tvSeg(u.name, p.counts.films, p.counts.tv)}</> : null}
+        {p.counts && p.counts.tv && this.pfKind.tv ? await this.tvDiary(p.self ? "" : u.name, !!p.self, !!p.self || !p.private, p.user) : list.length ? (
+          <Section title={p.counts && p.counts.tv ? undefined : `看過（${p.counts ? p.counts.films : list.length}）`}>
             {/* 跟自己的個人頁同一種列：一部片一列；貼文的內容從上面的「貼文」數字進去看 */}
             <div class="en-list">{list.map((e) => this.filmRow(e, () => (p!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), pThumb(e.k), !!p!.self, !!p!.self || !p!.private, p!.user))}</div>
             {p.counts && p.counts.films > list.length ? <Item title="看更多看過的片" onTap={() => this.go(() => this.profileListView(p!.self ? "" : u.name, "films"), "讀取中…")} /> : null}
           </Section>
-        ) : <Section title={`看過（${p.counts ? p.counts.films : list.length}）`}><Note text="還沒有公開的紀錄。" /></Section>}
+        ) : <Section title={p.counts && p.counts.tv ? undefined : `看過（${p.counts ? p.counts.films : list.length}）`}><Note text="還沒有公開的紀錄。" /></Section>}
         {this.visitorCard()}
         {this.cardDlgs()}
         {this.unfDlg()}
@@ -4576,7 +4615,7 @@ class App {
     const id = (f: ListFilm) => `lf|${f.k}|${f.i || f.y || ""}`, uniq = films.filter((f, i) => films.findIndex((x) => id(x) === id(f)) === i);
     const known = (async () => { for (let i = 0; i < uniq.length; i += 60) await catalogKnow(uniq.slice(i, i + 60).map((f) => f.t)).catch(() => undefined); await loadFilmIndex().catch(() => null); })();
     if (!this.rerendering && uniq.length && !filmIndexReady()) this.late.push(known); // 年份也要等索引讀好才寫得出來
-    return this.listThumbs(uniq.map((f) => ({ key: id(f), job: () => known.then(() => { const x = listFilmInfo(f); return x.ok ? posterLight(f.t, x.release) : ""; }) })), wait).then((g) => (f: ListFilm) => g(id(f)));
+    return this.listThumbs(uniq.map((f) => ({ key: id(f), job: () => (isTv(f.k) ? posterLight(f.k) : known.then(() => { const x = listFilmInfo(f); return x.ok ? posterLight(f.t, x.release) : ""; })) })), wait).then((g) => (f: ListFilm) => g(id(f)));
   }
   /** 疊在一起的海報 */
   listFan(c: ListCard, thumb: (f: ListFilm) => { src: string; url?: string; pending?: boolean } | undefined, max = 5): string {
@@ -4675,6 +4714,7 @@ class App {
   async listRows(films: ListFilm[]): Promise<Record<string, FavRow>> {
     const out: Record<string, FavRow> = {};
     const one = async (f: ListFilm) => { const r = (await favMovieRows({ ...this.settings, favMovies: [listFav(f)] }).catch(() => [] as FavRow[]))[0]; if (r) out[f.k + "|" + (f.i || f.y || "")] = r; };
+    films = films.filter((f) => !isTv(f.k)); // 影集沒有場次、票房
     if (films.length) await one(films[0]); // 第一部先把場次、票房讀進來，其餘的直接用
     await Promise.all(films.slice(1).map(one));
     return out;
@@ -4693,8 +4733,9 @@ class App {
     const l = m.list, mem = m, films = l.films.slice(0, m.max), rows = m.rows;
     if (!rows && !this.rerendering) this.late.push(this.listRows(l.films).then((r) => { mem.rows = r; }));
     const thumb = await this.listFilmThumbs(films), rowOf = (f: ListFilm) => (rows ? rows[f.k + "|" + (f.i || f.y || "")] : undefined);
-    const sub = (f: ListFilm) => { const r = rowOf(f), y = listFilmInfo(f).y, now = r && r.target.kind === "movie" ? (r.target.m.comingSoon || r.target.m.pre ? "即將上映" : "上映中") : r && r.target.kind === "soon" ? "即將上映" : ""; return [y ? `${y} 年` : "", now].filter(Boolean).join("・"); };
+    const sub = (f: ListFilm) => { if (isTv(f.k)) { const b = tvKnown(f.k); return b && b.y ? `${b.y} 年首播` : ""; } const r = rowOf(f), y = listFilmInfo(f).y, now = r && r.target.kind === "movie" ? (r.target.m.comingSoon || r.target.m.pre ? "即將上映" : "上映中") : r && r.target.kind === "soon" ? "即將上映" : ""; return [y ? `${y} 年` : "", now].filter(Boolean).join("・"); };
     const open = async (f: ListFilm) => {
+      if (isTv(f.k)) return this.openTv(tvId(f.k), shownTitle(f.k));
       const r = rowOf(f);
       if (r) return this.openFavRow(r);
       if (/^tt\d+$/.test(f.i || "") && (await this.openTw(await twFilmOfImdb(f.i!).catch(() => null)))) return;
@@ -4734,10 +4775,10 @@ class App {
           </div>
         </Section>
         <Section>
-          {films.map((f) => { const s = sub(f), w = this.watchOf({ title: f.t, ...(/^tt\d+$/.test(f.i || "") ? { fid: f.i } : {}), ...(f.y ? { release: `${f.y}-01-01` } : {}) }); return (
+          {films.map((f) => { const s = sub(f), b = isTv(f.k) ? showNow({ id: tvId(f.k), t: shownTitle(f.k), at: 0 }) : null, w = b ? { on: isWatchShow(this.settings, b.id), onTap: () => this.tvWatchTap(b) } : this.watchOf({ title: f.t, ...(/^tt\d+$/.test(f.i || "") ? { fid: f.i } : {}), ...(f.y ? { release: `${f.y}-01-01` } : {}) }); return (
             <div class="ls-f">
-              <button class="ls-fm" onTap={() => open(f)}><span class="en-poster p44">{this.posterBox(f.t, thumb(f))}</span><span class="ls-ft"><b>{esc(f.t)}</b>{s ? <small>{s}</small> : null}</span></button>
-              <button class={"ls-w" + (w.on ? " on" : "")} aria-pressed={w.on ? "true" : "false"} aria-label={`${w.on ? "從待看移除" : "加入待看"}：${f.t}`} onTap={w.onTap}>{lucide(w.on ? "bookmark!" : "bookmark", 22)}</button>
+              <button class="ls-fm" onTap={() => open(f)}><span class="en-poster p44">{this.posterBox(f.t, thumb(f))}</span><span class="ls-ft"><b>{esc(f.t)}{this.tvPill(f.k)}</b>{s ? <small>{s}</small> : null}</span></button>
+              <button class={"ls-w" + (w.on ? " on" : "")} aria-pressed={w.on ? "true" : "false"} aria-label={`${w.on ? "從待看移除" : "加入待看"}：${shownTitle(f.t)}`} onTap={w.onTap}>{lucide(w.on ? "bookmark!" : "bookmark", 22)}</button>
             </div>
           ); })}
         </Section>
@@ -4807,7 +4848,7 @@ class App {
           <div class="le-list">{d.f.map((f, i) => (
             <div class="le-r">
               <span class="en-poster p44">{this.posterBox(f.t, thumb(f))}</span>
-              <span class="le-b"><b>{esc(f.t)}</b>{d.pv.has(f.k) && !d.priv ? <small>只有自己看得到・會出現在片單</small> : null}</span>
+              <span class="le-b"><b>{esc(f.t)}{this.tvPill(f.k)}</b>{d.pv.has(f.k) && !d.priv ? <small>只有自己看得到・會出現在片單</small> : null}</span>
               <button class="le-m" aria-label={`更多：${f.t}`} aria-haspopup="menu" aria-expanded={at === i ? "true" : "false"} onTap={(v: Record<string, string>) => { take(v); d.menu = i; }}>{lucide("ellipsis", 20)}</button>
               <button type="button" class="le-g" data-i={i} aria-label={`排序：${f.t}，第 ${i + 1} 部，共 ${n} 部`}><i /><i /><i /></button>
               <button class="le-x" tabindex="-1" aria-hidden="true" onTap={act(() => { d.f.splice(i, 1); })}>移除</button>
@@ -4842,10 +4883,11 @@ class App {
     if (!d.seen) try { d.seen = (await social<{ entries?: DiaryEntry[] }>("list", { kind: "films" })).entries || []; } catch (e) { if (!q && d.tab === "seen") return <Page noTabs title="加電影" onBack={() => { d.pick = null; this.back(); }}><Section><Note kind="warn" text={String((e as Error)?.message || e)} /></Section><Button kind="secondary" label="重試" onTap={() => undefined} /></Page>; }
     const seen = d.seen || [], yearIn = (s?: string | null) => Number(String(s || "").slice(0, 4)) || 0;
     const ofEntry = (e: DiaryEntry): ListPick => ({ key: "", title: e.title, fid: e.fid, sub: [e.s ? `${e.s} 分` : "", this.dayShort(e.seen)].filter(Boolean).join("・"), priv: !!e.priv, job: () => catalogKnow([e.title]).catch(() => undefined).then(() => posterLight(e.title)), make: async () => ({ k: e.k, t: e.title, ...(/^(tt|tm)\d+$/.test(e.fid || "") ? { i: e.fid } : {}) }) });
+    const ofShow = (f: FavShow): ListPick => { const k = tvKey(f.id), b = tvKnown(f.id) || f; return { key: "", title: k, sub: b.y ? `${b.y} 年首播` : "", job: () => posterLight(k), make: async () => ({ k, t: k }) }; };
     const ofFav = (f: FavMovie): ListPick => { const y = yearIn(favRelease(f)) || f.y || Number((/\|(\d{4})$/.exec(f.fid || "") || [])[1]) || 0; return { key: "", title: f.title, fid: f.fid, release: y ? `${y}-01-01` : "", sub: y ? `${y} 年` : "", job: this.favPosterJob(f), make: () => listFilmOf(f.title, y ? `${y}-01-01` : "", f.fid) }; };
     const groups: { title: string; rows: ListPick[] }[] = [];
     let wait = false;
-    if (!q) groups.push({ title: "", rows: d.tab === "seen" ? seen.map(ofEntry) : favUniq(d.tab === "fav" ? this.settings.favMovies : this.settings.watch).map(ofFav) });
+    if (!q) groups.push({ title: "", rows: d.tab === "seen" ? seen.map(ofEntry) : [...favUniq(d.tab === "fav" ? this.settings.favMovies : this.settings.watch).map(ofFav), ...((d.tab === "fav" ? this.settings.favShows : this.settings.watchShows) || []).map(ofShow)] });
     else {
       const key = q.toLowerCase().replace(/\s+/g, ""), listed: Record<string, 1> = {};
       const push = (title: string, rows: ListPick[]) => { const r = rows.filter((x) => { const k = x.cat ? "" : communityKey(x.title); if (!x.title || (k && listed[k])) return false; if (k) listed[k] = 1; return true; }); if (r.length) groups.push({ title, rows: r }); };
@@ -4855,6 +4897,12 @@ class App {
         const x = await this.catalogFilmOf(r.cat); // 先認定是哪一部，跟從首頁點開同一套
         return listFilmOf(x.title, x.release, x.fid);
       } }))));
+      // 影集：搜尋 TMDB 全部的影集，另外一組
+      if (Array.from(q).length >= 2) {
+        const tj = this.tvFindJob(q).catch(() => [] as TvBrief[]), tv = await Promise.race([tj, sleep(this.rerendering ? 0 : 150).then(() => null)]);
+        if (!tv) { wait = true; this.late = [...(this.late || []), tj]; }
+        else push("影集", tv.slice(0, 10).map((b) => ofShow({ id: b.id, t: b.t, at: 0 })));
+      }
     }
     const has = (r: ListPick) => d.f.some((f) => { const y = listFilmInfo(f).y, ry = r.cat ? r.cat.y : yearIn(r.release); return !(y && ry && Math.abs(y - ry) > 1) && favSame({ title: r.title, ...(/^tt\d+$/.test(r.fid || "") ? { fid: r.fid } : {}), release: r.release || (r.cat && r.cat.y ? `${r.cat.y}-01-01` : null) })(listFav(f)); });
     let room = q ? 40 : 200;
@@ -4881,7 +4929,7 @@ class App {
         {q ? null : <Seg active={d.tab} items={[{ id: "seen", label: "看過" }, { id: "fav", label: "收藏" }, { id: "watch", label: "待看" }]} onPick={(id) => { d.tab = id as "seen" | "fav" | "watch"; }} />}
         {groups.map((g) => g.rows.length ? <Section title={g.title}>{g.rows.map((r) => {
           const inn = has(r), on = inn || pick.has(r.key), sub = inn ? "已經在片單裡" : [r.sub, r.priv && !d.priv ? "只有自己看得到・選了會出現在片單上" : ""].filter(Boolean).join("・");
-          return <Item check={on} muted={inn} chevron={false} thumb={thumb("lp|" + r.key)} title={r.title} subtitle={sub || undefined} onTap={inn ? undefined : () => { if (pick.has(r.key)) { pick.delete(r.key); return; } if (d.f.length + pick.size >= LIST_FILMS) { this.ui.toast(`一份片單最多 ${LIST_FILMS} 部`); return; } pick.set(r.key, r); }} />;
+          return <Item check={on} muted={inn} chevron={false} thumb={thumb("lp|" + r.key)} title={r.title} tag={isTv(r.title) ? { text: tvTag(tvKnown(r.title)), tone: "none" } : undefined} subtitle={sub || undefined} onTap={inn ? undefined : () => { if (pick.has(r.key)) { pick.delete(r.key); return; } if (d.f.length + pick.size >= LIST_FILMS) { this.ui.toast(`一份片單最多 ${LIST_FILMS} 部`); return; } pick.set(r.key, r); }} />;
         })}</Section> : null)}
         {wait ? <p class="hint">讀取中…</p> : all.length ? null : <p class="hint">{q ? "找不到這部片，換個關鍵字試試。" : d.tab === "seen" ? "還沒有看過的片，可以直接輸入片名找。" : d.tab === "fav" ? "還沒有收藏的電影，可以直接輸入片名找。" : "待看清單是空的，可以直接輸入片名找。"}</p>}
       </Page>
@@ -6509,6 +6557,11 @@ class App {
     } catch (_) {}
   }
   /** 首頁右上角的鈴鐺：沒看過的通知有幾則就寫幾則（超過 99 寫 99+） */
+  /** 電影頁籤右上角的影城圖示：影城不再是頁籤，找場次的人從這裡也找得到（使用者同意的，2027-01-01）。只有頁籤的第一頁有 */
+  cinemaBtn(): string | undefined {
+    if (this.stack.length > 1) return undefined;
+    return <button class="bell" aria-label="找影城" onTap={() => this.go(() => this.citiesView())}>{lucide("building-2", 22)}</button>;
+  }
   bell(): string {
     if (!IS_WEB || (!this.sync() && !this.push())) return "";
     const n = this.unread + this.devUnread;
@@ -6607,7 +6660,7 @@ class App {
       return (
         <article class="po po-grp" data-seen={feedMarks(es)}>
           <div class="po-hd"><span class="pg-faces">{es.slice(0, 3).map((e) => this.avatar(e.by!)).join("")}</span><div class="po-who"><b class="pg-head">{esc(head)}</b><em>{esc(ago)}</em></div></div>
-          <button class="po-film" aria-label={`《${e0.title}》`} onTap={() => this.openTitle(e0.title, e0.fid)}>{poster(e0)}<span class="po-fi"><b>{esc(e0.title)}</b></span></button>
+          <button class="po-film" aria-label={`《${e0.title}》`} onTap={() => this.openTitle(e0.title, e0.fid)}>{poster(e0)}<span class="po-fi"><b>{esc(e0.title)}{this.tvPill(e0.title)}</b></span></button>
           <div class="pg-list">{es.map((e) => <button class="pg-it" onTap={() => this.go(() => this.profileView(e.by!.name), "讀取個人頁…")}>{this.avatar(e.by!)}<span>{esc(e.by!.name)}</span>{e.s ? <b class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</b> : <em>看過</em>}</button>).join("")}</div>
           <button class="pg-more" onTap={expand}>分開看・推噓</button>
         </article>
@@ -6924,7 +6977,7 @@ class App {
         </div>
         {open && o.menu ? <div class="po-menu">{o.menu}</div> : null}
         {film ? (
-          <button class="po-film" aria-label={film.onTap ? `《${film.title}》，開我的紀錄` : `《${film.title}》，開電影頁`} onTap={(v: Record<string, string>) => { if (o.pre) o.pre(v); return film.onTap ? film.onTap() : this.openTitle(film.title, film.fid); }}>
+          <button class="po-film" aria-label={film.onTap ? `《${film.title}》，開我的紀錄` : `《${film.title}》，${isTv(film.title) ? "開影集頁" : "開電影頁"}`} onTap={(v: Record<string, string>) => { if (o.pre) o.pre(v); return film.onTap ? film.onTap() : this.openTitle(film.title, film.fid); }}>
             <span class="po-poster">
               {film.thumb && film.thumb.pending && !film.thumb.src ? <span class="thumb none" /> : (
                 <GenPoster cls="thumb" title={film.title}>
@@ -6932,7 +6985,7 @@ class App {
                 </GenPoster>
               )}
             </span>
-            <span class="po-fi"><b>{esc(film.title)}</b></span>
+            <span class="po-fi"><b>{esc(film.title)}{this.tvPill(film.title)}</b></span>
             <i class="cv r" aria-hidden="true" />
           </button>
         ) : null}
@@ -7557,13 +7610,15 @@ class App {
         if (at >= 0 && !(d.loc && vs[at].loc && vs[at].loc !== d.loc) && !(tmOf(d) && tmOf(vs[at]) && tmOf(d) !== tmOf(vs[at]))) { kind = "same"; i = at; } // 同一天、但影城或場次時間不一樣：那是另一場，不去蓋掉原本的
       }
     }
-    if (i < 0) return { kind, vi: kind === "first" ? 0 : "new", seen: d.seen, loc: d.loc, locLabel: d.loc ? locText(d.loc) : "", w: d.w, tm: tmOf(d), body: d.seen ? { seen: d.seen, ...locBody(d.loc), w: d.w, ...(tmOf(d) ? { tm: tmOf(d) } : {}) } : null };
+    const sn = isTv(d.title) && d.sn ? d.sn : 0; // 影集：看完哪一季
+    if (i < 0) return { kind, vi: kind === "first" ? 0 : "new", seen: d.seen, loc: d.loc, locLabel: d.loc ? locText(d.loc) : "", w: d.w, tm: tmOf(d), body: d.seen ? { seen: d.seen, ...locBody(d.loc), w: d.w, ...(tmOf(d) ? { tm: tmOf(d) } : {}), ...(sn ? { sn } : {}) } : null };
     const v = vs[i], w0 = v.w.map((u) => u.name), loc0 = v.loc || (i === 0 && e ? locOf(e) : ""), body: Record<string, unknown> = {};
     if (d.seen && d.seen !== v.seen) body.seen = d.seen;
     if (d.loc && d.loc !== loc0) Object.assign(body, locBody(d.loc));
     if (d.w.length && d.w.slice().sort().join("\n") !== w0.slice().sort().join("\n")) body.w = d.w;
     const loc1 = d.loc || loc0, tm = tmOf({ loc: loc1, tm: d.tm || (loc1 === loc0 ? v.tm : "") }); // 換了影城、沒有另外填時間：舊的時間不留
     if (tm !== tmOf({ loc: loc1, tm: v.tm })) body.tm = tm;
+    if (sn && sn !== (v.sn || 0)) body.sn = sn;
     return { kind, vi: i, seen: d.seen || v.seen, loc: d.loc || loc0, locLabel: d.loc ? locText(d.loc) : i === 0 && e ? placeLabel(e) : v.loc ? locText(v.loc) : "", w: d.w.length ? d.w : w0, tm, body: Object.keys(body).length ? body : null };
   }
   /** 日期的四顆膠囊（新增紀錄、觀影表單、電影頁評分卡共用）：今天／昨天／選日期／不記得日期。再點一次亮著的就取消 */
@@ -7710,7 +7765,9 @@ class App {
       this.uploadPostPhotos(POST_IMGS - d.ph.length - this.postUp, (url) => { if (d.ph.indexOf(url) < 0 && d.ph.length < POST_IMGS) d.ph = [...d.ph, url]; }, (n) => { this.postUp = Math.max(0, this.postUp + n); }, () => this.postDraft === d && this.stack.length === depth).catch(() => undefined); // 在背景傳、不等它：等的話畫面要全部傳完才會重畫，看不到「上傳中…」
     };
     const mine = (v?: Record<string, string>) => { keepDay(v); this.go(() => this.entryView(d.title), "讀取中…"); };
-    const locked = !!(ok.v || ok.s || ok.t || ok.priv || d.sent || d.gifts.some((g) => g.ok)); // 已經存了一部分：不能再換片
+    const tvOn = isTv(d.title), show = tvOn ? tvShowNow(tvId(d.title)) : null;
+    if (tvOn && !show && !this.rerendering) this.late = [...(this.late || []), tvShow(tvId(d.title)).then((x) => tvShowKeep(x), () => undefined)]; // 各季、平台：影集頁的那一份，沒讀過就讀
+    const locked = tvOn || !!(ok.v || ok.s || ok.t || ok.priv || d.sent || d.gifts.some((g) => g.ok)); // 已經存了一部分：不能再換片（影集也不換：換片的清單只有電影）
     const swap = (v?: Record<string, string>) => {
       keepDay(v); this.postQ = "";
       this.go(() => this.postFilmView({ title: "換一部電影", pick: async (r) => {
@@ -7754,7 +7811,7 @@ class App {
     const sTitle = noS ? two(postWay ? "分數（發貼文要先評分）" : "分數（選填）", "分數（發貼文要先評分）") : two(postWay ? "分數" : "分數（選填）", "分數");
     const sRed = noS && !full && !sentX, warn = d.s ? this.scoreWarnText(d.had, d.s, posts) : d.had && !lost ? `取消評分會${posts ? `一起刪掉你這部片的 ${posts} 則貼文（連同照片、推噓）` : "把這部片的分數拿掉"}。` : "";
     const tags0 = m && m.tags;
-    const feel = d.s && tags0 ? ok.t ? "" : this.feelBox(d.tg || tags0, (next, v) => { keep(v); d.tg = next.slice().sort().join() === tags0.slice().sort().join() ? undefined : next; }, keep) : "";
+    const feel = d.s && tags0 ? ok.t ? "" : this.feelBox(d.tg || tags0, (next, v) => { keep(v); d.tg = next.slice().sort().join() === tags0.slice().sort().join() ? undefined : next; }, keep, isTv(d.title)) : "";
     const scoreSec = ok.s ? <section class="sec"><h2 class="sec-title">分數</h2>{doneRow(ok.s)}{feel ? <div class={"group lg-pad lg-feel" + redIf(!!(fail && fail.at === "t"))}>{feel}</div> : null}{failWhy("t")}</section> : (
       <section class="sec lg-score">
         <div class="sec-head"><h2 class="sec-title">{sTitle}</h2>{d.s && !lost ? <button class="sec-act" aria-label="不給分" onTap={(v: Record<string, string>) => { keep(v); d.s = 0; }}>不給分</button> : null}</div>
@@ -7772,10 +7829,14 @@ class App {
     const few = (list: string[], cur: string[]) => [...cur, ...list.filter((y) => cur.indexOf(y) < 0)].slice(0, Math.max(2, cur.length));
     const chip = (label: string, on: boolean, tap: (v?: Record<string, string>) => unknown, aria?: string) => <button class={"cm-tag" + (on ? " on" : "")} aria-label={aria} aria-pressed={on ? "true" : "false"} onTap={tap}><span>{esc(label)}</span></button>;
     const isH = /^h\|/.test(aim.loc) || (!d.loc && !!aim.locLabel && !aim.loc);
-    const places = few(rc.places, aim.loc && !isH ? [aim.loc] : []);
+    // 影集：先列這部查得到、片刻也有的平台（最多三個）；電影：最近去過的影城
+    const tvAt = show ? tvStreams(show).map((x) => "s|" + x.name).filter((l, i, a) => STREAMS.indexOf(l.slice(2)) >= 0 && a.indexOf(l) === i).slice(0, 3) : [];
+    const places = tvOn ? [...(aim.loc && !isH && tvAt.indexOf(aim.loc) < 0 ? [aim.loc] : []), ...tvAt] : few(rc.places, aim.loc && !isH ? [aim.loc] : []);
+    const seasons = show ? (show.s || []).filter((x) => x[0] > 0) : [];
+    const snNow = tvOn ? d.sn || (aim.kind !== "first" && aim.kind !== "new" && typeof aim.vi === "number" && views[aim.vi] ? views[aim.vi].sn || 0 : 0) : 0;
     const plan0 = (d.plan && d.plan.m) || []; // 揪人一起去的（互相追蹤的）先列出來，由自己勾
     const mates = plan0.length ? few([...plan0, ...rc.mates.filter((y) => plan0.indexOf(y) < 0)], [...aim.w, ...plan0.filter((y) => aim.w.indexOf(y) < 0)]) : few(rc.mates, aim.w);
-    const pickPlace = (v?: Record<string, string>) => { keepDay(v); this.placeQ = ""; this.placeTab = /^(s\||h\|stream)/.test(aim.loc) ? "s" : "c"; this.placeCur = aim.loc; this.placeSet = (loc: string) => { if (loc !== aim.loc) d.tm = ""; d.loc = loc; }; this.go(() => this.postPlaceView()); };
+    const pickPlace = (v?: Record<string, string>) => { keepDay(v); this.placeQ = ""; this.placeTab = tvOn || /^(s\||h\|stream)/.test(aim.loc) ? "s" : "c"; this.placeCur = aim.loc; this.placeSet = (loc: string) => { if (loc !== aim.loc) d.tm = ""; d.loc = loc; }; this.go(() => this.postPlaceView()); };
     const pickMates = (v?: Record<string, string>) => { keepDay(v); this.withSel = { w: aim.w.slice() }; this.withDone = (w: string[]) => { d.w = w; }; this.go(() => this.postWithView(), "讀取片友…"); };
     const nthLine = (() => {
       if (!views.length) return null;
@@ -7798,10 +7859,10 @@ class App {
     })();
     const planLine = d.plan ? `${planWhen(d.plan).day ? md(planWhen(d.plan).day) : ""} ${d.plan.c}` : aim.seen ? `${/^\d{4}-/.test(aim.seen) ? md(aim.seen) : ""} ${aim.locLabel}`.trim() : "";
     const seenSec = !acct ? (
-      <section class="sec"><h2 class="sec-title">觀影紀錄、特典</h2>
+      <section class="sec"><h2 class="sec-title">{tvOn ? "觀影紀錄" : "觀影紀錄、特典"}</h2>
         <div class="group">
           <div class="lg-login"><span>{d.plan && planLine ? `登入後才會記下 ${planLine}這一場。` : "登入後可以記哪一天看、在哪裡看、跟誰一起看。"}</span><button class="lg-pillbtn" onTap={(v: Record<string, string>) => { keep(v); this.recLogin(d); }}>{LOGIN()}</button></div>
-          <div class="lg-login"><span>登入後可以記特典。</span></div>
+          {tvOn ? null : <div class="lg-login"><span>登入後可以記特典。</span></div>}
         </div>
       </section>
     ) : ok.v ? <section class="sec"><h2 class="sec-title">觀影紀錄</h2>{doneRow(ok.v)}</section>
@@ -7815,8 +7876,11 @@ class App {
               <div class="lg-row"><div class="lg-lab">在哪裡看</div><div class="lg-chips few1" role="group" aria-label="在哪裡看">
                 {places.map((l) => chip(locText(l), l === aim.loc, (v) => { keepDay(v); d.loc = d.loc === l ? "" : l; d.tm = "" /* 換了影城：時間是上一間的 */; }))}
                 {isH ? chip(aim.locLabel || locText(aim.loc), true, pickPlace) : null}
-                {chip(places.length || isH ? "其他…" : "選影城或平台…", false, pickPlace, "在哪裡看：選其他地方")}
+                {chip(places.length || isH ? "其他…" : tvOn ? "選平台…" : "選影城或平台…", false, pickPlace, "在哪裡看：選其他地方")}
               </div></div>
+              {seasons.length > 1 ? <div class="lg-row"><div class="lg-lab">看完哪一季</div><div class="lg-chips" role="group" aria-label="看完哪一季">
+                {seasons.map((x) => chip(seasons.length > 8 ? String(x[0]) : `第 ${x[0]} 季`, snNow === x[0], (v) => { keepDay(v); d.sn = snNow === x[0] ? 0 : x[0]; }, `第 ${x[0]} 季`))}
+              </div></div> : null}
               {/^c\|/.test(aim.loc) ? <div class="lg-row"><div class="lg-lab">場次時間</div><div class="lg-chips">{this.timePill(aim.tm, (y) => { d.tm = y; }, keepDay)}</div></div> : null}
               <div class="lg-row"><div class="lg-lab">跟誰一起看</div><div class="lg-chips few1" role="group" aria-label="跟誰一起看">
                 {mates.map((n) => chip(n, aim.w.indexOf(n) >= 0, (v) => {
@@ -7831,7 +7895,7 @@ class App {
             </>
           ) : null}
         </div>
-        {!(d.seen || d.loc || d.w.length || aim.kind === "pick") ? <p class="hint">選了日期，可以再記影城和一起看的片友。</p> : null}
+        {!(d.seen || d.loc || d.w.length || aim.kind === "pick") ? <p class="hint">{tvOn ? "選了日期，可以再記在哪裡看、看完哪一季和一起看的片友。" : "選了日期，可以再記影城和一起看的片友。"}</p> : null}
         {needD ? why("d", `選了${d.loc ? /^c\|/.test(d.loc) ? "影城" : "地點" : "片友"}，還沒選哪一天看的。選一天，或選「不記得日期」。`) : null}
         {over ? why("20", `這部片已經記滿 ${VIEWS_MAX} 次。可以按「不是新的一次？」補在舊的那一次，或把日期取消。`) : null}
         {failWhy("v")}
@@ -7879,7 +7943,7 @@ class App {
       const at = this.recAim(d, e);
       this.openGiftForm(d.title, { seen: at.seen, cinema: /^c\|/.test(at.loc) ? at.loc.slice(2) : "", noSeen: row || !!at.body || d.s > 0, join: (g) => { d.gifts = [...d.gifts, g]; } });
     };
-    const giftSec = !acct ? null : (
+    const giftSec = !acct || tvOn ? null : ( // 影集沒有特典（使用者定的）
       <section class="sec"><h2 class="sec-title">{d.gifts.length ? "特典" : "特典（選填）"}</h2>
         <div class={"group" + redIf(!!(fail && fail.at === "g"))}>
           {d.gifts.map((g) => (
@@ -8013,6 +8077,7 @@ class App {
   viewDay(seen: string): string { return /^\d{4}-/.test(seen) ? `${this.dayShort(seen)} ` : "沒有日期的"; }
   /** 片子列的第二行：年份・類別・片長（新增紀錄、我的紀錄、連映面板同一種寫法） */
   filmMeta(title: string, info: { release: string; runtime: number; genres: string[] } | null, release = ""): string {
+    if (isTv(title)) { const b = tvKnown(title); return [tvTag(b), b && b.y ? String(b.y) : "", (b && b.c) || ""].filter(Boolean).join("・"); }
     const rel = info ? info.release : release;
     return [/^\d{4}/.test(rel) ? rel.slice(0, 4) : "", info ? info.genres.slice(0, 2).join("、") : "", runtimeLabel(title, rel, info ? info.runtime : 0)].filter(Boolean).join("・");
   }
@@ -8166,6 +8231,7 @@ class App {
   /** 新增紀錄選的這部片是哪一部：跟 openTitle 同一套找法（片單上記的電影編號 → 現在認定成那個編號的片；沒有編號才用片名找），
    *  回傳那一部的上映日、片長、類別。都照這個認定去查，結果就跟點進電影頁看到的一樣 */
   postFilmInfo(title: string, release?: string): Promise<{ release: string; runtime: number; genres: string[] }> {
+    if (isTv(title)) return Promise.resolve(tvNeed([title])).then(() => ({ release: String((tvKnown(title) || { y: 0 }).y || ""), runtime: 0, genres: [] }));
     return (this.postInfoMem[title + "|" + (release || "")] ||= (async () => {
       const day = (v: unknown) => String(v || "").slice(0, 10);
       const yr = (v: unknown) => Number(String(v || "").slice(0, 4)) || 0;
@@ -11625,7 +11691,7 @@ class App {
   /** 一次觀影在清單上的兩行字：日期／地點・跟誰 */
   viewLine(v: Viewing, e: DiaryEntry | null, first: boolean): { title: string; sub: string } {
     const place = first && e ? placeLabel(e) : v.loc ? locText(v.loc) : "", names = v.w.map((u) => u.name);
-    return { title: (/^\d{4}-/.test(v.seen) ? this.dayWeek(v.seen) : "沒有日期") + (tmOf(v) ? ` ${tmOf(v)}` : ""), sub: [place, names.length ? `跟 ${names.length > 3 ? `${names.slice(0, 3).join("、")} 等 ${names.length} 位` : names.join("、")}` : ""].filter(Boolean).join("・") };
+    return { title: (/^\d{4}-/.test(v.seen) ? this.dayWeek(v.seen) : "沒有日期") + (tmOf(v) ? ` ${tmOf(v)}` : ""), sub: [place, v.sn ? `看完第 ${v.sn} 季` : "", names.length ? `跟 ${names.length > 3 ? `${names.slice(0, 3).join("、")} 等 ${names.length} 位` : names.join("、")}` : ""].filter(Boolean).join("・") };
   }
   /** 觀影表單：改已經記的某一次。i = 第幾次（0 = 最近）；填的先當草稿，按右上角「儲存」才寫入 */
   openView(title: string, i: number): void {
@@ -11764,23 +11830,24 @@ class App {
   }
   rateIsOpen(title: string): boolean { return this.rateOpenFor === communityKey(title) && this.rateDepth === this.stack.length; }
   /** 「看完的感覺」：先列 7 個，其他按「更多」。on 拿到換好的整組；pre 是重畫前先記下打到一半的字（新增紀錄、我的紀錄共用） */
-  feelBox(cur: string[], on: (next: string[], v?: Record<string, string>) => unknown, pre: (v?: Record<string, string>) => void = () => undefined): string {
+  feelBox(cur: string[], on: (next: string[], v?: Record<string, string>) => unknown, pre: (v?: Record<string, string>) => void = () => undefined, tv = false /* 影集：不列只適合電影的（值得進戲院、片尾彩蛋…） */): string {
     const mine = cur.filter((id) => reviewTagLabel(id));
     const tag = (id: string, label: string) => { const has = mine.indexOf(id) >= 0; return <button class={"cm-tag" + (has ? " on" : "")} aria-pressed={has ? "true" : "false"} onTap={async (v: Record<string, string>) => {
       const next = reviewTagsToggle(mine, id);
       if (!next) { pre(v); await this.ui.toast(reviewTagsFull(id)); return; }
       await on(next, v);
     }}>{esc(label)}</button>; };
-    const first = TAGS_FIRST.concat(mine.filter((id) => TAGS_FIRST.indexOf(id) < 0));
+    const fits = (id: string) => !tv || TV_NO_TAGS.indexOf(id) < 0 || mine.indexOf(id) >= 0;
+    const first = TAGS_FIRST.concat(mine.filter((id) => TAGS_FIRST.indexOf(id) < 0)).filter(fits);
     return (
       <div class="cm-feel">
         <div class="cm-taghead">看完的感覺（選填）</div>
         {this.tagsMore ? (
           <>
-            {REVIEW_TAGS.map((g) => (
+            {REVIEW_TAGS.filter((g) => g.tags.some((t) => fits(t.id))).map((g) => (
               <div class="cm-tagrow">
                 <span class="cm-taghead">{esc(g.group)}{g.single ? "（單選）" : g.max ? `（最多 ${g.max} 個）` : ""}</span>
-                <div class="cm-tagset">{g.tags.map((t) => tag(t.id, t.label))}</div>
+                <div class="cm-tagset">{g.tags.filter((t) => fits(t.id)).map((t) => tag(t.id, t.label))}</div>
               </div>
             ))}
             <div class="cm-tagnote">{REVIEW_TAGS_NOTE}</div>
@@ -11808,7 +11875,7 @@ class App {
               {this.scoreCells(cell, (v) => this.vote(title, v, s))}
               {vs ? <div class="cm-st" aria-live="polite">{vs.st === "saving" ? <em>儲存中…</em> : vs.st === "err" ? <><em class="bad">沒存成功</em><button class="cm-retry" onTap={() => this.vote(title, vs.s, s)}>再試一次</button></> : <b>已儲存</b>}</div> : null}
               {saved && posts ? <p class="cm-warn" role="status">你這部片的 {posts} 則貼文也會顯示 {vs!.s} 分。</p> : null}
-              {s && c ? this.feelBox(tags, async (next) => { try { await communityTags(title, next); } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); } }) : null}
+              {s && c ? this.feelBox(tags, async (next) => { try { await communityTags(title, next); } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); } }, undefined, isTv(title)) : null}
               {s ? <button class="cm-unrate" onTap={async () => { if (await this.unrateReady(title)) this.unrateAsk = k; }}>取消評分</button> : null}
             </>
           )}
@@ -12089,6 +12156,24 @@ class App {
       this.ui.toast(on ? "已加入待看" : "已從待看移除");
     }) };
   }
+  /** 影集評分、記觀影、發文之後：在待看裡就拿掉（可以復原）。只看完前面幾季的先留著，看完最後一季、沒選季才移除（使用者定的，2027-01-01） */
+  tvSeen: Record<string, number> = {}; // 這次打開 App 之後，各部影集最近記的是看完第幾季
+  tvWatchDone(k: string, sn?: number): void {
+    const id = tvId(k), list = this.settings.watchShows || [];
+    if (sn !== undefined) this.tvSeen[k] = sn;
+    if (!list.some((f) => f.id === id)) return;
+    const e = this.diaryMem ? this.diaryMem.list.find((x) => x.k === k) : null;
+    const at = this.tvSeen[k] !== undefined ? this.tvSeen[k] : (viewingsOf(e)[0] || { sn: 0 }).sn || 0;
+    const show = tvShowNow(id), last = show ? Math.max(0, ...(show.s || []).map((x) => x[0])) : 0;
+    if (at && (!last || at < last)) return; // 還有後面的季沒看（不知道總共幾季的也先留著）
+    this.settings.watchShows = list.filter((f) => f.id !== id);
+    saveSettings(this.settings); this.pushSync();
+    this.ui.toastAct(`「${shownTitle(k)}」已從待看移除`, "復原", () => {
+      const now = this.settings.watchShows || [];
+      if (!now.some((f) => f.id === id)) { this.settings.watchShows = list.filter((f) => f.id === id || now.some((g) => g.id === f.id)).concat(now.filter((g) => !list.some((f) => f.id === g.id))); saveSettings(this.settings); this.pushSync(); }
+      this.ui.toast("已放回待看");
+    });
+  }
   /** 評分、記觀影、發文之後：這部片在待看裡就拿掉（可以復原） */
   watchDone(k: string, title: string): void {
     const list = this.settings.watch || [];
@@ -12220,7 +12305,7 @@ class App {
         trailerLabel={!x || x.trailerName ? "觀看預告" : "搜尋預告"}
         onTrailer={async () => Safari.open((x || (await e.px))?.trailer || search)}
       />
-    ) + (fav?.fest ? "" : this.monoRow(title, rep?.release) + this.audioRow(title)) + (fests.length || abroad.length ? this.festLogSheet(title, fests, abroad) : "") + this.shareMovieDlg(title) + this.streamSheet() + (opt?.noCommunity ? "" : this.community(title, e.c, rep?.release) + (fav?.fest ? "" : this.related(title, rep?.release)));
+    ) + (fav?.fest ? "" : this.monoRow(title, rep?.release) + this.audioRow(title) + this.tvTwinOfFilm(title)) + (fests.length || abroad.length ? this.festLogSheet(title, fests, abroad) : "") + this.shareMovieDlg(title) + this.streamSheet() + (opt?.noCommunity ? "" : this.community(title, e.c, rep?.release) + (fav?.fest ? "" : this.related(title, rep?.release)));
   }
   /** 黑白版和原版是兩部作品：電影頁各放一列連到另一邊（沒有另一版就沒有這一列） */
   monoMem: Record<string, TwFilm | null> = {};
@@ -12233,6 +12318,19 @@ class App {
     if (!tw) return "";
     const mono = isMono(title), i = twInfo(tw);
     return <Section><Item title={mono ? "另有原版" : "另有黑白版"} subtitle={mono ? "IMDb、TMDB、爛番茄的評分在原版" : tw.kind === "year" ? boxDayLabel(tw.x) : releaseLabel(i.release) || undefined} chevron onTap={() => { this.openTw(tw); }} /></Section>;
+  }
+  /** 電影頁的「同名影集」：片名完全相同的影集（只在影集頁籤那三份清單、和這台看過的影集裡找，不為了每一部電影去問 TMDB——影集每天的查詢額度留給搜尋）。沒有就沒有這一列 */
+  tvListNow: TvList | null | undefined = undefined;
+  tvTwinOfFilm(title: string): string {
+    if (this.tvListNow === undefined) {
+      if (!this.rerendering) this.late.push(loadTvList().then((d) => { this.tvListNow = d; }, () => { this.tvListNow = null; }));
+      return "";
+    }
+    const d = this.tvListNow, k = communityKey(baseTitle(filmTitle(title)));
+    if (!d || !k) return "";
+    const id = Number(Object.keys(d.f).find((x) => communityKey(d.f[x].t) === k) || 0), r = id ? tvRow(d, id) : null;
+    if (!r) return "";
+    return <Section><Item title="同名影集" subtitle={[r.t, airLabel(r.d)].filter(Boolean).join("｜")} chevron onTap={() => this.openTv(r.id, r.t)} /></Section>;
   }
   /** 口述影像場在清單上自己一筆：電影頁各放一列連到另一邊（沒有就沒有這一列） */
   audioMem: Record<string, TwMovie | null> = {};
@@ -13956,6 +14054,382 @@ class App {
     );
   }
 
+  // ── 影集 ──（規則在 docs/rules/tv.md；資料在 src/tv.ts）
+  tvQuery = ""; // 影集頁籤的搜尋字
+  tvGenre: number[] = []; // 影集頁籤只看哪幾個類別（TMDB 的類別代號；空 = 全部）
+  tvFindAsk: { q: string; job: Promise<TvBrief[]> } | null = null; // 停手 0.7 秒才真的去查
+  tvAllOf = ""; // 「看全部」看的是最近首播的哪一組
+  tvMode(): "hot" | "new" | "up" { const t = this.settings.tvTab; return t === "new" || t === "up" ? t : "hot"; }
+  openTv(id: number, name = ""): void { useEvent("tvopen"); this.go(() => this.tvView(id), name ? `讀取《${name}》…` : "讀取中…"); }
+  tvThumb(p?: string): { src: string; url?: string } { const u = tvPoster(p, 185); return { src: u, url: u || undefined }; }
+  /** 待看清單裡影集自成一組（使用者定的）：排在電影各組的後面，可以收合、超過 6 部先列 5 部 */
+  tvWatchGroup(tools: ReturnType<App["showAllOf"]>): string {
+    const list = (this.settings.watchShows || []).map(showNow);
+    if (!list.length) return "";
+    this.tvFill(list.filter((f) => !f.p).map((f) => f.id));
+    const cut = list.length > 6, rows = list.slice(0, tools.shut("tv") ? 0 : cut ? tools.lim("tv") : undefined);
+    const drop = (f: FavShow) => ({ label: "🔖", hint: "從待看移除", onTap: () => {
+      const old = (this.settings.watchShows || []).slice();
+      this.settings.watchShows = old.filter((x) => x.id !== f.id); saveSettings(this.settings); this.pushSync();
+      this.ui.toastAct(`「${f.t}」已從待看移除`, "復原", () => { if (!isWatchShow(this.settings, f.id)) { this.settings.watchShows = old.filter((x) => x.id === f.id || isWatchShow(this.settings, x.id)); saveSettings(this.settings); this.pushSync(); } });
+    } });
+    return (
+      <Section>
+        {tools.head("tv", `影集（${list.length}）`)}
+        {rows.map((f) => <Item thumb={this.tvThumb(f.p)} title={f.t} subtitle={tvLine(tvKnown(f.id) || f)} onTap={() => this.openTv(f.id, f.t)} action={drop(f)} />)}
+        {cut ? tools.more("tv", list.length, "部") : null}
+      </Section>
+    );
+  }
+  /** 影集的待看書籤（清單列右邊、影集頁）：跟電影的待看同一份清單頁，分開存 */
+  tvWatchTap(b: { id: number; t: string; p?: string; y?: number; a?: number }): void {
+    const on = toggleWatchShow(this.settings, b);
+    this.settings.watchTourSeen = this.settings.watchTourSeen || Date.now();
+    saveSettings(this.settings); this.pushSync();
+    this.ui.toast(on ? "已加入待看" : "已從待看移除");
+  }
+  tvFavTap(b: { id: number; t: string; p?: string; y?: number; a?: number }): void {
+    const on = toggleFavShow(this.settings, b);
+    saveSettings(this.settings); this.pushSync();
+    this.ui.toast(on ? "已收藏，在首頁可以快速打開" : "已取消收藏");
+  }
+  /** 只知道片名的影集去補海報、年份；補到了這一頁再畫一次 */
+  tvFill(keys: (string | number)[]): void {
+    const j = tvNeed(keys);
+    if (j && !this.rerendering) this.late = [...(this.late || []), j];
+  }
+  /** 個人頁「看過」上面的「電影｜影集」：記過影集的人才有（使用者定的）。影集那一邊另外讀（list 的 kind: tv），電影那一邊照舊 */
+  pfKind: { name: string; tv: boolean } = { name: "", tv: false };
+  pfTvMem: { name: string; at: number; job: Promise<DiaryEntry[]> } | null = null;
+  tvSeg(name: string, films: number, tv: number): string {
+    if (this.pfKind.name !== name) this.pfKind = { name, tv: false };
+    return tv ? <div class="diary-seg"><Seg active={this.pfKind.tv ? "t" : "m"} items={[{ id: "m", label: `電影 ${films}` }, { id: "t", label: `影集 ${tv}` }]} onPick={(v) => { this.pfKind = { name, tv: v === "t" }; }} /></div> : "";
+  }
+  /** 影集那一邊的清單（name 空的 = 自己的）。own = 點了開我的紀錄；不是自己的開影集頁 */
+  async tvDiary(name: string, own: boolean, share: boolean, by?: Profile): Promise<string> {
+    let m = this.pfTvMem;
+    if (!m || m.name !== name || Date.now() - m.at > 60e3) m = this.pfTvMem = { name, at: Date.now(), job: social<{ entries?: DiaryEntry[] }>("list", { kind: "tv", ...(name ? { name } : {}) }).then((r) => r.entries || []) };
+    let bad = false;
+    const list = await Promise.race([m.job.catch(() => { bad = true; return [] as DiaryEntry[]; }), sleep(this.rerendering ? 0 : 300).then(() => null)]);
+    if (!list) { this.late = [...(this.late || []), m.job.catch(() => undefined)]; return <Section><Note text="讀取中…" /></Section>; }
+    if (bad) { this.pfTvMem = null; return <Section><Note kind="warn" text="影集的紀錄暫時讀不到，請稍後再試。" /></Section>; }
+    if (!list.length) return <Section><Note text="還沒有影集的紀錄。" /></Section>;
+    const thumb = await this.diaryThumbs(list);
+    return <Section><div class="en-list">{list.map((e) => this.filmRow(e, () => (own ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title)), thumb(e.k), own, share, by))}</div></Section>;
+  }
+  /** 片名後面的灰色標籤：影集才有（貼文卡、看過的清單、片單），電影沒有 */
+  tvPill(title: string): string { return isTv(title) ? <span class="pill none">{tvTag(tvKnown(title))}</span> : ""; }
+  /** 一排海報裡的一張（最近首播、首頁的收藏） */
+  tvCard(b: { id: number; t: string; p?: string }, sub: string): string {
+    const u = tvPoster(b.p, 342);
+    return (
+      <button class="hwk-c" aria-label={[b.t, sub].filter(Boolean).join("，")} onTap={() => this.openTv(b.id, b.t)}>
+        <GenPoster cls="hwk-p" title={b.t}>{u ? <img src={u} alt="" loading="lazy" decoding="async" onerror="this.remove()" /> : null}</GenPoster>
+        <span class="hwk-n">{esc(b.t)}</span>
+        <span class="hwk-s">{sub ? esc(sub) : "&nbsp;"}</span>
+      </button>
+    );
+  }
+  /** 搜尋影集：停手 0.7 秒才查（省伺服器向 TMDB 查詢的額度），查好在原位補上 */
+  tvFindJob(q: string): Promise<TvBrief[]> {
+    if (!this.tvFindAsk || this.tvFindAsk.q !== q) {
+      const had = tvFound(q);
+      this.tvFindAsk = { q, job: had || sleep(700).then(() => (this.tvFindAsk && this.tvFindAsk.q === q ? tvFind(q) : [])) };
+    }
+    return this.tvFindAsk.job;
+  }
+  /** 搜尋結果的一列：混在電影裡的（首頁）要標「影集」「TV 動畫」，影集頁籤裡的不用 */
+  tvFindRow(b: TvBrief, tag = false): string {
+    return <Item thumb={this.tvThumb(b.p)} title={b.t} subtitle={[tvLine(b), b.o && b.o !== b.t ? b.o : ""].filter(Boolean).join("\n")} tag={tag ? { text: tvTag(b), tone: "none" } : undefined} onTap={() => this.openTv(b.id, b.t)} />;
+  }
+  tvModeChips(): string {
+    const mode = this.tvMode(), set = (m: "hot" | "new" | "up") => () => { this.settings.tvTab = m; saveSettings(this.settings); this.filt = ""; };
+    return (
+      <Chips tabs>
+        <Chip label="熱門" muted={mode !== "hot"} onTap={set("hot")} />
+        <Chip label="最近首播" muted={mode !== "new"} onTap={set("new")} />
+        <Chip label="即將播出" muted={mode !== "up"} onTap={set("up")} />
+      </Chips>
+    );
+  }
+  /** 影集頁籤：熱門（先看到）／最近首播／即將播出，上面搜尋全部影集，一顆「類別」可以複選 */
+  async tvTabView(): Promise<string> {
+    const q = this.tvQuery.trim(), mode = this.tvMode();
+    const search = <Search mag value={this.tvQuery} placeholder="搜尋全部影集" onInput={(t) => { this.tvQuery = t; }} />;
+    if (q) {
+      const long = Array.from(q).length >= 2, job = long ? this.tvFindJob(q) : null;
+      let fail = false;
+      const got = job ? await Promise.race([job.catch(() => { fail = true; return [] as TvBrief[]; }), sleep(this.rerendering ? 0 : 150).then(() => null)]) : [];
+      if (job && !got) this.late = [...(this.late || []), job.catch(() => undefined)];
+      return (
+        <Page title="影集" ptr="root" subtitle={!got ? `正在找「${q}」…` : fail ? "" : `「${q}」找到 ${got.length} 部`}>
+          {search}
+          {got && got.length ? <Section hint="搜尋範圍是 TMDB 全部的影集。">{got.map((b) => this.tvFindRow(b))}</Section> : null}
+          {!got ? <Note text="正在找影集…" /> : fail ? <><Section><Note kind="warn" text="影集暫時搜尋不到，請稍後再試。" /></Section><Button kind="secondary" label="重試" onTap={() => { this.tvFindAsk = null; }} /></> : null}
+          {this.searchAllLink(q)}
+          {got && !got.length && !fail ? <div class="empty-near"><Empty icon="🔎" text={long ? "找不到相符的影集。" : "再多打一個字試試。"} /></div> : null}
+        </Page>
+      );
+    }
+    const d = await loadTvList();
+    if (!d) {
+      return (
+        <Page title="影集" ptr="root">
+          {this.tvModeChips()}
+          {search}
+          <Section><Note kind="warn" text="影集清單讀不到，請稍後再試。" /></Section>
+          <Button kind="secondary" label="重試" onTap={() => { tvListDrop(); }} />
+        </Page>
+      );
+    }
+    this.tvTip();
+    const row = (id: number): TvRow | null => tvRow(d, id);
+    const ids = mode === "hot" ? d.hot : mode === "new" ? d.new.flatMap((g) => g[1]) : d.up.map((u) => u[1]);
+    const rows = Array.from(new Set(ids)).map(row).filter(Boolean) as TvRow[];
+    // 類別：只列這一個分頁裡有的，寫幾部；選了好幾個＝有其中一個就算
+    const counts: Record<number, number> = {};
+    for (const r of rows) for (const g of r.g || []) if (TV_GENRES[g]) counts[g] = (counts[g] || 0) + 1;
+    const opts = Object.keys(counts).map(Number).sort((a, b) => counts[b] - counts[a]);
+    const sel = this.tvGenre.filter((g) => counts[g]);
+    const ok = (r: TvRow | null): r is TvRow => !!r && (!sel.length || (r.g || []).some((g) => sel.indexOf(g) >= 0));
+    const bar = this.filtBar([{ id: "tv.genre", text: sel.length ? (sel.length > 2 ? `已選 ${sel.length} 個類別` : sel.map((g) => TV_GENRES[g]).join("、")) : "類別", on: sel.length > 0 }], sel.length ? () => { this.tvGenre = []; } : undefined);
+    const sheet = this.filtSheet("tv.genre", "類別", (
+      <div class="fl-g"><div class="fs-grid">
+        {opts.map((g) => { const on = sel.indexOf(g) >= 0; return <button class={"fs-c" + (on ? " on" : "")} aria-pressed={on ? "true" : "false"} onTap={() => { this.tvGenre = on ? sel.filter((x) => x !== g) : [...sel, g]; }}><b>{TV_GENRES[g]}</b><small>{counts[g]} 部</small></button>; })}
+      </div></div>
+    ));
+    const segsOf = (r: TvRow) => [tvGenres(r.g).slice(0, 2).join("・"), r.c || "", r.w ? streamName(r.w) : ""].filter(Boolean);
+    let body: string, sub = "";
+    if (mode === "hot") {
+      const list = d.hot.map(row).filter(ok);
+      sub = `熱門 ${list.length} 部`;
+      body = list.length ? (
+        <Section hint="照 TMDB 全球最近一週的熱門程度排，只列台灣的平台看得到的，不是台灣的收視排行。資料來自 TMDB。" hintLinks={{ TMDB: "https://www.themoviedb.org/tv" }}>
+          {list.map((r) => <Item rank={d.hot.indexOf(r.id) + 1} thumb={this.tvThumb(r.p)} title={r.t} segs={segsOf(r)} onTap={() => this.openTv(r.id, r.t)} />)}
+        </Section>
+      ) : "";
+    } else if (mode === "new") {
+      const groups = d.new.map(([name, l]) => ({ name, list: l.map(row).filter(ok) })).filter((g) => g.list.length);
+      sub = `最近一年首播 ${new Set(groups.flatMap((g) => g.list.map((r) => r.id))).size} 部`;
+      body = groups.map((g) => (
+        <div class="hwk">
+          <div class="hwk-h">
+            <h2 class="hwk-t">{esc(g.name)}</h2>
+            {g.list.length > 3 ? <button class="hwk-more" aria-label={`${g.name}，看全部 ${g.list.length} 部`} onTap={() => { this.tvAllOf = g.name; this.go(() => this.tvAllView()); }}>看全部<i class="cv ar r" aria-hidden="true" /></button> : null}
+          </div>
+          <div class="hwk-row" data-k={"tv-" + g.name}>{g.list.slice(0, TV_STRIP).map((r) => this.tvCard(r, airLabel(r.d)))}</div>
+        </div>
+      )).join("") + (groups.length ? <p class="hint">最近一年首播的影集（脫口秀是最近一年有播的），每一組照 TMDB 的熱門程度排。資料來自 TMDB。</p> : "");
+    } else {
+      const today = todayTPE(), list = d.up.filter((u) => u[0] >= today && ok(row(u[1])));
+      sub = `即將播出 ${list.length} 部`;
+      const months = Array.from(new Set(list.map((u) => u[0].slice(0, 7))));
+      body = months.map((m, i) => {
+        const l = list.filter((u) => u[0].slice(0, 7) === m);
+        return (
+          <Section title={`${Number(m.slice(0, 4))} 年 ${Number(m.slice(5, 7))} 月（${l.length}）`} hint={i === months.length - 1 ? "新影集和新一季都列。播出日期來自 TMDB，可能再調整。" : ""}>
+            {l.map(([day, id, sn]) => { const r = row(id)!, on = isWatchShow(this.settings, id); return <Item thumb={this.tvThumb(r.p)} title={r.t} segs={[`${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))} 播出`, sn > 1 ? `第 ${sn} 季` : "新影集", r.c || ""].filter(Boolean)} onTap={() => this.openTv(id, r.t)} action={{ label: on ? "已在待看，按一下移除" : "加入待看", icon: on ? "bookmark!" : "bookmark", onTap: () => this.tvWatchTap({ id, t: r.t, p: r.p, y: Number(r.d.slice(0, 4)) || 0, a: (r.g || []).indexOf(16) >= 0 ? 1 : 0 }) }} />; })}
+          </Section>
+        );
+      }).join("");
+    }
+    return (
+      <Page title="影集" ptr="root" subtitle={sub}>
+        {this.tvModeChips()}
+        {search}
+        {opts.length > 1 ? bar + sheet : null}
+        {body || <Empty icon="📺" text={sel.length ? "這幾個類別目前沒有影集，換一個類別試試。" : mode === "up" ? "目前沒有即將播出的影集。" : "目前沒有影集。"} />}
+      </Page>
+    );
+  }
+  favTvQuery = ""; // 「我的收藏」影集那一格的搜尋字
+  /** 「我的收藏」的影集：上面已收藏的（點 ♥ 取消），搜尋全部影集、點 ♡ 收藏 */
+  async tvFavsView(): Promise<string> {
+    const list = (this.settings.favShows || []).map(showNow), q = this.favTvQuery.trim();
+    this.tvFill(list.filter((f) => !f.p).map((f) => f.id));
+    const heart = (b: { id: number; t: string; p?: string; y?: number; a?: number }) => { const on = isFavShow(this.settings, b.id); return { label: on ? "♥" : "♡", hint: on ? `取消收藏《${b.t}》` : `收藏《${b.t}》`, onTap: () => this.tvFavTap(b) }; };
+    const top = <>{this.favSeg()}<Search mag value={this.favTvQuery} placeholder="搜尋影集來收藏" onInput={(t) => { this.favTvQuery = t; }} /></>;
+    const sub = list.length ? `已收藏 ${list.length} 部影集` : "還沒有收藏的影集";
+    if (!q) {
+      return (
+        <Page title="我的收藏" subtitle={sub} onBack={() => this.back()}>
+          {top}
+          <Section title={`已收藏（${list.length}）`} hint={list.length ? "" : "還沒有收藏。在上面搜尋片名，點 ♡ 就可以收藏；影集頁海報旁邊的愛心也可以。"}>
+            {list.map((f) => <Item thumb={this.tvThumb(f.p)} title={f.t} subtitle={tvLine(tvKnown(f.id) || f)} onTap={() => this.openTv(f.id, f.t)} action={heart(f)} />)}
+            {list.length ? null : <Item title="找影集" accent full onTap={() => this.switchTab("shows")} />}
+          </Section>
+        </Page>
+      );
+    }
+    const long = Array.from(q).length >= 2, job = long ? this.tvFindJob(q) : null;
+    let fail = false;
+    const got = job ? await Promise.race([job.catch(() => { fail = true; return [] as TvBrief[]; }), sleep(this.rerendering ? 0 : 150).then(() => null)]) : [];
+    if (job && !got) this.late = [...(this.late || []), job.catch(() => undefined)];
+    return (
+      <Page title="我的收藏" subtitle={sub} onBack={() => this.back()}>
+        {top}
+        {!long ? <Note text="請輸入兩個字以上。" /> : null}
+        {got && got.length ? <Section hint="搜尋範圍是 TMDB 全部的影集。">{got.map((b) => <Item thumb={this.tvThumb(b.p)} title={b.t} subtitle={[tvLine(b), b.o && b.o !== b.t ? b.o : ""].filter(Boolean).join("\n")} onTap={() => this.openTv(b.id, b.t)} action={heart(b)} />)}</Section> : null}
+        {long && !got ? <Note text="正在找影集…" /> : null}
+        {long && got && !got.length ? <Note text={fail ? "影集暫時搜尋不到，請稍後再試。" : "找不到相符的影集，換個寫法試試。"} /> : null}
+      </Page>
+    );
+  }
+  /** 最近首播某一組的全部 */
+  async tvAllView(): Promise<string> {
+    const d = await loadTvList(), g = d ? d.new.find((x) => x[0] === this.tvAllOf) : null;
+    const list = d && g ? (g[1].map((id) => tvRow(d, id)).filter(Boolean) as TvRow[]) : [];
+    return (
+      <Page title={this.tvAllOf} subtitle={list.length ? `最近一年首播 ${list.length} 部` : ""} onBack={() => this.back()}>
+        {list.length ? (
+          <Section hint="照 TMDB 的熱門程度排。資料來自 TMDB。">
+            {list.map((r) => <Item thumb={this.tvThumb(r.p)} title={r.t} segs={[airLabel(r.d), tvGenres(r.g).slice(0, 2).join("・"), r.w ? streamName(r.w) : ""].filter(Boolean)} onTap={() => this.openTv(r.id, r.t)} />)}
+          </Section>
+        ) : <><Section><Note kind="warn" text="影集清單讀不到，請稍後再試。" /></Section><Button kind="secondary" label="重試" onTap={() => { tvListDrop(); }} /></>}
+      </Page>
+    );
+  }
+  /** 影集頁的「哪裡可以線上看」：沿用電影頁的面板，平台是影集頁資料裡的那一份（JustWatch，透過 TMDB） */
+  tvStreamFor = 0;
+  tvStreamSheet(s: TvShow): string {
+    if (this.filt !== "tv.stream" || this.tvStreamFor !== s.id) return "";
+    const list = tvStreams(s);
+    const mark = (x: StreamAt) => {
+      const k = x.logo ? null : STREAM_MARK[x.name], src = x.logo ? "https://image.tmdb.org/t/p/w92" + x.logo : STREAM_ICON[x.name] || "";
+      return <span class="sm-w">{k ? <i class={"sm" + (k.t.length > 3 ? " s" : "")} style={`background:${k.bg};color:${k.fg}`} aria-hidden="true">{k.t}</i> : <i class="sm st-none" aria-hidden="true">{esc(x.name.slice(0, 1))}</i>}{src ? <img src={src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : null}</span>;
+    };
+    const has = (...h: string[]) => list.filter((x) => h.some((y) => x.how.indexOf(y) >= 0));
+    const paid = (x: StreamAt) => [x.how.indexOf("rent") >= 0 ? "租借" : "", x.how.indexOf("buy") >= 0 ? "購買" : ""].filter(Boolean).join("、");
+    const group = (title: string, l: StreamAt[], right?: (x: StreamAt) => string) => (l.length ? <Section title={title}>{l.map((x) => <Item icon={mark(x)} title={x.name} right={right ? right(x) : undefined} onTap={() => { useEvent("tvstreamgo"); Safari.open(x.url); }} />)}</Section> : null);
+    const src = "只列台灣看得到的，不分季。上架資料由 JustWatch 提供（透過 TMDB），可能有延遲；沒有收 KKTV、MyVideo、動畫瘋、Hami Video、friDay 影音、LiTV，愛奇藝只有少數幾部。";
+    return this.filtSheet("tv.stream", "哪裡可以線上看", (
+      <>
+        {list.length ? null : <p class="hint">目前查不到台灣有上架的平台。{src}</p>}
+        {group("訂閱就能看", has("sub"))}
+        {group("免費看", has("free"))}
+        {group("租借或購買", has("rent", "buy"), paid)}
+        <Section hint={list.length ? (list.some((x) => x.url.indexOf("themoviedb.org") >= 0) ? "拿不到連結的平台會先開 TMDB 的播放頁，從那裡點進去。" : "") + src : undefined}>
+          <Item title="查其他國家的平台" subtitle="到 TMDB" chevron onTap={() => Safari.open(`https://www.themoviedb.org/tv/${s.id}/watch`)} />
+        </Section>
+      </>
+    ), false);
+  }
+  tvLink(id: number): string { return `${SITE_URL}/s?tv=${id}`; }
+  async shareTv(s: TvShow): Promise<void> {
+    useEvent("tvshare");
+    const url = this.tvLink(s.id);
+    if (!IS_WEB) { Pasteboard.copy(url); await this.ui.toast("已複製連結"); return; }
+    await (ShareSheet as any).present([`《${s.t}》${tvLine({ y: Number(String(s.d || "").slice(0, 4)) || 0, c: s.c }, "・") ? `（${tvLine({ y: Number(String(s.d || "").slice(0, 4)) || 0, c: s.c }, "・")}）` : ""}｜片刻`, url], "已複製分享文字");
+  }
+  tvCastOpen = 0; // 哪一部影集的演員名單展開了
+  /** 影集頁：比照電影頁——海報和資訊、評分四格、哪裡可以線上看、預告／收藏／待看／分享／貼文、片刻評分和討論區、簡介和演職員、各季、同名電影 */
+  async tvView(id: number): Promise<string> {
+    const key = tvKey(id), known = tvKnown(id);
+    this.pageRoute = `tv=${id}`;
+    let s = tvShowNow(id);
+    if (!s) {
+      try { s = await tvShow(id); tvShowKeep(s); }
+      catch (e) {
+        return (
+          <Page title={known ? known.t : "影集"} onBack={() => this.back()}>
+            <Section><Note kind="warn" text={isOffline(e) ? `${OFFLINE}。` : "這部影集的資料讀不到，請稍後再試。"} /></Section>
+            <Button kind="secondary" label="重試" onTap={() => {}} />
+          </Page>
+        );
+      }
+    }
+    const show = s, brief = { id, t: show.t, p: show.p, y: Number(String(show.d || "").slice(0, 4)) || 0, a: (show.g || []).indexOf(16) >= 0 ? 1 : 0 };
+    // 評分、片刻評分、追蹤的人的紀錄：同時讀，讀太久先畫、讀好再補（跟電影頁同一種做法）
+    const miss = !communityCached(key) && Date.now() - (this.statMiss[key] || 0) < 60e3;
+    const pr = tvRatings(show).catch(() => null), pc = miss ? Promise.resolve(false as const) : communityStats(key).catch(() => { this.statMiss[key] = Date.now(); return false as const; }), pf = this.friendsOf(key);
+    const wait = this.rerendering || this.samePage ? 0 : 400, quick = <T,>(p: Promise<T>) => Promise.race([p, sleep(wait).then(() => undefined)]);
+    const [r, c0, fr] = await Promise.all([quick(pr), quick(pc), quick(pf)]);
+    const late = [r === undefined ? pr : null, c0 === undefined ? pc : null, fr === undefined ? pf : null].filter(Boolean) as Promise<unknown>[];
+    if (late.length) this.late = late;
+    const c = c0 === undefined ? communityCached(key) || undefined : c0;
+    const u = tvPoster(show.p, 500);
+    if (u) this.heroPoster = { title: key, url: u };
+    const genres = tvGenres(show.g), eps = epLabel(show.s);
+    const lines: HeroLine[] = [
+      show.o && show.o.toLowerCase() !== show.t.toLowerCase() ? show.o : "",
+      [genres.join("・"), show.c || ""],
+      eps,
+      [{ t: airLabel(show.d), nw: true }, show.st === 2 ? "已完結" : show.st === 1 ? "播出中" : ""],
+    ];
+    let notes: string[] = [];
+    if (r?.tmdb && rateShown("tmdb") && tmdbFew(r.tmdb.votes)) notes = [...notes, `TMDB・評分人數少（${r.tmdb.votes} 人）`];
+    if (r?.tomato && rateShown("tomato") && (r.tomato.avg || r.tomato.count)) notes = [...notes, [r.tomato.avg ? `爛番茄・影評平均 ${r.tomato.avg}／10` : "爛番茄・影評", r.tomato.count ? `${r.tomato.count.toLocaleString("en-US")} 則影評` : ""].filter(Boolean).join("｜")];
+    if (r?.popcorn && rateShown("popcorn") && r.popcorn.count) notes = [...notes, ["爆米花・觀眾", popcornCount(r.popcorn.count)].filter(Boolean).join("｜")];
+    if (r === undefined) notes = [...notes, "評分讀取中…"];
+    if (!show.tr) notes = [...notes, "預告會開 YouTube 搜尋結果"];
+    const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(show.t + " 影集 預告")}`;
+    const none = !(show.pv || []).length;
+    // 劇情簡介和演職員：名字有 TMDB 人物編號，可以點進影人頁
+    const ppl = (l?: [number, string][]): CreditPerson[] => (l || []).map(([pid, name]) => ({ id: pid, name }));
+    const creditLines = [{ label: "創作者", people: ppl(show.cb) }, { label: "導演", people: ppl(show.dr) }, { label: "演員", people: ppl(show.ca) }].filter((l) => l.people.length);
+    const about: AboutOut = { text: show.x || "", ...(show.x && show.xl ? { lang: show.xl } : {}), credits: creditLines.map((l) => `${l.label}：${l.people.map((p) => p.name).join("、")}`).join("\n"), lines: creditLines };
+    const seasons = show.s || [];
+    return (
+      <Page title={show.t} subtitle={show.o && show.o !== show.t ? show.o : tvLine(brief)} ptr onBack={() => this.back()}>
+        <Hero
+          title={show.t}
+          tag={tvTag(brief)}
+          poster={u}
+          posterUrl={u}
+          lines={lines}
+          badges={this.ratingBadges(r === undefined ? null : r || {})}
+          notes={notes}
+          go={{ label: "哪裡可以線上看", dim: none, onTap: () => { this.tvStreamFor = id; this.filt = "tv.stream"; this.filtAnim = true; useEvent("tvstream"); } }}
+          talk={this.talkOf(key, c)}
+          fav={{ on: isFavShow(this.settings, id), onTap: () => this.tvFavTap(brief) }}
+          watch={{ on: isWatchShow(this.settings, id), onTap: () => this.tvWatchTap(brief) }}
+          what="影集"
+          onShare={() => this.shareTv(show)}
+          trailerLabel={show.tr ? "觀看預告" : "搜尋預告"}
+          onTrailer={() => Safari.open(show.tr ? `https://www.youtube.com/watch?v=${show.tr.k}` : search)}
+        />
+        {this.tvStreamSheet(show)}
+        {this.community(key, c, show.d)}
+        {this.aboutSection(key, about, "資料來自 TMDB。", "", { TMDB: `https://www.themoviedb.org/tv/${id}?language=zh-TW` })}
+        {seasons.length > 1 || (seasons[0] && seasons[0][3]) ? (
+          <Section title="各季">
+            {seasons.map((x) => <Item kv title={seasonName(x)} right={`${x[2]}・${x[1]} 集`} chevron={false} />)}
+          </Section>
+        ) : null}
+        {this.tvTwinRow(show)}
+      </Page>
+    );
+  }
+  /** 有同名的電影：影集頁放一列連過去（片名完全相同才算；沒有就沒有這一列） */
+  tvTwinMem: Record<number, TwFilm | null> = {};
+  tvTwinRow(s: TvShow): string {
+    const tw = this.tvTwinMem[s.id];
+    if (tw === undefined) {
+      if (!this.rerendering) this.late = [...(this.late || []), twFilmOfTitle(s.t).then((x) => { this.tvTwinMem[s.id] = x; }, () => { this.tvTwinMem[s.id] = null; })];
+      return "";
+    }
+    if (!tw) return "";
+    const i = twInfo(tw);
+    return <Section><Item title="同名電影" subtitle={[i.title, i.release ? `${i.release.slice(0, 4)} 年` : ""].filter(Boolean).join("｜")} chevron onTap={() => { this.openTw(tw); }} /></Section>;
+  }
+  /** 第一次看到影集頁籤：示範兩步（影集頁籤、首頁的依影城找；每台裝置一次，寫法照 peopleTip） */
+  tvTipDue = false;
+  tvTip(): void {
+    if (!IS_WEB || this.settings.tvTourSeen || this.tvTipDue || this.tourRan) return;
+    this.tvTipDue = true;
+    const depth = this.stack.length;
+    (globalThis as any).setTimeout(() => {
+      this.tvTipDue = false;
+      const G = globalThis as any, D = G.document;
+      if (this.settings.tvTourSeen || this.tourRan || this.stack.length !== depth || this.tab !== "shows") return;
+      if (!D || (D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh,.tour")) return;
+      if (typeof G.__tour !== "function" || !G.__tour(TV_TOUR)) return;
+      this.tourRan = true;
+      this.settings.tvTourSeen = Date.now(); saveSettings(this.settings);
+      useEvent("tvtour");
+    }, 900);
+  }
+
   // ── 影展 ──
   festId = ""; // 看哪一個影展（同時有兩個以上時可以切換）
   festDate = ""; // 看哪一天（空 = 今天或影展第一天）
@@ -14003,7 +14477,7 @@ class App {
       </>
     ));
     return (
-      <Page title="依電影找場次" ptr="root" subtitle={`${f.name}｜${festivalStatusLine(f)}`} onBack={() => this.back()}>
+      <Page title="依電影找場次" ptr="root" subtitle={`${f.name}｜${festivalStatusLine(f)}`} onBack={() => this.back()} right={this.cinemaBtn()}>
         {this.movieModeChips()}
         <Search mag value={this.movieQuery} placeholder={`搜尋 ${year} 年影展的片名`} onInput={(t) => { this.movieQuery = t; }} />
         {festBar}
@@ -14285,7 +14759,7 @@ class App {
     const luckOn = IS_WEB && sc === "now" && !k && !filterN && !!rows.length && !(board.weeks.length > 1 && board.weeks.findIndex((o) => o.id === board.selWeek) > 0);
     if (luckOn) this.luckTip(true);
     return (
-      <Page title="依電影找場次" ptr="root" subtitle={barSub(board.title)} onBack={() => this.back()}>
+      <Page title="依電影找場次" ptr="root" subtitle={barSub(board.title)} onBack={() => this.back()} right={this.cinemaBtn()}>
         {this.movieModeChips()}
         {this.weekBar(board)}
         {sc === "now" && showtimesStaleNote() ? <Note kind="warn" text={showtimesStaleNote()} /> : null}
@@ -14459,7 +14933,7 @@ class App {
       );
     };
     return (
-      <Page title="依電影找場次" ptr="root" subtitle={`即將上映 ${board.total} 部｜${board.open} 部可查場次`} onBack={() => this.back()}>
+      <Page title="依電影找場次" ptr="root" subtitle={`即將上映 ${board.total} 部｜${board.open} 部可查場次`} onBack={() => this.back()} right={this.cinemaBtn()}>
         {this.movieModeChips()}
         <Search mag value={this.movieQuery} placeholder="在即將上映裡搜尋片名" onInput={(t) => { this.movieQuery = t; }} />
         {/* 篩選列：上映時間（月份多，底部面板排成格子、照年份分組）、場次（三個選項，小選單） */}
@@ -16189,6 +16663,15 @@ class App {
       const mt = param("m").trim().slice(0, 120), mi = /^tt\d{6,10}$/.test(param("i")) ? param("i") : "";
       if (mt || mi) await this.openSharedTimes(c, d, mt, mi).catch(() => this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`));
       else this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`);
+      return;
+    }
+    // 影集頁的分享連結（?tv=TMDB 影集編號）
+    const tv = Number(param("tv"));
+    if (/^\d{1,9}$/.test(param("tv")) && tv > 0) {
+      this.tab = "shows";
+      this.stack = [() => this.tvTabView()];
+      if (!this.restoring) useEvent("tvopen");
+      this.go(() => this.tvView(tv), "讀取中…");
       return;
     }
     // 影人頁的分享連結（?pe=TMDB 人物編號）

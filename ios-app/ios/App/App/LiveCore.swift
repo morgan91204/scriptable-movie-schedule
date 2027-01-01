@@ -6,7 +6,7 @@ import Foundation
 /// 換上的版本沒有在時限內回報「畫面出來了」（ready）就退回上一個能用的版本，而且不再裝那一版。
 final class LiveCore {
     /// 這個外殼有哪些原生功能：加了網頁一定要用到的原生功能時加一，ios-app/live-need.json 也跟著改，舊的 App 就不會拿到它跑不動的程式
-    static let level = 1
+    static let level = 2 // 2：底部頁籤的「影集」圖示（GlassTabsPlugin）
     static let tries = 3 // 連續打開幾次都沒撐到畫面出來就算壞掉（每次都在時限前就被關掉）
     static let every: Double = 600 // 多久才再問一次有沒有新版（秒）
     private static let most = 12 << 20

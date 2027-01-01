@@ -5,6 +5,7 @@ const req = createRequire(import.meta.url);
 export let chromium;
 for (const name of ["playwright-core", "playwright"]) { try { ({ chromium } = req(name)); break; } catch (_) {} }
 if (!chromium) throw new Error("找不到 playwright");
+import fs from "fs";
 export const launch = () => chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
 const DATA = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/";
 const H = 36e5, DAY = 24 * H, now = Date.now();
@@ -83,7 +84,7 @@ export const settings = (d, more = {}) => ({
 /** 開一頁：inn = 用示範帳號登入 */
 export async function open(browser, d, { site, url = "/", inn = false, set = {}, scheme = "dark", scale = 3, w = W, h = HGT }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, colorScheme: scheme, locale: "zh-TW", timezoneId: "Asia/Taipei", hasTouch: true });
-  await ctx.route((u) => u.pathname.startsWith("/api/") && !/^\/api\/(fetch|version|data-status)/.test(u.pathname) && u.origin === new URL(site).origin, (r) => {
+  await ctx.route((u) => u.pathname.startsWith("/api/") && !/^\/api\/(fetch|version|data-status|social\/tv-(show|find|brief))/.test(u.pathname) && u.origin === new URL(site).origin, (r) => {
     const op = new URL(r.request().url()).pathname.replace(/^\/api\/(social\/)?/, "");
     let out = d.social[op] || {};
     const m = (() => { try { return JSON.parse(r.request().postData() || "{}").m; } catch (_) { return ""; } })();
@@ -102,9 +103,13 @@ export async function open(browser, d, { site, url = "/", inn = false, set = {},
     if (m && op === "entry") out = { entry: d.social.mine.list.find((e) => e.k === m) || null };
     return r.fulfill({ json: { ok: true, ...out } });
   });
+  // 影集的查詢（tv-show、tv-find、tv-brief）問正式站：示範帳號的登入碼是假的，拿掉才不會被當成登入失效
+  await ctx.route((u) => /^\/api\/social\/tv-(show|find|brief)$/.test(u.pathname) && u.origin === new URL(site).origin, (r) => { let b = {}; try { b = JSON.parse(r.request().postData() || "{}"); } catch (_) {} if (!b.token) return r.continue(); delete b.token; return r.continue({ postData: JSON.stringify({ d: "d" + "0".repeat(31), ...b }) }); });
   // 本土串流平台的示範資料（跟上面的 film-streams 同一個電影編號）
   await ctx.route((u) => decodeURIComponent(u.href).includes("/streams-tw.json"), (r) => r.fulfill({ json: { updated: Date.now(), hami: { 27205: [1, "sr"] }, fri: { 27205: [2, "srb"] }, litv: { 27205: ["VOD1", "s"] } } }));
   await ctx.route((u) => decodeURIComponent(u.href).includes("/stream-ids.json"), (r) => r.fulfill({ json: { updated: Date.now(), n: { 27205: "70131314" }, d: {}, a: {}, m: {} } }));
+  // 影集的清單和評分：TV_DATA = 放 tv.json、tv-ratings.json 的資料夾（資料流程在本機試跑的結果），沒給就讀正式的
+  if (process.env.TV_DATA) await ctx.route((u) => /\/tv(-ratings)?\.json$/.test(u.pathname), (r) => { const f = process.env.TV_DATA + new URL(r.request().url()).pathname.replace(/^.*\//, "/"); return fs.existsSync(f) ? r.fulfill({ contentType: "application/json", body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: "" }); });
   await ctx.route((u) => /cloudflareinsights/.test(u.host), (r) => r.abort());
   await ctx.route((u) => /^ratings\./.test(u.host), (r) => (r.request().method() === "GET" ? r.continue() : r.fulfill({ json: { ok: true } })));
   await ctx.addInitScript(([s, inn]) => {

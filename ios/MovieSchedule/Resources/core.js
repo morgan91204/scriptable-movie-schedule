@@ -83,6 +83,7 @@
     ROLE_NAMES: () => ROLE_NAMES,
     SCRIPTING_IMPORT_URL: () => SCRIPTING_IMPORT_URL,
     SEATS_URL: () => SEATS_URL,
+    SHOWS_MAX: () => SHOWS_MAX,
     SHOWTIMES_URL: () => SHOWTIMES_URL,
     SHOW_KINDS: () => SHOW_KINDS,
     SITE_URL: () => SITE_URL,
@@ -91,9 +92,11 @@
     STREAMS: () => STREAMS,
     STREAM_ICON: () => STREAM_ICON,
     STREAM_MARK: () => STREAM_MARK,
+    STREAM_NAME: () => STREAM_NAME,
     SYNC_ONE: () => SYNC_ONE,
     TERMS_URL: () => TERMS_URL,
     TMDB_LINKS: () => TMDB_LINKS,
+    TV_KEY: () => TV_KEY,
     TW: () => TW,
     TW_AT: () => TW_AT,
     TW_FAR_URL: () => TW_FAR_URL,
@@ -198,6 +201,8 @@
     communityVote: () => communityVote,
     creditLines: () => creditLines,
     dataFlowHealth: () => dataFlowHealth,
+    dataJson: () => dataJson,
+    dataJsonDrop: () => dataJsonDrop,
     dataKey: () => dataKey,
     dataKeyIn: () => dataKeyIn,
     dataReady: () => dataReady,
@@ -337,6 +342,7 @@
     isNextWeek: () => isNextWeek,
     isOffline: () => isOffline,
     isReissue: () => isReissue,
+    isTv: () => isTv,
     isWatch: () => isWatch,
     isoWeek: () => isoWeek,
     issuerRecent: () => issuerRecent,
@@ -452,6 +458,7 @@
     officialAboutFor: () => officialAboutFor,
     officialCinemasFor: () => officialCinemasFor,
     okFavPeople: () => okFavPeople,
+    okShows: () => okShows,
     oldFilm: () => oldFilm,
     onEntryWrite: () => onEntryWrite,
     openPlans: () => openPlans,
@@ -548,6 +555,7 @@
     showMinute: () => showMinute,
     showOver: () => showOver,
     showWhen: () => showWhen,
+    shownTitle: () => shownTitle,
     showtimesStaleNote: () => showtimesStaleNote,
     showtimesUpdated: () => showtimesUpdated,
     signedIn: () => signedIn,
@@ -594,9 +602,17 @@
     topReviewTags: () => topReviewTags,
     tpeDate: () => tpeDate,
     trailerOther: () => trailerOther,
+    tvId: () => tvId,
+    tvIn: () => tvIn,
+    tvKey: () => tvKey,
+    tvKnown: () => tvKnown,
+    tvNeed: () => tvNeed,
+    tvNote: () => tvNote,
+    tvTag: () => tvTag,
     twDayLive: () => twDayLive,
     twDayOfTmdb: () => twDayOfTmdb,
     twFilmOfImdb: () => twFilmOfImdb,
+    twFilmOfTitle: () => twFilmOfTitle,
     twInfo: () => twInfo,
     twListOf: () => twListOf,
     twMovieHeadRaw: () => twMovieHeadRaw,
@@ -1200,7 +1216,7 @@
   }
   var DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
   function syncPick(s) {
-    return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favPub: { m: !!(s.favPub || {}).m, c: !!(s.favPub || {}).c, i: !!(s.favPub || {}).i, p: !!(s.favPub || {}).p }, favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...s.maps ? { maps: s.maps } : {}, ...s.notify ? { notify: s.notify } : {}, plans: s.plans || [], afterOff: !!s.afterOff, calPlain: !!s.calPlain };
+    return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favPub: { m: !!(s.favPub || {}).m, c: !!(s.favPub || {}).c, i: !!(s.favPub || {}).i, p: !!(s.favPub || {}).p }, favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], favShows: s.favShows || [], watchShows: s.watchShows || [], ads: s.ads, ...s.maps ? { maps: s.maps } : {}, ...s.notify ? { notify: s.notify } : {}, plans: s.plans || [], afterOff: !!s.afterOff, calPlain: !!s.calPlain };
   }
   var PLAN_AFTER = 30 * 6e4;
   var PLAN_WITHIN = 7 * 864e5;
@@ -1242,6 +1258,18 @@
     }
     return out;
   }
+  var SHOWS_MAX = 200;
+  function okShows(list) {
+    const out = [];
+    for (const x of Array.isArray(list) ? list : []) {
+      const id = Number(x && x.id), t = String(x && x.t || "").slice(0, 100);
+      if (!Number.isInteger(id) || id <= 0 || id > 999999999 || !t || isTv(t) || out.some((y2) => y2.id === id)) continue;
+      const p = /^\/[\w.-]+$/.test(String(x.p || "")) ? String(x.p) : "", y = Number(x.y) || 0;
+      out.push({ id, t, ...p ? { p } : {}, ...y > 1900 && y < 2200 ? { y } : {}, ...x.a ? { a: 1 } : {}, at: Number(x.at) || 0 });
+      if (out.length >= SHOWS_MAX) break;
+    }
+    return out;
+  }
   function syncApply(s, r) {
     const out = { ...s };
     if (Array.isArray(r.favorites)) out.favorites = r.favorites.filter((x) => typeof x === "string");
@@ -1254,6 +1282,8 @@
     if (r.favPub && typeof r.favPub === "object") out.favPub = { m: !!r.favPub.m, c: !!r.favPub.c, i: !!r.favPub.i, p: !!r.favPub.p };
     if (Array.isArray(r.favIssuers)) out.favIssuers = issuersNow(r.favIssuers.filter((x) => typeof x === "string"));
     if (Array.isArray(r.favPeople)) out.favPeople = okFavPeople(r.favPeople);
+    if (Array.isArray(r.favShows)) out.favShows = okShows(r.favShows);
+    if (Array.isArray(r.watchShows)) out.watchShows = okShows(r.watchShows);
     if (typeof r.ads === "number") out.ads = r.ads;
     if (r.maps === "apple" || r.maps === "google") out.maps = r.maps;
     if (r.notify && typeof r.notify === "object") out.notify = r.notify;
@@ -1272,7 +1302,9 @@
       favMovies: favJoin(remote.favMovies, local.favMovies),
       watch: favJoin(remote.watch, local.watch).slice(0, WATCH_MAX),
       favIssuers: issuersNow([...remote.favIssuers || [], ...local.favIssuers || []]),
-      favPeople: uniq([...remote.favPeople || [], ...local.favPeople || []], (x) => String(x.id))
+      favPeople: uniq([...remote.favPeople || [], ...local.favPeople || []], (x) => String(x.id)),
+      favShows: uniq([...remote.favShows || [], ...local.favShows || []], (x) => String(x.id)).slice(0, SHOWS_MAX),
+      watchShows: uniq([...remote.watchShows || [], ...local.watchShows || []], (x) => String(x.id)).slice(0, SHOWS_MAX)
     };
   }
   var SYNC_ONE = ["ads", "maps", "notify", "favPub", "afterOff", "calPlain"];
@@ -1324,6 +1356,8 @@
       watch: films("watch", WATCH_MAX),
       favIssuers: issuersNow(syncList(base.favIssuers || [], mine.favIssuers || [], theirs.favIssuers || [], id, false)),
       favPeople: syncList(base.favPeople || [], mine.favPeople || [], theirs.favPeople || [], (a, b) => a.id === b.id, false).slice(0, 200),
+      favShows: syncList(base.favShows || [], mine.favShows || [], theirs.favShows || [], (a, b) => a.id === b.id, true).slice(0, SHOWS_MAX),
+      watchShows: syncList(base.watchShows || [], mine.watchShows || [], theirs.watchShows || [], (a, b) => a.id === b.id, true).slice(0, SHOWS_MAX),
       plans: syncList(base.plans || [], mine.plans || [], theirs.plans || [], (a, b) => a.t === b.t && a.s === b.s, true, planBoth).slice(0, 30)
     };
     const mt = {}, tm = (d, k) => Number((d.mt || {})[k]) || 0;
@@ -1353,6 +1387,8 @@
       favMovies: rows(base.favMovies, sent.favMovies, theirs.favMovies, syncFilm),
       watch: rows(base.watch, sent.watch, theirs.watch, syncFilm),
       favPeople: rows(base.favPeople, sent.favPeople, theirs.favPeople, (a, b) => a.id === b.id),
+      favShows: rows(base.favShows, sent.favShows, theirs.favShows, (a, b) => a.id === b.id),
+      watchShows: rows(base.watchShows, sent.watchShows, theirs.watchShows, (a, b) => a.id === b.id),
       plans: rows(base.plans, sent.plans, theirs.plans, (a, b) => a.t === b.t && a.s === b.s)
     };
     for (const k of SYNC_ONE) if (syncSig(sent[k]) === syncSig(theirs[k])) {
@@ -1363,7 +1399,7 @@
   }
   function syncGuess(mine, at) {
     const old = (l) => (l || []).filter((x) => !(rowAt(x) > at));
-    return { ...mine, favMovies: old(mine.favMovies), watch: old(mine.watch), favPeople: old(mine.favPeople) };
+    return { ...mine, favMovies: old(mine.favMovies), watch: old(mine.watch), favPeople: old(mine.favPeople), favShows: old(mine.favShows), watchShows: old(mine.watchShows) };
   }
   function syncInto(s, d) {
     const had = s.plans || [], next = syncApply(s, d);
@@ -1533,6 +1569,43 @@
     } catch (_) {
     }
   }
+  var jsonMem = {};
+  function dataJson(file, ttl, ok, keep = 7 * 864e5) {
+    const hit = jsonMem[file];
+    if (hit && Date.now() - hit.at < Math.min(ttl, 18e5)) return hit.job;
+    const job = (async () => {
+      let disk = null;
+      try {
+        disk = JSON.parse(cacheGet(file) || "null");
+      } catch (_) {
+      }
+      if (disk && !ok(disk.d)) disk = null;
+      if (disk && Date.now() - keptAt(file, disk.at) < ttl) return disk.d;
+      try {
+        if (disk && await dataSame(file, file, disk.at, ttl)) return disk.d;
+        const r = await dataGet(`${DATA_BASE}${file}?t=${Math.floor(Date.now() / 18e5)}`, disk);
+        if (disk && r.status === 200 && r.v && r.v === heldVer(file, disk.at)) {
+          dataKeep(file, file, disk.at, r.v, ttl);
+          return disk.d;
+        }
+        const d = r.status === 200 ? JSON.parse(r.body) : null;
+        if (d && ok(d)) {
+          const now = Date.now();
+          cacheSet(file, JSON.stringify({ at: now, d }));
+          dataNote(file, now, r.v);
+          return d;
+        }
+      } catch (_) {
+      }
+      if (jsonMem[file]) jsonMem[file].at = Date.now() - Math.min(ttl, 18e5) + 6e4;
+      return disk && Date.now() - disk.at < keep ? disk.d : null;
+    })();
+    jsonMem[file] = { at: Date.now(), job };
+    return job;
+  }
+  var dataJsonDrop = (file) => {
+    delete jsonMem[file];
+  };
   var themeMem = {};
   function loadTheme(id, year) {
     const mk = id + year, hit = themeMem[mk];
@@ -2622,7 +2695,54 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return v;
     };
   };
-  var normTitle = memoStr((t) => t.toLowerCase().replace(/[\s:：·・\-–—_＿!！?？,，.。'"’‘“”「」『』《》〈〉＜＞<>()（）\[\]【】／/]/g, "").replace(/[祕臺裏艶羣峯砲]/g, (c) => VARIANTS[c] || c));
+  var TV_KEY = /^tv:[1-9]\d{0,8}$/;
+  var isTv = (k) => typeof k === "string" && TV_KEY.test(k);
+  var tvKey = (id) => "tv:" + id;
+  var tvId = (k) => isTv(k) ? Number(String(k).slice(3)) : 0;
+  var tvMem = {};
+  var tvSeeded = false;
+  var tvSaveJob = 0;
+  var TV_NAMES = "tv-names.json";
+  var TV_NAMES_MAX = 600;
+  function tvSeed() {
+    if (tvSeeded) return;
+    tvSeeded = true;
+    try {
+      for (const b of JSON.parse(platform().cacheGet(TV_NAMES) || "[]")) if (b && b.id > 0 && b.t && !tvMem[b.id]) tvMem[b.id] = b;
+    } catch (_) {
+    }
+  }
+  function tvNote(b) {
+    const id = Number(b.id), t = String(b.t || "").trim();
+    if (!(id > 0) || !t || isTv(t)) return;
+    tvSeed();
+    const had = tvMem[id], next = { ...had || {}, id, t };
+    if (b.y) next.y = b.y;
+    if (b.c) next.c = b.c;
+    if (b.a !== void 0) next.a = b.a ? 1 : 0;
+    if (b.o) next.o = b.o;
+    if (b.p && /^\/[\w.-]+$/.test(b.p)) next.p = b.p;
+    if (had && JSON.stringify(had) === JSON.stringify(next)) return;
+    tvMem[id] = next;
+    if (!tvSaveJob) {
+      tvSaveJob = 1;
+      delay(800).then(() => {
+        tvSaveJob = 0;
+        try {
+          platform().cacheSet(TV_NAMES, JSON.stringify(Object.values(tvMem).slice(-TV_NAMES_MAX)));
+        } catch (_) {
+        }
+      });
+    }
+  }
+  var tvKnown = (k) => {
+    tvSeed();
+    return tvMem[typeof k === "number" ? k : tvId(k)] || null;
+  };
+  var shownTitle = (title) => isTv(title) ? (tvKnown(title) || { t: "影集" }).t : title;
+  globalThis.__tvName = (s) => isTv(s) ? shownTitle(s) : s;
+  var tvTag = (b) => b && b.a ? "TV 動畫" : "影集";
+  var normTitle = memoStr((t) => isTv(t) ? t : t.toLowerCase().replace(/[\s:：·・\-–—_＿!！?？,，.。'"’‘“”「」『』《》〈〉＜＞<>()（）\[\]【】／/]/g, "").replace(/[祕臺裏艶羣峯砲]/g, (c) => VARIANTS[c] || c));
   var looseTitle = (t) => normTitle(baseTitle(t)).replace(/^(?:劇場版|電影版|動畫電影)/, "") || normTitle(t);
   function searchTitles(title) {
     title = origTitle(title);
@@ -2692,10 +2812,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var isAudio = (t) => /口述影像/.test(String(t || ""));
   var filmTitle = (t) => {
     const s = String(t || "");
+    if (isTv(s)) return s;
     return isAudio(s) ? s.replace(/\s*[（(\[【]\s*口述影像(?:版|場)?\s*[）)\]】]\s*|口述影像(?:版|場)?/g, " ").replace(/^[\s\-－–—:：]+|[\s\-－–—:：]+$/g, "").replace(/\s+/g, " ") || s : s;
   };
   var baseTitle = memoStr(baseTitleRaw);
   function baseTitleRaw(t) {
+    if (isTv(t)) return t;
     if (isAudio(t)) {
       const o = filmTitle(t);
       return o !== t ? `${baseTitleRaw(o)} 口述影像` : o.trim();
@@ -3556,6 +3678,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return c && c[0].p ? "https://image.tmdb.org/t/p/w500" + c[0].p : "";
   };
   function posterLight(title, release) {
+    if (isTv(title)) return tvThumbUrl(title);
     title = filmTitle(title);
     if (comboIs(title)) return Promise.resolve(comboPoster(title));
     if (!release) release = releaseOf(title) || void 0;
@@ -3609,6 +3732,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
   }
   function moviePoster(title, slug, en, release, quick = false) {
+    if (isTv(title)) return tvThumbUrl(title, 342);
     if (isAudio(title)) {
       title = filmTitle(title);
       slug = void 0;
@@ -5411,6 +5535,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return genreNames(await movieGenreCodes(title, release));
   }
   async function movieGenreCodes(title, release) {
+    if (isTv(title)) return [];
     title = filmTitle(title);
     const ov = (await loadGenreOver().catch(() => ({})))[overKeyOf(title, release)];
     if (ov && ov.length) return ov;
@@ -7081,7 +7206,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     cacheSet("device-id.txt", id);
     return id;
   }
-  var communityKey = (title) => normTitle(baseTitle(title)).slice(0, 120);
+  var communityKey = (title) => isTv(title) ? title : normTitle(baseTitle(title)).slice(0, 120);
   var siteBase = "";
   function setSiteBase(origin) {
     siteBase = /^https?:\/\//.test(origin) ? origin : "";
@@ -7107,6 +7232,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const fid = await fidForKey(body.m).catch(() => "");
       if (fid) body = { ...body, fid };
     }
+    body = tvOut({ ...body, tv: 1 });
     const r = await sendText(`${siteApi()}/api/social/${op}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token, ...body } : { d: deviceId(), ...body }) });
     let data = null;
     try {
@@ -7157,11 +7283,34 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     if (entryHook && typeof body.m === "string" && body.m && (op === "entry" && r.data.entry || op === "vote" && Number(body.s) > 0 || op === "note-add")) {
       try {
-        entryHook(body.m, String(body.title || ""));
+        entryHook(body.m, String(body.title || ""), typeof body.sn === "number" ? body.sn : void 0);
       } catch (_) {
       }
     }
-    return r.data;
+    return tvIn(r.data);
+  }
+  function tvIn(x, depth = 0) {
+    if (!x || typeof x !== "object" || depth > 8) return x;
+    if (Array.isArray(x)) {
+      for (const v of x) tvIn(v, depth + 1);
+      return x;
+    }
+    const o = x, k = isTv(o.k) ? o.k : isTv(o.m) ? o.m : "";
+    if (k) {
+      for (const f of ["title", "t"]) if (typeof o[f] === "string" && o[f] && !isTv(o[f])) {
+        tvNote({ id: tvId(k), t: o[f] });
+        o[f] = k;
+      }
+    }
+    for (const key of Object.keys(o)) if (o[key] && typeof o[key] === "object") tvIn(o[key], depth + 1);
+    return x;
+  }
+  function tvOut(x, depth = 0) {
+    if (!x || typeof x !== "object" || depth > 6) return x;
+    if (Array.isArray(x)) return x.map((v) => tvOut(v, depth + 1));
+    const o = x, out = {}, k = String(isTv(o.k) ? o.k : isTv(o.m) ? o.m : "");
+    for (const key of Object.keys(o)) out[key] = (key === "title" || key === "t") && k && isTv(o[key]) ? shownTitle(k) : tvOut(o[key], depth + 1);
+    return out;
   }
   var entryHook = null;
   var onEntryWrite = (f) => {
@@ -7666,7 +7815,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const st = catalogStore();
     const ask = Array.from(new Set(titles.filter((t) => {
       const k = communityKey(t), had = st.films[k];
-      return t && (!had || !wait && catalogBare(had)) && (wait || !(Date.now() - (st.miss[k] || 0) < 864e5));
+      return t && !isTv(t) && (!had || !wait && catalogBare(had)) && (wait || !(Date.now() - (st.miss[k] || 0) < 864e5));
     }))).slice(0, 60);
     if (!ask.length || !wait && Date.now() - catalogKnowFail < 6e4) return;
     const r = await Promise.race([socialCall("film-get", { ts: ask }).catch(() => null), delay(wait ? 3e4 : 2500).then(() => null)]);
@@ -7841,6 +7990,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     s.favMovies = favJoin(next);
   }
   function dataKey(title, release) {
+    if (isTv(title)) return title;
     const k = communityKey(filmTitle(title));
     aliasSeed();
     const y = Number(String(release || "").slice(0, 4)) || filmHints[k] || 0;
@@ -7871,6 +8021,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return out;
   }
   async function fidForKey(k) {
+    if (isTv(k)) return "";
     if (dataFid[k]) return dataFid[k];
     const got = await Promise.race([loadFilmIndex().then((r) => r.ix), delay(1500).then(() => null)]).catch(() => null);
     const ix = got || filmIxNow;
@@ -7994,6 +8145,18 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (comboIs(title)) return null;
     const a = isAudio(title), k = communityKey(filmTitle(title));
     return (await loadMovies().catch(() => [])).find((m) => isAudio(m.title) !== a && communityKey(filmTitle(m.title)) === k) || null;
+  }
+  async function twFilmOfTitle(name) {
+    const k = communityKey(name);
+    if (!k || isTv(name)) return null;
+    const { movies, soon, years } = await loadFilmIndex();
+    const is = (t) => !isAudio(t) && !isMono(t) && !comboIs(t) && communityKey(t) === k;
+    const m = movies.find((x2) => is(x2.title));
+    if (m) return { kind: "now", m };
+    const u = soon.find((x2) => is(x2.title));
+    if (u) return { kind: "soon", u };
+    const x = years.filter((v) => is(v.name)).sort((a, b) => String(b.release || "").localeCompare(String(a.release || "")))[0];
+    return x ? { kind: "year", x } : null;
   }
   async function monoTwin(title, release) {
     if (comboIs(title)) return null;
@@ -9007,6 +9170,42 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       `🗺 ${maps}`
     ].filter(Boolean).join("\n");
   }
+  var briefAsked = {};
+  var briefJob = null;
+  var briefWant = [];
+  function tvNeed(keys) {
+    const now = Date.now();
+    for (const k of keys) {
+      const id = typeof k === "number" ? k : tvId(k), b = id ? tvKnown(id) : null;
+      if (!id || b && b.p || briefAsked[id] && now - briefAsked[id] < 6e5 || briefWant.includes(id)) continue;
+      briefWant.push(id);
+    }
+    if (!briefWant.length) return briefJob;
+    if (briefJob) return briefJob;
+    briefJob = (async () => {
+      await new Promise((r) => Promise.resolve().then(() => r()));
+      while (briefWant.length) {
+        const ids = briefWant.splice(0, 60);
+        for (const id of ids) briefAsked[id] = Date.now();
+        try {
+          const r = await social("tv-brief", { ids });
+          for (const b of Object.values(r.shows || {})) if (b && b.id > 0 && b.t) tvNote(b);
+        } catch (_) {
+        }
+      }
+    })().finally(() => {
+      briefJob = null;
+    });
+    return briefJob;
+  }
+  async function tvThumbUrl(key, w = 185) {
+    let b = tvKnown(key);
+    if (!b || !b.p) {
+      await tvNeed([key]);
+      b = tvKnown(key);
+    }
+    return b && b.p && /^\/[\w.-]+$/.test(b.p) ? `https://image.tmdb.org/t/p/w${w}${b.p}` : "";
+  }
 
   // ios/bridge.ts
   var native = (name, payload = {}) => webkit.messageHandlers.native.postMessage({ name, ...payload });
@@ -9152,7 +9351,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.01-1046",
+    version: "2027.01.01-1145",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
