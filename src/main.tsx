@@ -4781,7 +4781,7 @@ class App {
             {l.hidden ? <small class="ls-bad">被站長隱藏，目前別人看不到。</small> : null}
           </div>
           <div class="pf-btns">
-            {l.mine ? <button class="pf-btn" onTap={() => this.listEdit(l)}>編輯片單</button> : <button class={"pf-btn ls-like" + (l.my ? " on" : "")} aria-pressed={l.my ? "true" : "false"} onTap={like}><i class="ic-em" aria-hidden="true">{lucide(l.my ? "heart!" : "heart", 18)}</i>喜歡{l.n ? ` ${l.n}` : ""}</button>}
+            {l.mine ? <button class="pf-btn" onTap={() => this.listEdit(l)}>編輯片單</button> : <button class={"pf-btn ls-like" + (l.my ? " on" : "")} aria-pressed={l.my ? "true" : "false"} onTap={like}><i class="ic-em" aria-hidden="true">{lucide(l.my ? "heart!" : "heart", 18)}</i>喜歡{l.n ? <> <span class="ls-n">{l.n}</span></> : null}</button>}
             {l.priv || l.hidden ? null : <button class="pf-btn" onTap={() => this.shareList(l)}>分享</button>}
           </div>
         </Section>
