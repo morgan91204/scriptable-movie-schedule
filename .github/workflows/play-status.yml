@@ -7,11 +7,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   status:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
       - env:
           J: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
@@ -38,3 +40,9 @@ jobs:
               else:
                   for x in r.json().get("releases", []): print("REVIEW", tk, x.get("releaseName"), x.get("releaseLifecycleState"))
           PY
+      - name: 現在從 main 送版的話，會送到哪些測試軌（只判斷，不送）
+        env:
+          J: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          GH_TOKEN: ${{ github.token }}
+          REF: refs/heads/main
+        run: node tools/play-tracks.mjs
