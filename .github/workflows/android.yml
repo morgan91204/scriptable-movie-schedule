@@ -3,6 +3,7 @@
 # 什麼時候會上傳：推上 main 有動到 android/，或手動執行時勾「送到 Google Play」。沒勾就只建置、測試。
 #   網頁版更新後 App 不會自己跟上，要手動執行一次並勾上傳。
 # 上傳到內部測試和封閉測試（alpha）：內部測試馬上可以裝，封閉測試要等 Google 審核。設定步驟見 docs/play-store/auto-upload.md。
+#   wip/ 分支：只有手動執行並勾上傳才送，而且只送內部測試（還沒上線的功能不給封閉測試的人；使用者定的，2027-01-01）。
 # 還沒設定 Google 推播（secret GOOGLE_SERVICES_JSON，見 docs/play-store/push.md）就不上傳：App 會收不到通知。
 name: Android 版
 on:
@@ -14,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       upload:
-        description: 送到 Google Play（內部測試＋封閉測試）
+        description: 送到 Google Play（main：內部測試＋封閉測試；wip/ 分支：只有內部測試）
         type: boolean
         default: false
 permissions:
@@ -168,7 +169,7 @@ jobs:
 
   play:
     needs: [build, live, test]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.upload)
+    if: (github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.upload)) || (startsWith(github.ref, 'refs/heads/wip/') && github.event_name == 'workflow_dispatch' && inputs.upload)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -183,13 +184,13 @@ jobs:
         with:
           name: movietimetw-android-${{ github.run_number }}
           path: out
-      - name: 送到 Google Play 內部測試和封閉測試
+      - name: 送到 Google Play（main：內部測試和封閉測試；wip/：只有內部測試）
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.movietimetw.app
           releaseFiles: out/bundle/release/movietimetw-release.aab
           mappingFile: out/mapping/release/mapping.txt
-          tracks: internal,alpha
+          tracks: ${{ github.ref == 'refs/heads/main' && 'internal,alpha' || 'internal' }}
           status: completed
           releaseName: 1.1.${{ github.run_number }}
