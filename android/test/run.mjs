@@ -108,8 +108,8 @@ await sleep(2500); shot("03-film");
 sh("input keyevent 4");
 ok("返回鍵：回上一頁", await until(() => page.evaluate(() => !document.querySelector(".back"))));
 ok("說明頁的連結不開在 App", !/Status: ok/.test(trySh(`am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://movietimetw.com/privacy/' -p ${PKG}`)));
-sh("input keyevent 4"); await sleep(2000);
-ok("第一頁再按返回：回到手機桌面", !top().includes(PKG), top());
+sh("input keyevent 4"); // 模擬器忙的時候不只 2 秒才退出去：最多等 8 秒，一樣要真的離開 App
+ok("第一頁再按返回：回到手機桌面", await until(async () => !top().includes(PKG), 8000), top());
 launch(); await sleep(1500);
 ok("再打開還在原來那裡", await until(() => page.evaluate(() => !document.querySelector(".back"))), await page.evaluate(() => document.querySelector(".bar")?.textContent || document.body.innerText.slice(0, 80)));
 // 換字體粗細會讓系統重建畫面：先用連結開一頁、返回，重建後不可以又跳回那一頁
