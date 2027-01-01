@@ -113,6 +113,7 @@ const me = await call("小美", "me");
 eq("看過、今年只算電影；貼文連影集一起算", [me.counts.films, me.counts.notes], [1, 2]);
 eq("別人看個人頁：看過只列電影", await call("阿哲", "profile", { name: "小美", tv: 1 }).then((r) => [r.list.map((x) => x.k), r.counts.films]), [["甲片"], 1]);
 eq("影集的紀錄另外一份", [(await call("阿哲", "list", { name: "小美", kind: "tv", tv: 1 })).entries.map((x) => x.k), (await call("阿哲", "list", { name: "小美", kind: "films", tv: 1 })).entries.map((x) => x.k)], [[TV], ["甲片"]]);
+eq("自己的紀錄（split）：電影、影集都在，新的在前", (await call("小美", "mine", { tv: 1, split: 1 })).list.map((x) => x.k).sort(), ["tv:95717", "甲片"]);
 eq("自己的全部紀錄：新版有影集，舊版沒有", [(await call("小美", "mine", { tv: 1 })).list.map((x) => x.k).sort(), (await call("小美", "mine")).list.map((x) => x.k), (await call("小美", "mine")).total], [["tv:95717", "甲片"], ["甲片"], 1]);
 await call("阿哲", "follow", { name: "小美", on: true });
 eq("動態：新版有影集，舊版沒有", [(await call("阿哲", "feed", { tv: 1 })).list.map((x) => x.k).sort(), (await call("阿哲", "feed")).list.map((x) => x.k)], [["tv:95717", "甲片"], ["甲片"]]);

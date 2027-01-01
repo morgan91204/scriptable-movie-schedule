@@ -2073,6 +2073,8 @@ export async function social(hub, path, b, ip = "") {
   if (op === "mine") {
     // one = 只要某一部片的那一筆（片單超過 100 筆時，App 照片名鍵補讀較早的片）：只讀自己的一列，回應帶 one 讓 App 分得出伺服器認得這個參數
     if (b.one) { const r = okKey(m) ? one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", uid, m) : null; return json({ ok: true, one: 1, list: r ? [entryFull(sql, uid, r)] : [] }); }
+    // split = 電影、影集各自最近 100 筆（App 手上那一份）：影集記得多，電影才不會被擠掉
+    if (b.split && b.tv) return json({ ok: true, list: ["", "NOT "].flatMap((no) => all(sql, "SELECT * FROM entries WHERE uid = ? AND " + no + "(" + FILM_SQL() + ") ORDER BY at DESC LIMIT 100", uid)).sort((x, y) => y.at - x.at).map((r) => entryFull(sql, uid, r)) });
     const offset = Math.max(0, Number(b.offset) || 0);
     return json({ ok: true, list: all(sql, "SELECT * FROM entries WHERE uid = ?" + FILMS + " ORDER BY at DESC LIMIT 100 OFFSET ?", uid, offset).map((r) => entryFull(sql, uid, r)), total: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + FILMS, uid).c });
   }

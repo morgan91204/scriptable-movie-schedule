@@ -42,9 +42,18 @@ export function tvShow(id: number, fresh = false): Promise<TvShow> {
   return job;
 }
 /** 已經讀過的那一份（不等網路） */
-const showDone: Record<number, TvShow> = {};
-export const tvShowNow = (id: number): TvShow | null => showDone[id] || null;
-export const tvShowKeep = (s: TvShow): void => { showDone[s.id] = s; };
+const showDone: Record<number, { at: number; s: TvShow }> = {};
+export const tvShowNow = (id: number): TvShow | null => (showDone[id] ? showDone[id].s : null);
+export const tvShowKeep = (s: TvShow): void => { showDone[s.id] = { at: Date.now(), s }; };
+/** 手上那一份過了 10 分鐘：先照它畫，背景重讀（回傳那個工作；還新的回 null）。讀不到就留著原本的，10 分鐘後再試 */
+export function tvShowAgain(id: number): Promise<unknown> | null {
+  const d = showDone[id];
+  if (!d || Date.now() - d.at < SHOW_KEEP) return null;
+  d.at = Date.now();
+  return tvShow(id, true).then(tvShowKeep).catch(() => undefined);
+}
+/** 往下拉重新整理：讀過的影集都當作舊的 */
+export const tvShowsOld = (): void => { for (const k of Object.keys(showDone)) showDone[Number(k)].at = 0; };
 
 const findMem: Record<string, { at: number; job: Promise<TvBrief[]> }> = {};
 /** 搜尋影集（範圍是 TMDB 全部影集；伺服器存 7 天） */

@@ -22,7 +22,7 @@ import {
 import { PRE_LABEL, inviteHeld, inviteHold, INVITE_CODE, mdY, twDayOfTmdb, forceUpcoming, pullRoot } from "./core";
 import { LIST_FILMS, LIST_MAX, listFav, listFilmInfo, listFilmOf, type ListCard, type ListFilm, type ListFull } from "./core";
 import { comboLike, isTv, tvKey, tvId, tvKnown, tvNote, tvTag, shownTitle, twFilmOfTitle, filmTitle, type TvBrief, type FavShow } from "./core";
-import { TV_GENRES, tvGenres, loadTvList, tvListDrop, tvRow, tvShow, tvShowNow, tvShowKeep, tvFind, tvFound, tvTwin, tvNeed, tvRatings, tvStreams, streamName, isFavShow, isWatchShow, toggleFavShow, toggleWatchShow, showNow, tvPoster, airLabel, tvLine, epLabel, seasonName, type TvRow, type TvShow, type TvList } from "./tv";
+import { TV_GENRES, tvGenres, loadTvList, tvListDrop, tvRow, tvShow, tvShowNow, tvShowKeep, tvShowAgain, tvShowsOld, tvFind, tvFound, tvTwin, tvNeed, tvRatings, tvStreams, streamName, isFavShow, isWatchShow, toggleFavShow, toggleWatchShow, showNow, tvPoster, airLabel, tvLine, epLabel, seasonName, type TvRow, type TvShow, type TvList } from "./tv";
 import { SHOW_KINDS, showKindOf, showKindName, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
 import type { StreamAt, FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
@@ -706,13 +706,14 @@ class App {
   /** 往下拉重新整理：只清掉記著的資料、在原地重畫，不重新載入網頁，也不動頁籤、分類、篩選、搜尋字（使用者要的，2027-01-01） */
   async pullNow(peek: () => void): Promise<void> {
     this.pulling = true;
+    tvShowsOld(); if (this.pfTvMem) this.pfTvMem.at = 0; // 影集頁、個人頁的影集紀錄也重讀
     if (this.stack.length > 1) return pullRefresh(); // 電影頁、影城頁、影人頁
     pullRoot();
-    this.weekMemo = {}; this.gsJob = null;
+    this.weekMemo = {}; this.gsJob = null; this.tvFindAsk = null;
     const jobs: Promise<unknown>[] = [];
     if (signedIn() && this.sync()) jobs.push(this.syncRun(true)); // 別台裝置改的收藏、設定
     if (this.tab === "home") { peek(); jobs.push(this.homeExtras()); }
-    if (this.tab === "shows") { tvListDrop(); this.tvFindAsk = null; }
+    if (this.tab === "shows") tvListDrop();
     if (this.tab === "activity") { this.feedOld = this.feedMem; this.feedMem = this.postsMem = null; }
     if (this.tab === "me" || (this.tab === "activity" && this.feedTab === "me")) {
       this.giftMem = null; this.listsMem = this.likedMem = null;
@@ -794,7 +795,7 @@ class App {
     if (IS_WEB) setPageTop((live) => (live ? this.netBar() : "") + this.storeBar());
     setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => (t.id === "me" ? { ...t, html: this.tabAvatar() } : t)).map((t) => (((t.id === "settings" || t.id === "me") && !!this.setTodo()) || (t.id === "home" && this.unread + this.devUnread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
     setBackGuard(() => this.stack.length > 1);
-    onEntryWrite((k, title, sn) => (isTv(k) ? this.tvWatchDone(k, sn) : this.watchDone(k, title)));
+    onEntryWrite((k, title, sn) => { if (isTv(k)) { if (this.pfTvMem) this.pfTvMem.at = 0; this.tvWatchDone(k, sn); } else this.watchDone(k, title); });
     this.go(() => this.homeView(), "讀取影城清單…");
     // 換新版自動重新整理之前記下的「在哪一頁」（web/shim.ts 的 __reloadKeep）：開回那個頁籤、那一頁，網址上的參數不再處理
     const back = IS_WEB ? ((globalThis as any).__restoreJob as { route: string } | null) || null : null;
@@ -2015,7 +2016,8 @@ class App {
       const catGot = catJob ? await Promise.race([catJob, sleep(0).then(() => null)]) : [];
       const pendingCat = !catGot;
       // 影集：跟所有電影同一種做法（停手 0.7 秒才查），比較晚查到時插在電影下面，不推走正要點的那一列
-      const tvJob = cq ? this.tvFindJob(cq).catch(() => [] as TvBrief[]) : null;
+      let tvFail = false;
+      const tvJob = cq ? this.tvFindJob(cq).catch(() => { tvFail = true; return [] as TvBrief[]; }) : null;
       const tvGot = tvJob ? await Promise.race([tvJob, sleep(0).then(() => null)]) : [];
       const tvHits = tvGot || [], tvBest = tvHits.filter((b) => communityKey(b.t) === communityKey(q)).slice(0, 1);
       if (pendingGs || pendingCat || !tvGot || people.wait.length) this.late = [pendingGs ? gs : null, pendingCat ? catJob : null, !tvGot ? tvJob : null, ...people.wait].filter(Boolean) as Promise<unknown>[];
@@ -2040,7 +2042,7 @@ class App {
       const tools = this.showAllOf("home|" + q, MAX);
       const { lim, more, head } = tools; // 每一組先列 5 筆，點「顯示全部」在原地展開
       return (
-        <Page title="🎬 片刻" ptr="root" subtitle={pendingGs || (pendingCat && !total) ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆`}>
+        <Page title="🎬 片刻" ptr="root" subtitle={pendingGs || ((pendingCat || !tvGot) && !total) ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆`}>
           <Search mag value={this.homeQuery} placeholder="搜尋電影、影集、影城、影人" onInput={(t) => { this.homeQuery = t; }} />
           {pendingGs ? null : peopleSec}
           {pendingGs ? null : firmSec}
@@ -2087,7 +2089,7 @@ class App {
               {more("tv", tvHits.length, "部")}
             </Section>
           ) : null}
-          {pendingGs || (pendingCat && !total) ? <Note text="正在找電影…" /> : total || peopleSec || firmSec ? null : <Empty icon="🔎" text="找不到相符的電影、影集、影城或影人，換個關鍵字試試。" />}
+          {pendingGs || (pendingCat && !total) ? <Note text="正在找電影…" /> : !tvGot && !total ? <Note text="正在找影集…" /> : tvFail ? <><Section><Note kind="warn" text="影集暫時搜尋不到，請稍後再試。" /></Section><Button kind="secondary" label="重試" onTap={() => { this.tvFindAsk = null; }} /></> : total || peopleSec || firmSec ? null : <Empty icon="🔎" text="找不到相符的電影、影集、影城或影人，換個關鍵字試試。" />}
         </Page>
       );
     }
@@ -2627,12 +2629,14 @@ class App {
     this.diaryJob = job;
     try { return await job; } finally { if (this.diaryJob === job) this.diaryJob = null; }
   }
+  /** 自己看過的電影（不含影集）：觀影總覽、年度回顧、前十、16 格、紀念票這些只算電影的都用這一份 */
+  async myFilms(): Promise<DiaryEntry[]> { return (await this.myDiary()).filter((e) => !isTv(e.k)); }
   /** 點頁籤進個人頁：手上那份當作舊的（先畫出來、背景重讀），不整份丟掉，才不會每次都跳讀取中 */
   diaryOld(): void { if (this.diaryMem) this.diaryMem.at = Math.min(this.diaryMem.at, Date.now() - 60e3); }
   async diaryRead(force: boolean): Promise<DiaryEntry[]> {
-    const r = await social<{ list: DiaryEntry[] }>("mine");
+    const r = await social<{ list: DiaryEntry[] }>("mine", { split: 1 }); // 電影、影集各自最近 100 筆：影集不佔掉電影的名額
     this.diaryMem = { at: Date.now(), list: r.list || [] }; this.diaryBad = this.diaryErr = false;
-    this.diaryMore = (r.list || []).length >= 100; // 伺服器一次只給最近 100 筆：更早的要用 myEntry 照片名鍵補讀
+    { const l = r.list || [], t = l.filter((e) => isTv(e.k)).length; this.diaryMore = t >= 100 || l.length - t >= 100; } // 伺服器一次只給最近 100 筆：更早的要用 myEntry 照片名鍵補讀
     if (force) this.diaryMiss = {};
     return this.diaryMem.list;
   }
@@ -2793,7 +2797,7 @@ class App {
     const u = this.meMem.data.user!, year = new Date(r.mem + 288e5).getUTCFullYear(), link = this.inviteLink(r.code);
     if (!this.settings.memberSeen) return this.memberDoneView(r);
     const theme = (APP_COLORS.find((x) => x[0] === (this.settings.theme || "blue")) || APP_COLORS[0])[1], tone = MEMBER_TONES.find((x) => x[0] === this.settings.cardTone);
-    const list = await this.myDiary().catch(() => null);
+    const list = await this.myFilms().catch(() => null);
     return (
       <Page title="片刻會員" still onBack={() => { this.inviteAll = false; this.back(); }}>
         <div class="mb-card inv">
@@ -2842,7 +2846,7 @@ class App {
   unlockOpen(i: number, peek = false): void { this.unlockAt = i; this.unlockPeek = peek; this.unlockTheme = this.settings.theme || (peek ? "red" : "blue"); this.go(() => this.unlockView(), "讀取中…"); }
   /** 導覽、會員圖卡頁拿來示範的片：自己最近看過、沒有設成只有自己看得到的那一部 */
   async demoFilm(): Promise<DiaryEntry | null> {
-    const list = signedIn() ? await this.myDiary().catch(() => [] as DiaryEntry[]) : [];
+    const list = signedIn() ? await this.myFilms().catch(() => [] as DiaryEntry[]) : [];
     return list.filter((e) => !e.priv).sort((a, b) => b.at - a.at)[0] || null;
   }
   async demoCard(tone: string, kind: "story" | "post" = "story"): Promise<string> {
@@ -2862,7 +2866,7 @@ class App {
       const at = this.unlockTone, pos = (k: number) => (k - at + 3) % 3; // 0 中間、1 右邊、2 左邊
       demo = <><div class="mb-fan">{urls.map((x, k) => x ? <img src={x} alt={k === at ? `${MEMBER_TONES[k][1]}圖卡` : ""} style={`z-index:${pos(k) ? 1 : 2};transform:translate(${["-50%", "14%", "-114%"][pos(k)]},-50%) scale(${pos(k) ? 0.82 : 1}) rotate(${[0, 5, -5][pos(k)]}deg);opacity:${pos(k) ? 0.75 : 1}`} /> : null)}</div>
         <div class="mb-pick">{MEMBER_TONES.map(([, n], k) => <button class={k === at ? "on" : ""} aria-pressed={k === at ? "true" : "false"} onTap={() => { this.unlockTone = k; }}>{n}</button>)}</div></>;
-    } else if (i === 2) { const o = peek ? null : await this.myDiary().then(overviewOf).catch(() => null); demo = this.overviewCard(o && o.films ? o : OV_SAMPLE, !(o && o.films)); }
+    } else if (i === 2) { const o = peek ? null : await this.myFilms().then(overviewOf).catch(() => null); demo = this.overviewCard(o && o.films ? o : OV_SAMPLE, !(o && o.films)); }
     else if (i === 3) demo = <>{this.themeDemo(this.unlockTheme)}<div class="mb-gl" style="width:100%;max-width:400px">{this.themeSeats(this.unlockTheme, (t) => { this.unlockTheme = t; if (!peek) this.colorSet(t); })}</div></>;
     else { const url = await this.goldDemo(); demo = url ? <img class="mb-tk" src={url} alt="典藏款觀影紀念票（模擬票根）" /> : ""; }
     const last = peek || i === UNLOCK.length - 1;
@@ -2930,7 +2934,7 @@ class App {
   }
   async overviewView(): Promise<string> {
     imgFont();
-    const list = await this.myDiary(), o = overviewOf(list);
+    const list = await this.myFilms(), o = overviewOf(list);
     if (!this.restoring) useEvent("mover");
     const rank = (title: string, xs: [string, number][]) => xs.length ? <Section title={title}><div class="ov-l">{xs.slice(0, 5).map(([a, n]) => <div class="item"><span>{esc(a)}</span><b>{n} 次</b></div>)}</div></Section> : null;
     return (
@@ -2968,7 +2972,7 @@ class App {
   }
   /** 可以做紀念票的觀影：在影城看、有日期的每一次（新的在前） */
   async cinemaViews(): Promise<{ title: string; cinema: string; day: string; time: string }[]> {
-    const list = await this.myDiary().catch(() => [] as DiaryEntry[]);
+    const list = await this.myFilms().catch(() => [] as DiaryEntry[]);
     return list.flatMap((e) => this.ticketViews(e.title, viewingsOf(e))).sort((a, b) => b.day.localeCompare(a.day));
   }
   async goldDemo(): Promise<string> {
@@ -3516,7 +3520,7 @@ class App {
   }
   /** 個人頁：一排捷徑。「我的特典」從卡片上的數字進去，還沒取暱稱（沒有那張卡片）才放在這裡 */
   meShortcuts(user: Profile | null, me: { counts?: SocialCounts | null; meets?: number }): string {
-    const watchN = favUniq(this.settings.watch).length, fc = this.favCount(), favAll = fc.c + fc.m + fc.p + fc.i;
+    const watchN = favUniq(this.settings.watch).length + (this.settings.watchShows || []).length, fc = this.favCount(), favAll = fc.c + fc.m + fc.t + fc.p + fc.i;
     const one = (icon: string, title: string, sub: string, onTap: () => unknown) => (
       <button class="me-q" onTap={onTap}><span class="mq-i" aria-hidden="true">{lucide(icon, 24)}</span><b>{title}</b><span class="mq-s">{sub}</span></button>
     );
@@ -3545,9 +3549,11 @@ class App {
       all.push(...(r.list || []));
       if (!r.list || r.list.length < 100) break;
     }
+    if (kind === "lbx") all.splice(0, all.length, ...all.filter((e) => !isTv(e.k))); // Letterboxd 沒有影集
+    const watchShows = kind === "all" && pick.watch ? this.settings.watchShows || [] : [];
     const watchList = pick.watch ? this.settings.watch || [] : [];
     const myLists = kind === "all" && pick.lists ? await social<{ all?: { t: string; x?: string; films: ListFilm[] }[] }>("lists", { all: 1 }).then((r) => r.all || []) : [];
-    if (!all.length && !watchList.length && !myLists.length) throw new Error("還沒有看過的片，沒有東西可以匯出。");
+    if (!all.length && !watchList.length && !watchShows.length && !myLists.length) throw new Error("還沒有看過的片，沒有東西可以匯出。");
     // 年度總表：片名 → 可能有好幾個年份（同名的重拍、重映）；IMDb 編號 → 年份
     const years = await loadYearRatings().catch(() => null);
     // 也記 TMDB 的電影編號（tm）：匯給 Letterboxd 時一起帶（tmdbID 欄），沒有 IMDb 編號的片也認得出來
@@ -3559,6 +3565,7 @@ class App {
     }
     const hit: Record<string, 1> = {};
     const known = (e: ExportEntry) => {
+      if (isTv(e.k)) { const b = tvKnown(e.k); return { imdb: "", year: b && b.y ? String(b.y) : "" }; } // 影集不照片名找，免得配到同名的電影
       // 紀錄上已經記著是哪一部（電影編號）就用它；沒有才照片名找：同名的取「看的那一年以前、最新的那一部」
       if (/^tt\d+$/.test(e.fid || "")) { hit[e.k] = 1; const tm = tmOf[e.fid as string]; return { imdb: e.fid as string, year: yearOf[e.fid as string] || "", ...(tm ? { tm } : {}) }; }
       const list = byName[communityKey(e.title)] || byName[e.k];
@@ -3568,14 +3575,14 @@ class App {
       const sorted = list.slice().sort((a, b) => b.year.localeCompare(a.year));
       return sorted.find((x) => x.year <= upTo) || sorted[sorted.length - 1];
     };
-    const entries: ExportEntry[] = all.map((e) => ({ k: e.k, title: e.title, fid: e.fid, s: e.s, x: e.x, sp: e.sp, seen: e.seen, views: viewingsOf(e).map((v, i) => ({ seen: v.seen, place: (i === 0 ? placeLabel(e) : "") || (v.loc ? locText(v.loc) : ""), w: v.w.map((u) => u.name), tm: v.tm || "" })) }));
+    const entries: ExportEntry[] = all.map((e) => ({ k: e.k, title: shownTitle(e.title), ...(isTv(e.k) ? { tv: 1 } : {}), fid: e.fid, s: e.s, x: e.x, sp: e.sp, seen: e.seen, views: viewingsOf(e).map((v, i) => ({ seen: v.seen, place: (i === 0 ? placeLabel(e) : "") || (v.loc ? locText(v.loc) : ""), w: v.w.map((u) => u.name), tm: v.tm || "", ...(v.sn ? { sn: v.sn } : {}) })) }));
     let csv = "";
     const day = (at: number) => new Date(at + 8 * 3600e3).toISOString().slice(0, 10);
     const matched = () => Object.keys(hit).length;
     let nMatched = 0;
     // 待看清單：跟片單一樣照電影編號、片名找 IMDb 編號和年份（不算進「帶有 IMDb 編號」的部數）
-    const watchRows = (): ExportWatch[] => watchList.map((f) => { const m = known({ k: f.key, title: f.title, fid: f.fid, s: 0, x: "", seen: "", views: [] }); return { title: f.title, imdb: m ? m.imdb : "", year: m ? m.year : "", d: day(f.at), ...(m && m.tm ? { tm: m.tm } : {}) }; });
-    const listRows = (): ExportListRow[] => myLists.flatMap((l) => l.films.map((f, i) => { const m = known({ k: f.k, title: f.t, fid: f.i, s: 0, x: "", seen: "", views: [] }); return { list: l.t, x: l.x || "", n: i + 1, title: f.t, imdb: m ? m.imdb : "", year: m ? m.year : f.y ? String(f.y) : "" }; }));
+    const watchRows = (): ExportWatch[] => watchList.map((f) => { const m = known({ k: f.key, title: f.title, fid: f.fid, s: 0, x: "", seen: "", views: [] }); return { title: f.title, imdb: m ? m.imdb : "", year: m ? m.year : "", d: day(f.at), ...(m && m.tm ? { tm: m.tm } : {}) }; }).concat(watchShows.map((f) => { const b = showNow(f); return { title: b.t, imdb: "", year: b.y ? String(b.y) : "", d: day(f.at), tv: 1 }; }));
+    const listRows = (): ExportListRow[] => myLists.flatMap((l) => l.films.map((f, i) => { const m = known({ k: f.k, title: f.t, fid: f.i, s: 0, x: "", seen: "", views: [] }); return { list: l.t, x: l.x || "", n: i + 1, title: shownTitle(f.t), ...(isTv(f.k) ? { tv: 1 } : {}), imdb: m ? m.imdb : "", year: m ? m.year : f.y ? String(f.y) : "" }; }));
     if (kind === "lbx") { csv = all.length ? letterboxdCsv(entries, known, pick) : ""; nMatched = matched(); }
     else {
       // 完整備份：每一則貼文都帶（片單上只記最新一則，其餘的要到那部片的討論區讀；讀不到的那部就只帶最新一則）
@@ -3594,7 +3601,7 @@ class App {
       const gs = gifts.map((g) => ({ k: g.k, title: g.title, kind: (GIFT_KINDS.find((x) => x.id === g.kind) || { label: g.kind }).label, name: [g.name, g.size || ""].filter(Boolean).join(" "), cinema: g.cinema, d: g.d }));
       csv = backupCsv(entries, posts, gs, known, pick, day, tops, grids, [], bs);
       nMatched = matched();
-      if (watchList.length || myLists.length) csv = backupCsv(entries, posts, gs, known, pick, day, tops, grids, watchRows(), bs, listRows());
+      if (watchList.length || watchShows.length || myLists.length) csv = backupCsv(entries, posts, gs, known, pick, day, tops, grids, watchRows(), bs, listRows());
     }
     const G = globalThis as any;
     const blob = (text: string): string => { try { return G.URL.createObjectURL(new G.Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" })); } catch (_) { return ""; } };
@@ -3634,7 +3641,7 @@ class App {
         <Section title="要匯出的內容" hint={lbx ? "片名、年份和 IMDb、TMDB 編號一定會帶（imdbID、tmdbID、Title、Year 欄），Letterboxd 靠它們認出是哪一部。" : "一份表格，每一列是看過、觀影、貼文、特典其中一種。只是給你自己留底，不保證別的服務讀得懂。"}>
           {shown.map((f) => <Item full icon={f.icon} check={pick[f.id]} title={f.label} subtitle={lbx ? f.to : f.all} chevron={false} onTap={() => flip(f.id)} />)}
         </Section>
-        {lbx ? <Section title="Letterboxd 沒有的" hint="這幾樣匯不過去，要留底請選「完整備份」。">{FIELDS.filter((f) => !f.to).map((f) => <Item icon={f.icon} title={f.label} muted chevron={false} />)}</Section> : null}
+        {lbx ? <Section title="Letterboxd 沒有的" hint="這幾樣和影集匯不過去，要留底請選「完整備份」。">{FIELDS.filter((f) => !f.to).map((f) => <Item icon={f.icon} title={f.label} muted chevron={false} />)}</Section> : null}
         <Section hint="會匯出你看過的每一部（含你設成只有自己看得到的）。檔案是在你的手機上做出來的，不會傳給別人。">
           <div class="nb-ask exp">
             <b>{e ? `準備好了：看過 ${e.n} 部${e.w ? `・待看 ${e.w.n} 部` : ""}` : lbx ? "做成 Letterboxd 可以匯入的檔案" : "做成一份完整備份"}</b>
@@ -3695,7 +3702,7 @@ class App {
     const st = (this.lbx = { stage: "match" as const, rows: [], miss: [], want: [], had: 0, wmiss: [], done: 0, total: queue.length, ticks, bump: () => { const f = fire[at++]; if (f) f(); }, result: { ok: 0, have: 0, noNote: 0, fail: 0, why: [], want: 0, full: 0 }, err: "", all: false, edit: "" }) as NonNullable<App["lbx"]>;
     void (async () => {
       try {
-        const [years, mine] = await Promise.all([loadYearRatings().catch(() => null), this.myDiary().catch(() => [] as DiaryEntry[])]);
+        const [years, mine] = await Promise.all([loadYearRatings().catch(() => null), this.myFilms().catch(() => [] as DiaryEntry[])]);
         // IMDb 編號 → 片刻用的片名（同一部片有好幾種版本的話取最短的那個，就是本片）
         const byImdb: Record<string, string> = {};
         for (const key of Object.keys((years && years.ratings) || {})) { const id = years!.ratings[key].id, name = key.split("|")[0]; if (id && (!byImdb[id] || name.length < byImdb[id].length)) byImdb[id] = name; }
@@ -4894,7 +4901,7 @@ class App {
     else {
       const key = q.toLowerCase().replace(/\s+/g, ""), listed: Record<string, 1> = {};
       const push = (title: string, rows: ListPick[]) => { const r = rows.filter((x) => { const k = x.cat ? "" : communityKey(x.title); if (!x.title || (k && listed[k])) return false; if (k) listed[k] = 1; return true; }); if (r.length) groups.push({ title, rows: r }); };
-      push("看過的片", seen.filter((e) => e.title.toLowerCase().replace(/\s+/g, "").indexOf(key) >= 0).map(ofEntry));
+      push("看過的片", seen.filter((e) => shownTitle(e.title).toLowerCase().replace(/\s+/g, "").indexOf(key) >= 0).map(ofEntry));
       wait = await this.searchFilms(q, () => (this.listDraft === d ? d.q.trim() : ""), (title, rows) => push(title, rows.map((r): ListPick => ({ key: "", title: r.title, release: r.release, sub: r.sub, job: r.job, cat: r.cat, make: async () => {
         if (!r.cat) return listFilmOf(r.title, r.release);
         const x = await this.catalogFilmOf(r.cat); // 先認定是哪一部，跟從首頁點開同一套
@@ -5357,7 +5364,7 @@ class App {
   /** 調整年度前十：上移、下移、換一部、拿掉、加一部；按「儲存排名」才寫入。儲存之後入選的片和名次就照這一份，不再自動變 */
   async yearTopEditView(year: number): Promise<string> {
     const d = this.topDraft && this.topDraft.year === year ? this.topDraft : (this.topDraft = { year, keys: [] });
-    const all = await this.myDiary().catch(() => [] as DiaryEntry[]);
+    const all = await this.myFilms().catch(() => [] as DiaryEntry[]);
     const es = this.yearEntries(all, year), byK: Record<string, DiaryEntry> = {}, anyK: Record<string, DiaryEntry> = {};
     for (const e of es) byK[e.k] = e;
     for (const e of all) anyK[e.k] = e;
@@ -5426,7 +5433,7 @@ class App {
   async yearTopPickView(year: number, slot: number): Promise<string> {
     const d = this.topDraft;
     if (!d) return <Page title="選一部" onBack={() => this.back()}><Section><Note text="回上一頁再試一次。" /></Section></Page>;
-    const es = this.yearEntries(await this.myDiary().catch(() => [] as DiaryEntry[]), year).filter((e) => d.keys.indexOf(e.k) < 0);
+    const es = this.yearEntries(await this.myFilms().catch(() => [] as DiaryEntry[]), year).filter((e) => d.keys.indexOf(e.k) < 0);
     const rows = es.slice().sort((a, b) => b.s - a.s || b.seen.localeCompare(a.seen) || a.k.localeCompare(b.k));
     const thumb = rows.length ? await this.diaryThumbs(rows) : () => undefined;
     return (
@@ -5519,7 +5526,7 @@ class App {
   async yearGridEditView(year: number): Promise<string> {
     const d = this.gridDraft && this.gridDraft.year === year ? this.gridDraft : null;
     if (!d) return <Page title="填格子" onBack={() => this.back()}><Section><Note text="回上一頁再試一次。" /></Section></Page>;
-    const all = await this.myDiary().catch(() => [] as DiaryEntry[]);
+    const all = await this.myFilms().catch(() => [] as DiaryEntry[]);
     const es = this.yearEntries(all, year), byK: Record<string, DiaryEntry> = {}, anyK: Record<string, DiaryEntry> = {};
     for (const e of es) byK[e.k] = e;
     for (const e of all) anyK[e.k] = e;
@@ -5579,7 +5586,7 @@ class App {
   async yearGridPickView(year: number, slot: number): Promise<string> {
     const d = this.gridDraft;
     if (!d || !d.cells[slot]) return <Page title="選一部" onBack={() => this.back()}><Section><Note text="回上一頁再試一次。" /></Section></Page>;
-    const es = this.yearEntries(await this.myDiary().catch(() => [] as DiaryEntry[]), year);
+    const es = this.yearEntries(await this.myFilms().catch(() => [] as DiaryEntry[]), year);
     const rows = es.slice().sort((a, b) => b.s - a.s || b.seen.localeCompare(a.seen) || a.k.localeCompare(b.k));
     const thumb = rows.length ? await this.diaryThumbs(rows) : () => undefined;
     const cur = d.cells[slot].k;
@@ -5628,7 +5635,7 @@ class App {
     const sheet = ShareSheet as any;
     if (!IS_WEB || !sheet.yearImage) return <Page title="年度回顧" onBack={() => this.back()}><Section><Note text="年度回顧目前只有網頁版有。" /></Section></Page>;
     const [list, gifts, meData] = await Promise.all([
-      this.myDiary().catch(() => [] as DiaryEntry[]), this.myGifts().catch(() => [] as Gift[]),
+      this.myFilms().catch(() => [] as DiaryEntry[]), this.myGifts().catch(() => [] as Gift[]),
       this.meMem ? Promise.resolve(this.meMem.data) : social<{ user: Profile | null; counts: SocialCounts; admin?: boolean }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; return d; }).catch(() => null), // 記起來：這一頁每換一次分頁、年份都會重畫，不用每次再問一次
     ]);
     const user = meData ? meData.user : null;
@@ -7367,7 +7374,7 @@ class App {
   /** 有還沒存的內容的頁面（新增紀錄、觀影表單）：連同從它打開的子頁，都先不換新版（web/shim.ts 的 pageBusy） */
   holds: { page: View; on: () => boolean }[] = [];
   holdFor(on: () => boolean): void { const page = this.stack[this.stack.length - 1]; this.holds = [...this.holds.filter((h) => h.page !== page && this.stack.indexOf(h.page) >= 0), { page, on }]; }
-  postSig(d: PostDraft): string { return JSON.stringify([d.title, d.s !== d.had ? d.s : "", d.tg || "", d.x.trim(), d.sp, d.loc, d.seen, d.w, tmOf(d), d.ph, d.tv || "", d.priv, d.gifts.map((g) => g.b)]); }
+  postSig(d: PostDraft): string { return JSON.stringify([d.title, d.s !== d.had ? d.s : "", d.tg || "", d.x.trim(), d.sp, d.loc, d.seen, d.w, tmOf(d), d.ph, d.tv || "", d.sn ?? "", d.priv, d.gifts.map((g) => g.b)]); }
   /** 存起來的草稿（只存在這台裝置，最新的在前面，最多 POST_DRAFTS 篇）；舊版只存一篇（post-draft.json），第一次讀的時候搬進來 */
   postDrafts(): PostDraft[] {
     const ok = (d: any) => d && typeof d.title === "string" && typeof d.x === "string" && Array.isArray(d.w) && Array.isArray(d.ph);
@@ -7613,15 +7620,15 @@ class App {
         if (at >= 0 && !(d.loc && vs[at].loc && vs[at].loc !== d.loc) && !(tmOf(d) && tmOf(vs[at]) && tmOf(d) !== tmOf(vs[at]))) { kind = "same"; i = at; } // 同一天、但影城或場次時間不一樣：那是另一場，不去蓋掉原本的
       }
     }
-    const sn = isTv(d.title) && d.sn ? d.sn : 0; // 影集：看完哪一季
-    if (i < 0) return { kind, vi: kind === "first" ? 0 : "new", seen: d.seen, loc: d.loc, locLabel: d.loc ? locText(d.loc) : "", w: d.w, tm: tmOf(d), body: d.seen ? { seen: d.seen, ...locBody(d.loc), w: d.w, ...(tmOf(d) ? { tm: tmOf(d) } : {}), ...(sn ? { sn } : {}) } : null };
+    const tvOn = isTv(d.title), sn = tvOn ? d.sn || 0 : 0; // 影集：看完哪一季（d.sn 沒有值＝沒動過，0＝拿掉了）
+    if (i < 0) return { kind, vi: kind === "first" ? 0 : "new", seen: d.seen, loc: d.loc, locLabel: d.loc ? locText(d.loc) : "", w: d.w, tm: tmOf(d), body: d.seen ? { seen: d.seen, ...locBody(d.loc), w: d.w, ...(tmOf(d) ? { tm: tmOf(d) } : {}), ...(tvOn ? { sn } : {}) } : null };
     const v = vs[i], w0 = v.w.map((u) => u.name), loc0 = v.loc || (i === 0 && e ? locOf(e) : ""), body: Record<string, unknown> = {};
     if (d.seen && d.seen !== v.seen) body.seen = d.seen;
     if (d.loc && d.loc !== loc0) Object.assign(body, locBody(d.loc));
     if (d.w.length && d.w.slice().sort().join("\n") !== w0.slice().sort().join("\n")) body.w = d.w;
     const loc1 = d.loc || loc0, tm = tmOf({ loc: loc1, tm: d.tm || (loc1 === loc0 ? v.tm : "") }); // 換了影城、沒有另外填時間：舊的時間不留
     if (tm !== tmOf({ loc: loc1, tm: v.tm })) body.tm = tm;
-    if (sn && sn !== (v.sn || 0)) body.sn = sn;
+    if (tvOn && d.sn !== undefined && sn !== (v.sn || 0)) body.sn = sn;
     return { kind, vi: i, seen: d.seen || v.seen, loc: d.loc || loc0, locLabel: d.loc ? locText(d.loc) : i === 0 && e ? placeLabel(e) : v.loc ? locText(v.loc) : "", w: d.w.length ? d.w : w0, tm, body: Object.keys(body).length ? body : null };
   }
   /** 日期的四顆膠囊（新增紀錄、觀影表單、電影頁評分卡共用）：今天／昨天／選日期／不記得日期。再點一次亮著的就取消 */
@@ -7836,7 +7843,7 @@ class App {
     const tvAt = show ? tvStreams(show).map((x) => "s|" + x.name).filter((l, i, a) => STREAMS.indexOf(l.slice(2)) >= 0 && a.indexOf(l) === i).slice(0, 3) : [];
     const places = tvOn ? [...(aim.loc && !isH && tvAt.indexOf(aim.loc) < 0 ? [aim.loc] : []), ...tvAt] : few(rc.places, aim.loc && !isH ? [aim.loc] : []);
     const seasons = show ? (show.s || []).filter((x) => x[0] > 0) : [];
-    const snNow = tvOn ? d.sn || (aim.kind !== "first" && aim.kind !== "new" && typeof aim.vi === "number" && views[aim.vi] ? views[aim.vi].sn || 0 : 0) : 0;
+    const snNow = tvOn ? d.sn ?? (aim.kind !== "first" && aim.kind !== "new" && typeof aim.vi === "number" && views[aim.vi] ? views[aim.vi].sn || 0 : 0) : 0;
     const plan0 = (d.plan && d.plan.m) || []; // 揪人一起去的（互相追蹤的）先列出來，由自己勾
     const mates = plan0.length ? few([...plan0, ...rc.mates.filter((y) => plan0.indexOf(y) < 0)], [...aim.w, ...plan0.filter((y) => aim.w.indexOf(y) < 0)]) : few(rc.mates, aim.w);
     const pickPlace = (v?: Record<string, string>) => { keepDay(v); this.placeQ = ""; this.placeTab = tvOn || /^(s\||h\|stream)/.test(aim.loc) ? "s" : "c"; this.placeCur = aim.loc; this.placeSet = (loc: string) => { if (loc !== aim.loc) d.tm = ""; d.loc = loc; }; this.go(() => this.postPlaceView()); };
@@ -8318,7 +8325,7 @@ class App {
     if (diary === undefined) this.late = [...(this.late || []), diaryJob];
     const plans = await Promise.race([plansJob, sleep(this.rerendering ? 0 : 400).then(() => undefined)]);
     if (plans === undefined) this.late = [...(this.late || []), plansJob];
-    const list = diary || [];
+    const list = main ? diary || [] : (diary || []).filter((e) => !isTv(e.k)); // 記特典、換一部只挑電影
     const sumOf = (e: DiaryEntry): string => {
       const vs = viewingsOf(e), n = Math.max(vs.length, e.vn || 0);
       return [e.s ? `${e.s} 分` : "未評分", n === 1 && !/^\d{4}-/.test(e.seen) ? "沒有日期" : n ? `看過 ${n} 次` : "沒有日期"].join("・");
@@ -8331,7 +8338,7 @@ class App {
     if (!q) push("最近看過", list.slice(0, 20).map(seenRow));
     else {
       const key = q.toLowerCase().replace(/\s+/g, "");
-      push("看過的片", list.filter((e) => e.title.toLowerCase().replace(/\s+/g, "").indexOf(key) >= 0).map(seenRow));
+      push("看過的片", list.filter((e) => shownTitle(e.title).toLowerCase().replace(/\s+/g, "").indexOf(key) >= 0).map(seenRow));
       catWait = await this.searchFilms(q, () => this.postQ.trim(), push);
     }
     // 一次最多列 40 部，各組照順序分
@@ -11355,7 +11362,7 @@ class App {
    *  自己的用短代號（pc），別人的只知道暱稱（pu）；不知道是誰的（沒登入時發的）就只開這部片的貼文 */
   noteLink(title: string, n?: ReviewNote, up?: ReviewNote): string {
     const id = fidKnown(title);
-    const base = id ? `${SITE_URL}/s?i=${id}&n=1` : `${SITE_URL}/s?m=${encodeURIComponent(title)}&n=1`;
+    const base = isTv(title) ? `${this.tvLink(tvId(title))}&n=1` : id ? `${SITE_URL}/s?i=${id}&n=1` : `${SITE_URL}/s?m=${encodeURIComponent(title)}&n=1`;
     const post = up || n;
     if (!post) return base;
     const me = post.mine ? (this.meNow() || { user: null }).user : null;
@@ -11369,13 +11376,13 @@ class App {
     const me = n.by ? null : await social<{ user: Profile | null }>("me").then((r) => r.user).catch(() => null);
     const by = n.by || (me && me.pub ? me : null);
     const poster = await moviePoster(title).catch(() => "");
-    const rel = releaseOf(title), en = enOf(title);
+    const show = isTv(title) ? tvKnown(title) : null, rel = show ? String(show.y || "") : releaseOf(title), en = show ? (show.o && show.o !== show.t ? show.o : "") : enOf(title);
     const link = this.noteLink(title, n, up), tone = await this.cardTone();
     return {
       ...(tone ? { tone } : {}),
       name: by ? by.name : "片刻觀眾", color: profileColor(by ? by.color : "gray"), ink: profileInk(by ? by.color : "gray"), emoji: by ? by.emoji || "" : "🎬", photo: by ? by.ph || "" : "",
-      s: n.s || 0, text: notePlain(n.x), title, sub: [rel.slice(0, 4), en].filter(Boolean).join("・"), poster,
-      link, scan: /&p[cu]=/.test(link) ? "掃描看這則貼文" : "掃描看這部片",
+      s: n.s || 0, text: notePlain(n.x), title: shownTitle(title), sub: [rel.slice(0, 4), en].filter(Boolean).join("・"), poster,
+      link, scan: /&p[cu]=/.test(link) ? "掃描看這則貼文" : show ? "掃描看這部影集" : "掃描看這部片",
       // 分享的是留言：上面帶著它回的那則貼文（像 Threads 的串接），貼文太長只留前幾行
       ...(up ? { up: { name: up.by ? up.by.name : "片刻觀眾", color: profileColor(up.by ? up.by.color : "gray"), ink: profileInk(up.by ? up.by.color : "gray"), emoji: up.by ? up.by.emoji || "" : "🎬", photo: up.by ? up.by.ph || "" : "", s: up.s || 0, text: notePlain(up.x) } } : {}),
     };
@@ -11390,7 +11397,7 @@ class App {
   }
   /** 只傳文字和連結（連結會帶出這部片的預覽圖） */
   async shareNoteText(title: string, n: ReviewNote, up?: ReviewNote): Promise<void> {
-    const text = (n.x ? `《${title}》${up ? "留言" : "貼文"}：「${notePlain(n.x)}」` : `《${title}》${n.s} 分`) + `\n${this.noteLink(title, n, up)}`;
+    const text = (n.x ? `《${shownTitle(title)}》${up ? "留言" : "貼文"}：「${notePlain(n.x)}」` : `《${shownTitle(title)}》${n.s} 分`) + `\n${this.noteLink(title, n, up)}`;
     await (ShareSheet as any).present([text], "已複製文字和連結，可以貼給片友"); // 開不了分享選單的裝置改成複製
     useEvent("nshare");
   }
@@ -11419,7 +11426,7 @@ class App {
     this.makeBegin("產生貼文圖卡");
     let spec: Awaited<ReturnType<App["noteCardSpec"]>>, url = "";
     try { spec = await this.noteCardSpec(title, n, up); url = await sheet.noteImage(spec).catch(() => ""); } finally { this.makeEnd(); }
-    const r = url ? await sheet.shareImageOnly(url, "movietimetw-note.png", (n.x ? `《${title}》${up ? "留言" : "貼文"}：「${notePlain(n.x)}」` : `《${title}》${n.s} 分`) + `\n${spec.link}`) : "fail";
+    const r = url ? await sheet.shareImageOnly(url, "movietimetw-note.png", (n.x ? `《${shownTitle(title)}》${up ? "留言" : "貼文"}：「${notePlain(n.x)}」` : `《${shownTitle(title)}》${n.s} 分`) + `\n${spec.link}`) : "fail";
     if (r === "shared") useEvent("nshare");
     else if (r === "fail") this.go(() => this.noteShareView(title, n, up), "產生圖卡…");
   }
@@ -14111,7 +14118,7 @@ class App {
   }
   /** 個人頁「看過」上面的「電影｜影集」：記過影集的人才有（使用者定的）。影集那一邊另外讀（list 的 kind: tv），電影那一邊照舊 */
   pfKind: { name: string; tv: boolean } = { name: "", tv: false };
-  pfTvMem: { name: string; at: number; job: Promise<DiaryEntry[]> } | null = null;
+  pfTvMem: { name: string; at: number; dm: unknown /* 讀的時候手上的那份自己的紀錄：之後改過、刪過就重讀 */; job: Promise<DiaryEntry[]>; list?: DiaryEntry[] } | null = null;
   tvSeg(name: string, films: number, tv: number): string {
     if (this.pfKind.name !== name) this.pfKind = { name, tv: false };
     return tv ? <div class="diary-seg"><Seg active={this.pfKind.tv ? "t" : "m"} items={[{ id: "m", label: `電影 ${films}` }, { id: "t", label: `影集 ${tv}` }]} onPick={(v) => { this.pfKind = { name, tv: v === "t" }; }} /></div> : "";
@@ -14119,10 +14126,16 @@ class App {
   /** 影集那一邊的清單（name 空的 = 自己的）。own = 點了開我的紀錄；不是自己的開影集頁 */
   async tvDiary(name: string, own: boolean, share: boolean, by?: Profile): Promise<string> {
     let m = this.pfTvMem;
-    if (!m || m.name !== name || Date.now() - m.at > 60e3) m = this.pfTvMem = { name, at: Date.now(), job: social<{ entries?: DiaryEntry[] }>("list", { kind: "tv", ...(name ? { name } : {}) }).then((r) => r.entries || []) };
+    if (!m || m.name !== name || Date.now() - m.at > 60e3 || (!name && m.dm !== this.diaryMem)) {
+      const job = social<{ entries?: DiaryEntry[] }>("list", { kind: "tv", ...(name ? { name } : {}) }).then((r) => r.entries || []);
+      const now = (m = this.pfTvMem = { name, at: Date.now(), dm: this.diaryMem, job, list: m && m.name === name ? m.list : undefined }); // 重讀的時候先畫原本那一份
+      job.then((l) => { now.list = l; }, () => undefined);
+    }
     let bad = false;
-    const list = await Promise.race([m.job.catch(() => { bad = true; return [] as DiaryEntry[]; }), sleep(this.rerendering ? 0 : 300).then(() => null)]);
-    if (!list) { this.late = [...(this.late || []), m.job.catch(() => undefined)]; return <Section><Note text="讀取中…" /></Section>; }
+    const got = await Promise.race([m.job.catch(() => { bad = true; return [] as DiaryEntry[]; }), sleep(this.rerendering ? 0 : 300).then(() => null)]);
+    const list = got || m.list;
+    if (!got) this.late = [...(this.late || []), m.job.catch(() => undefined)];
+    if (!list) { return <Section><Note text="讀取中…" /></Section>; }
     if (bad) { this.pfTvMem = null; return <Section><Note kind="warn" text="影集的紀錄暫時讀不到，請稍後再試。" /></Section>; }
     if (!list.length) return <Section><Note text="還沒有影集的紀錄。" /></Section>;
     const thumb = await this.diaryThumbs(list);
@@ -14289,9 +14302,11 @@ class App {
   /** 最近首播某一組的全部 */
   async tvAllView(): Promise<string> {
     const d = await loadTvList(), g = d ? d.new.find((x) => x[0] === this.tvAllOf) : null;
-    const list = d && g ? (g[1].map((id) => tvRow(d, id)).filter(Boolean) as TvRow[]) : [];
+    const all = d && g ? (g[1].map((id) => tvRow(d, id)).filter(Boolean) as TvRow[]) : [], sel = this.tvGenre;
+    const some = sel.length ? all.filter((r) => (r.g || []).some((x) => sel.indexOf(x) >= 0)) : [], list = some.length ? some : all; // 前一頁選了類別：這裡也只列那幾類
+    const by = some.length ? sel.filter((x) => some.some((r) => (r.g || []).indexOf(x) >= 0)).map((x) => TV_GENRES[x]).join("、") : "";
     return (
-      <Page title={this.tvAllOf} subtitle={list.length ? `最近一年首播 ${list.length} 部` : ""} onBack={() => this.back()}>
+      <Page title={this.tvAllOf} subtitle={list.length ? `最近一年首播 ${list.length} 部${by ? `・${by}` : ""}` : ""} onBack={() => this.back()}>
         {list.length ? (
           <Section hint="照 TMDB 的熱門程度排。資料來自 TMDB。">
             {list.map((r) => <Item thumb={this.tvThumb(r.p)} title={r.t} segs={[airLabel(r.d), tvGenres(r.g).slice(0, 2).join("・"), r.w ? streamName(r.w) : ""].filter(Boolean)} onTap={() => this.openTv(r.id, r.t)} />)}
@@ -14355,7 +14370,7 @@ class App {
     const pr = tvRatings(show).catch(() => null), pc = miss ? Promise.resolve(false as const) : communityStats(key).catch(() => { this.statMiss[key] = Date.now(); return false as const; }), pf = this.friendsOf(key);
     const wait = this.rerendering || this.samePage ? 0 : 400, quick = <T,>(p: Promise<T>) => Promise.race([p, sleep(wait).then(() => undefined)]);
     const [r, c0, fr] = await Promise.all([quick(pr), quick(pc), quick(pf)]);
-    const late = [r === undefined ? pr : null, c0 === undefined ? pc : null, fr === undefined ? pf : null].filter(Boolean) as Promise<unknown>[];
+    const late = [r === undefined ? pr : null, c0 === undefined ? pc : null, fr === undefined ? pf : null, tvShowAgain(id)].filter(Boolean) as Promise<unknown>[];
     if (late.length) this.late = late;
     const c = c0 === undefined ? communityCached(key) || undefined : c0;
     const u = tvPoster(show.p, 500);
@@ -16612,7 +16627,7 @@ class App {
   /** 換新版後開回原本那一頁：route = 「頁籤｜參數」。先回到那個頁籤，再用開分享連結的方法開那一頁（只留最上面那一頁，返回回到頁籤的第一頁） */
   async openBack(route: string): Promise<void> {
     const [tab, q] = [route.split("|")[0], route.split("|").slice(1).join("|")];
-    const okTab = /^(home|movies|cinemas|settings|activity|me)$/.test(tab) ? tab : "home";
+    const okTab = /^(home|movies|shows|cinemas|settings|activity|me)$/.test(tab) ? tab : "home";
     this.switchTab(okTab);
     if (!q || q.startsWith("?")) return;
     this.restoring = true;
@@ -16679,12 +16694,14 @@ class App {
       return;
     }
     // 影集頁的分享連結（?tv=TMDB 影集編號）
-    const tv = Number(param("tv"));
-    if (/^\d{1,9}$/.test(param("tv")) && tv > 0) {
+    const tv = Number(param("tv")) || tvId(param("m"));
+    if (/^\d{1,9}$/.test(String(tv)) && tv > 0) {
       this.tab = "shows";
       this.stack = [() => this.tvTabView()];
       if (!this.restoring) useEvent("tvopen");
       this.go(() => this.tvView(tv), "讀取中…");
+      if (param("n") === "1") { if (!tvKnown(tv)) await tvShow(tv).catch(() => undefined); await this.openSharedNote(tvKey(tv), param("pc"), param("pu"), param("ni")); } // 影集貼文的分享連結
+      if (param("rec") === "1" && signedIn()) this.go(() => this.entryView(tvKey(tv)), "讀取中…");
       return;
     }
     // 影人頁的分享連結（?pe=TMDB 人物編號）
@@ -17442,7 +17459,7 @@ class App {
   }
   /** 準備好可以挑的片；回傳不能挑的原因（空字串 = 可以挑） */
   async luckLoad(groups: NowGroup[], label: string, into?: NonNullable<App["luck"]>): Promise<string> {
-    const mine = signedIn() ? await Promise.race([this.myDiary().catch(() => [] as DiaryEntry[]), sleep(3000).then(() => [] as DiaryEntry[])]) : [];
+    const mine = signedIn() ? await Promise.race([this.myFilms().catch(() => [] as DiaryEntry[]), sleep(3000).then(() => [] as DiaryEntry[])]) : [];
     await dataReady().catch(() => undefined);
     const keys = new Set(mine.map((e) => e.k));
     let seen = 0;

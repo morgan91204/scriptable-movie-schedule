@@ -2099,27 +2099,27 @@ export const tvKey = (id: number): string => "tv:" + id;
 export const tvId = (k: unknown): number => (isTv(k) ? Number(String(k).slice(3)) : 0);
 /** 清單上的一部影集：t 片名、y 首播年、c 國家、p 海報（TMDB 的路徑）、a 是不是動畫、o 原文片名 */
 export interface TvBrief { id: number; t: string; y?: number; c?: string; p?: string; a?: number; o?: string }
-const tvMem: Record<number, TvBrief> = {};
+const tvMem = new Map<number, TvBrief>(); // 照最近用到的排（最後面最新）：存的時候留最後面那 600 部
 let tvSeeded = false, tvSaveJob = 0;
 const TV_NAMES = "tv-names.json", TV_NAMES_MAX = 600;
 function tvSeed(): void {
   if (tvSeeded) return;
   tvSeeded = true;
-  try { for (const b of JSON.parse(platform().cacheGet(TV_NAMES) || "[]") as TvBrief[]) if (b && b.id > 0 && b.t && !tvMem[b.id]) tvMem[b.id] = b; } catch (_) {}
+  try { for (const b of JSON.parse(platform().cacheGet(TV_NAMES) || "[]") as TvBrief[]) if (b && b.id > 0 && b.t && !tvMem.has(b.id)) tvMem.set(b.id, b); } catch (_) {}
 }
 /** 記下這部影集的片名、海報（伺服器回的紀錄、清單、搜尋結果都會經過這裡）；只給片名的不蓋掉已經有的海報 */
 export function tvNote(b: Partial<TvBrief> & { id: number }): void {
   const id = Number(b.id), t = String(b.t || "").trim();
   if (!(id > 0) || !t || isTv(t)) return;
   tvSeed();
-  const had = tvMem[id], next: TvBrief = { ...(had || {}), id, t };
+  const had = tvMem.get(id), next: TvBrief = { ...(had || {}), id, t };
   if (b.y) next.y = b.y; if (b.c) next.c = b.c; if (b.a !== undefined) next.a = b.a ? 1 : 0; if (b.o) next.o = b.o;
   if (b.p && /^\/[\w.-]+$/.test(b.p)) next.p = b.p;
+  tvMem.delete(id); tvMem.set(id, next);
   if (had && JSON.stringify(had) === JSON.stringify(next)) return;
-  tvMem[id] = next;
-  if (!tvSaveJob) { tvSaveJob = 1; delay(800).then(() => { tvSaveJob = 0; try { platform().cacheSet(TV_NAMES, JSON.stringify(Object.values(tvMem).slice(-TV_NAMES_MAX))); } catch (_) {} }); }
+  if (!tvSaveJob) { tvSaveJob = 1; delay(800).then(() => { tvSaveJob = 0; try { platform().cacheSet(TV_NAMES, JSON.stringify(Array.from(tvMem.values()).slice(-TV_NAMES_MAX))); } catch (_) {} }); }
 }
-export const tvKnown = (k: unknown): TvBrief | null => { tvSeed(); return tvMem[typeof k === "number" ? k : tvId(k)] || null; };
+export const tvKnown = (k: unknown): TvBrief | null => { tvSeed(); return tvMem.get(typeof k === "number" ? k : tvId(k)) || null; };
 /** 畫面上顯示的片名：影集的鍵換成它的片名（還不知道的寫「影集」），電影照原樣 */
 export const shownTitle = (title: string): string => (isTv(title) ? (tvKnown(title) || { t: "影集" }).t : title);
 (globalThis as any).__tvName = (s: string): string => (isTv(s) ? shownTitle(s) : s);

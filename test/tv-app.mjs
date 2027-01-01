@@ -2,7 +2,7 @@
 import { buildSync } from "esbuild";
 import { TV_GENRES as GENRES } from "../tools/tv-core.mjs";
 const mem = {};
-const b = buildSync({ stdin: { contents: 'export * from "./src/core"; export * as tv from "./src/tv"; export { esc, tvNames } from "./src/jsx"; export { setPlatform } from "./src/platform";', resolveDir: new URL("..", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"t"' } });
+const b = buildSync({ stdin: { contents: 'export * from "./src/core"; export * as tv from "./src/tv"; export * as lbx from "./src/lbx"; export { esc, tvNames } from "./src/jsx"; export { setPlatform } from "./src/platform";', resolveDir: new URL("..", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"t"' } });
 const c = await import("data:text/javascript;base64," + Buffer.from(b.outputFiles[0].text).toString("base64"));
 c.setPlatform({ fetchText: async () => ({ status: 404, body: "" }), runInWebView: async () => null, loadSettingsJSON: async () => null, saveSettingsJSON() {}, cacheGet: (k) => mem[k] ?? null, cacheSet: (k, v) => { mem[k] = v; }, cachedImage: () => null, cacheImage: async () => null });
 let bad = 0; const ok = (n, v, why = "") => { if (!v) bad++; console.log(v ? "✓" : "✗", n, v ? "" : why); };
@@ -42,4 +42,19 @@ ok("沒有愛情、恐怖", !Object.values(T.TV_GENRES).some((x) => /愛情|恐�
 // 影集頁的字
 ok("集數：單季寫共幾集、多季寫幾季幾集", T.epLabel([[1, 13, 2019]]) === "共 13 集" && T.epLabel([[1, 9, 2021], [2, 7, 2024], [3, 6, 2025]]) === "3 季 22 集", T.epLabel([[1, 13, 2019]]) + "／" + T.epLabel([[1, 9, 2021], [2, 7, 2024], [3, 6, 2025]]));
 ok("海報網址只收 TMDB 的路徑", T.tvPoster("/a-b_1.jpg") === "https://image.tmdb.org/t/p/w342/a-b_1.jpg" && T.tvPoster("https://x/a.jpg") === "" && T.tvPoster("") === "");
+// 片名存檔：照最近用到的留，不是照編號大小
+for (let i = 1; i <= 650; i++) c.tvNote({ id: 200000 + i, t: "片" + i });
+c.tvNote({ id: 7, t: "編號小、剛用到的" });
+await new Promise((r) => setTimeout(r, 900));
+{ const l = JSON.parse(mem["tv-names.json"]).map((x) => x.id); ok("片名留最近用到的 600 部", l.length === 600 && l[599] === 7 && !l.includes(200001), l.slice(-2).join()); }
+
+// 完整備份：影集寫片名、標影集、看完第幾季
+{ const pick = { s: true, seen: true, loc: true, w: true, x: true, gifts: true, tops: true, grids: true, watch: true, badges: true, lists: true };
+  const csv = c.lbx.backupCsv([{ k: K, title: "魷魚遊戲", s: 9, x: "", seen: "2026-12-30", tv: 1, views: [{ seen: "2026-12-30", place: "Netflix", w: [], sn: 2 }] }], {}, [], () => ({ imdb: "", year: "2021" }), pick, () => "", {}, {}, [{ title: "黑鏡", imdb: "", year: "2011", d: "2027-01-01", tv: 1 }], [], [{ list: "甲", x: "", n: 1, title: "黑鏡", imdb: "", year: "", tv: 1 }]);
+  ok("完整備份：影集的紀錄、季、待看、片單", /看過,魷魚遊戲,2021,,9,,,,影集/.test(csv) && /看完第 2 季/.test(csv) && /待看,黑鏡,2011,,,2027-01-01,,,影集/.test(csv) && /甲｜第 1 部｜影集/.test(csv) && !/tv:/.test(csv), csv); }
+// 影集頁手上那一份：剛存的不重讀、往下拉之後重讀
+T.tvShowKeep({ id: 5, t: "戊" });
+ok("影集頁的資料：新的不重讀", T.tvShowAgain(5) === null && T.tvShowNow(5).t === "戊");
+T.tvShowsOld();
+{ const j = T.tvShowAgain(5); ok("往下拉之後背景重讀、讀不到留著原本的", !!j && T.tvShowAgain(5) === null); await j; ok("重讀失敗還是看得到", T.tvShowNow(5).t === "戊"); }
 console.log(bad ? bad + " 項不對" : "全部通過"); process.exit(bad ? 1 : 0);

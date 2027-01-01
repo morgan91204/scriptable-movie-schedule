@@ -140,11 +140,12 @@ async function previewOf(q, env, origin) {
   const nq = nowLinkRead((k) => q.get(k) || "", today);
   if (nq) return { t: `${nowLinkTitle(nq)}｜片刻`, d: nq.shows.length ? "片友在「片刻」挑了這幾場想一起看，打開看最新時間、加入行事曆。" : "片友用「片刻」找到的場次，打開看最新時間、加入行事曆。" };
   // 影集（?tv=TMDB 影集編號）：照影集頁同一份資料寫片名、年份、國家、簡介，圖用 TMDB 的海報（小圖）；沒有這一部、或是不收的，就是一般的首頁預覽
-  const tv = p("tv");
+  const tv = p("tv") || (/^tv:\d+$/.test(p("m")) ? p("m").slice(3) : "");
   if (/^[1-9]\d{0,8}$/.test(tv)) {
     const s = await tvShowOf(env, origin, Number(tv));
     if (!s || !s.t) return null;
     const x = String(s.x || "").replace(/\s+/g, " ").trim(), y = String(s.d || "").slice(0, 4);
+    if (q.get("n") === "1") return { t: `《${s.t}》的貼文｜片刻`, d: "片友寫的貼文，打開看全文和大家的討論。", ...(/^\/[\w.-]+$/.test(s.p || "") ? { img: "https://image.tmdb.org/t/p/w500" + s.p, small: 1 } : {}) };
     return { t: `《${s.t}》${[y, s.c].filter(Boolean).length ? `（${[y, s.c].filter(Boolean).join("・")}）` : ""}｜片刻`, d: (x ? (x.length > 70 ? x.slice(0, 70) + "…" : x) + "｜" : "") + "評分、預告、哪裡可以線上看，都在片刻。", ...(/^\/[\w.-]+$/.test(s.p || "") ? { img: "https://image.tmdb.org/t/p/w500" + s.p, small: 1 } : {}) };
   }
   const og = await ogData(env);

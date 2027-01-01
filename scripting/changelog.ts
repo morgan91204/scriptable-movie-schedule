@@ -4,9 +4,12 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2027-01-01",
+    id: "2027-01-01b",
     date: "2027/01/01",
     items: [
+      { kind: "new", text: "新增「影集」頁籤：熱門、最近首播、即將播出，也可以搜尋全部影集。影集頁看得到評分、預告、哪裡可以線上看、各季和演職員" },
+      { kind: "new", text: "影集也可以評分、寫貼文、收藏、加入待看，記下看完哪一季；個人頁的「看過」分成電影和影集，片單也能加影集" },
+      { kind: "better", text: "「找影城」移到首頁，收藏的影城一樣在首頁打開" },
       { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，後面會接著放下週的新片" },
       { kind: "better", text: "分享個人頁的圖卡換成跟個人頁一樣的五個數字：看過、今年、貼文、片單、特典" },
       { kind: "better", text: "往下拉重新整理會留在原本的分類：在「即將上映」「歷年電影」「影展」往下拉，不會再跳回「現正上映」，篩選和搜尋字也都留著。動畫也換了新的" },

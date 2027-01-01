@@ -2798,7 +2798,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var isTv = (k) => typeof k === "string" && TV_KEY.test(k);
   var tvKey = (id) => "tv:" + id;
   var tvId = (k) => isTv(k) ? Number(String(k).slice(3)) : 0;
-  var tvMem = {};
+  var tvMem = /* @__PURE__ */ new Map();
   var tvSeeded = false;
   var tvSaveJob = 0;
   var TV_NAMES = "tv-names.json";
@@ -2807,7 +2807,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (tvSeeded) return;
     tvSeeded = true;
     try {
-      for (const b of JSON.parse(platform().cacheGet(TV_NAMES) || "[]")) if (b && b.id > 0 && b.t && !tvMem[b.id]) tvMem[b.id] = b;
+      for (const b of JSON.parse(platform().cacheGet(TV_NAMES) || "[]")) if (b && b.id > 0 && b.t && !tvMem.has(b.id)) tvMem.set(b.id, b);
     } catch (_) {
     }
   }
@@ -2815,20 +2815,21 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const id = Number(b.id), t = String(b.t || "").trim();
     if (!(id > 0) || !t || isTv(t)) return;
     tvSeed();
-    const had = tvMem[id], next = { ...had || {}, id, t };
+    const had = tvMem.get(id), next = { ...had || {}, id, t };
     if (b.y) next.y = b.y;
     if (b.c) next.c = b.c;
     if (b.a !== void 0) next.a = b.a ? 1 : 0;
     if (b.o) next.o = b.o;
     if (b.p && /^\/[\w.-]+$/.test(b.p)) next.p = b.p;
+    tvMem.delete(id);
+    tvMem.set(id, next);
     if (had && JSON.stringify(had) === JSON.stringify(next)) return;
-    tvMem[id] = next;
     if (!tvSaveJob) {
       tvSaveJob = 1;
       delay(800).then(() => {
         tvSaveJob = 0;
         try {
-          platform().cacheSet(TV_NAMES, JSON.stringify(Object.values(tvMem).slice(-TV_NAMES_MAX)));
+          platform().cacheSet(TV_NAMES, JSON.stringify(Array.from(tvMem.values()).slice(-TV_NAMES_MAX)));
         } catch (_) {
         }
       });
@@ -2836,7 +2837,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var tvKnown = (k) => {
     tvSeed();
-    return tvMem[typeof k === "number" ? k : tvId(k)] || null;
+    return tvMem.get(typeof k === "number" ? k : tvId(k)) || null;
   };
   var shownTitle = (title) => isTv(title) ? (tvKnown(title) || { t: "影集" }).t : title;
   globalThis.__tvName = (s) => isTv(s) ? shownTitle(s) : s;
@@ -9489,7 +9490,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.01-2107",
+    version: "2027.01.01-2200",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
