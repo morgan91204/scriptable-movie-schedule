@@ -19,6 +19,10 @@ eq("特別場的比對鍵不變（已經回報的才對得上）", c.showId("a",
 // 影城把場次種類、格式寫進片名的，跟原本那部同一個鍵
 eq("場次種類、斜線連著的格式、全形字：同一部", [`${A} LUXE /INFINITY VISION 特別場`, "(台詞應援場)讓子彈飛 全新4K修復版", "讓子彈飛 全新４Ｋ修復版"].map(c.sameMovieKey), [A, "讓子彈飛", "讓子彈飛"].map(c.sameMovieKey));
 eq("片名裡有斜線的不動", ["Fate/stay night", "二十四 / 七", "口述影像"].map((t) => [c.stripFormatWords(t), c.stripEventWords(t)]), ["Fate/stay night", "二十四 / 七", "口述影像"].map((t) => [t, t]));
+eq("年份＋節日的特別場、「最終回」：併回原片", ["燕尾蝶 2027新年 特別場", "燕尾蝶 2027新年特別場", "神隱少女25週年-特別場 最終回"].map(c.sameMovieKey), ["燕尾蝶", "燕尾蝶", "神隱少女"].map(c.sameMovieKey));
+eq("片名本身有節日、年份、最終回的不動", ["歡樂新年", "銀翼殺手2049", "遊戲王 最終回", "2012 新年"].map(c.stripEventWords), ["歡樂新年", "銀翼殺手2049", "遊戲王 最終回", "2012 新年"]);
+eq("片名黏著節日的，特別場只切場次種類", c.stripEventWords("銀翼殺手2049 特別場"), "銀翼殺手2049");
+eq("戲院公告不是電影，《本日公休》是", c.onlyFilms(["休館", " 公休 ", "本日公休", "黑球"].map((title) => ({ title, runtime: 0, rating: "", versions: [] }))).map((m) => m.title), ["本日公休", "黑球"]);
 // 口述影像場：清單自己一筆，資料跟原片共用
 const au = ["有用的人 (口述影像)", "(口述影像)有用的人", "有用的人 口述影像版", "有用的人（口述影像場）"];
 eq("口述影像：片名鍵跟原片分開、各種寫法相同", [new Set(au.map(c.communityKey)).size, new Set(au.map(c.sameMovieKey)).size, c.communityKey(au[0]) === c.communityKey("有用的人"), c.sameMovieKey(au[0]) === c.sameMovieKey("有用的人")], [1, 1, false, false]);

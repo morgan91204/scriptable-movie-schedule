@@ -458,6 +458,7 @@
     okFavPeople: () => okFavPeople,
     oldFilm: () => oldFilm,
     onEntryWrite: () => onEntryWrite,
+    onlyFilms: () => onlyFilms,
     openPlans: () => openPlans,
     origTitle: () => origTitle,
     osDetect: () => osDetect,
@@ -786,7 +787,7 @@
   var EVENT_EVE = "(?:" + EVENT_FEAST + "+(?:倒數|跑趴|派對)?場)";
   var EVENT_DAY = EVENT_FEAST + "[\\u4e00-\\u9fff]{0,4}?場";
   var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
-  var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
+  var EVENT_TAIL = new RegExp("(?:[\\s\\-－–—:：_＿｜|]+(?:20\\d\\d\\s*年?\\s*)?" + EVENT_FEAST + "+(?=[\\s\\-－–—:：_＿｜|【\\[(（]))?[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:20\\d\\d\\s*年?\\s*(?=" + EVENT_FEAST + "))?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?(?:\\s*最終[回場])?\\s*$");
   var EVE_HEAD = new RegExp("^\\s*(?:[【\\[(（]" + EVENT_EVE + "[】\\])）]\\s*[-－–—:：_＿｜|]?|" + EVENT_EVE + "(?:\\s*[-－–—:：_＿｜|]|\\s))\\s*");
   var EVE_TAIL = new RegExp("(?:[\\s\\-－–—:：_＿｜|]*[【\\[(（]" + EVENT_EVE + "[】\\])）]|[\\s\\-－–—:：_＿｜|]+" + EVENT_EVE + ")\\s*$");
   var stripEventWords = (title) => {
@@ -1843,7 +1844,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var atDayCache = {};
   async function atDayLive(url, date) {
     const full = date ? `${url}${date.replace(/-/g, "")}/` : url;
-    if (!atDayCache[full]) atDayCache[full] = await parse("parseAtDay", await getText(full));
+    if (!atDayCache[full]) {
+      const d = await parse("parseAtDay", await getText(full));
+      atDayCache[full] = { ...d, movies: onlyFilms(d.movies) };
+    }
     return atDayCache[full];
   }
   async function atDay(c, date) {
@@ -2021,6 +2025,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var isChainSlug = (slug) => String(slug || "").indexOf(CHAIN_SLUG) === 0;
   var plainTitle = (t) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   var NOT_A_FILM = /^(休館|公休|暫停營業|停業|包場|場地租借|設備維修|維修中?)$/;
+  var onlyFilms = (list) => list && list.some((m) => NOT_A_FILM.test(m.title.trim())) ? list.filter((m) => !NOT_A_FILM.test(m.title.trim())) : list;
   var dayNo = (t) => (String(t || "").normalize("NFKC").match(/^\s*D(?:AY)?\s*(\d{1,2})\s*[-－–—:：_ ]/i) || ["", ""])[1];
   function chainOnlyMovies(chain, known, today) {
     const found = {};
@@ -2172,7 +2177,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var splitDays = (d) => {
     if (d && d.days) for (const c of Object.keys(d.days)) for (const k of Object.keys(d.days[c])) {
       const x = d.days[c][k];
-      if (x && x.movies) x.movies = splitMono(x.movies);
+      if (x && x.movies) x.movies = splitMono(onlyFilms(x.movies));
     }
   };
   async function atChainDays(c) {
@@ -2660,7 +2665,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return out.join(" ");
   }
-  var zhMovies = (movies) => splitMono(movies).map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
+  var zhMovies = (movies) => splitMono(onlyFilms(movies)).map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
   async function moviesOf(c, date) {
     const [r] = await Promise.all([moviesOfRaw(c, date), Promise.race([loadOverAll().catch(() => null), delay(1200)])]);
     return { ...r, movies: zhMovies(r.movies).map((m) => {
@@ -9285,7 +9290,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.01-1208",
+    version: "2027.01.01-1909",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

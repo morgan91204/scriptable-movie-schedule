@@ -17072,7 +17072,7 @@ class App {
       </Page>
     );
     const f = L.order[L.no] || L.order[0], m = f.m, k = "now|" + (m ? m.slug : f.title), n = L.order.length;
-    const thumb = await this.listThumbs([{ key: "pick|" + k, job: m ? this.posterJobOf.movie(m) : () => moviePoster(f.title) }], 300), th = thumb("pick|" + k);
+    const thumb = await this.listThumbs([{ key: "pick|" + k, job: () => (m ? moviePoster(m.title, m.slug, m.en, m.release || undefined) : moviePoster(f.title)) /* 一次只有一部：用電影頁那一套完整的找法，不用清單的快速查法，點進去才會是同一張 */ }], 300), th = thumb("pick|" + k);
     if (m && this.pickIntro[k] === undefined) {
       const job = Promise.race([this.movieIntroOf(m).catch(() => ""), sleep(5000).then(() => "")]).then((t) => { this.pickIntro[k] = t.replace(/\s+/g, " ").trim(); });
       await Promise.race([job, sleep(this.rerendering ? 0 : 400)]);

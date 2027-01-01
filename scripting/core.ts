@@ -1105,7 +1105,7 @@ const atDayCache: Record<string, AtDay> = {};
 /** 直接讀開眼的戲院頁（不經過伺服器資料；伺服器產生資料時也用這個） */
 export async function atDayLive(url: string, date?: string): Promise<AtDay> {
   const full = date ? `${url}${date.replace(/-/g, "")}/` : url;
-  if (!atDayCache[full]) atDayCache[full] = await parse<AtDay>("parseAtDay", await getText(full));
+  if (!atDayCache[full]) { const d = await parse<AtDay>("parseAtDay", await getText(full)); atDayCache[full] = { ...d, movies: onlyFilms(d.movies) }; }
   return atDayCache[full];
 }
 async function atDay(c: Cinema, date?: string): Promise<AtDay> {
@@ -1297,8 +1297,10 @@ export const isChainSlug = (slug: string): boolean => String(slug || "").indexOf
 /** 官網那份裡，場次通電影清單沒有的片（known = 清單上每部片各種寫法的比對字） */
 /** 片名只留文字和數字（全形半形統一、標點全部拿掉）：各來源的片名差在標點、破折號、亂碼問號時當成同一部 */
 const plainTitle = (t: string) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-/** 不是電影的列（戲院在時刻表上寫的公告） */
+/** 不是電影的列（戲院在時刻表上寫的公告）。整個片名都是這幾個字才算：《本日公休》是真的電影 */
 const NOT_A_FILM = /^(休館|公休|暫停營業|停業|包場|場地租借|設備維修|維修中?)$/;
+/** 場次資料裡把公告那幾列拿掉（總督把休館排成 00:00 的一場，「幫我挑一部」會挑到「休館」）；沒有的原樣傳回 */
+export const onlyFilms = (list: Movie[]): Movie[] => (list && list.some((m) => NOT_A_FILM.test(m.title.trim())) ? list.filter((m) => !NOT_A_FILM.test(m.title.trim())) : list);
 /** 片名最前面的場次編號（「D1-…」「DAY 2 …」）：演唱會每一天是不同的內容，不可以併成同一部 */
 const dayNo = (t: string): string => (String(t || "").normalize("NFKC").match(/^\s*D(?:AY)?\s*(\d{1,2})\s*[-－–—:：_ ]/i) || ["", ""])[1];
 /** alts = 同一部片在別的影城的寫法（「紅色情深」和「紅色情深 經典數位修復」）：電影頁要靠它找齊場次 */
@@ -1445,7 +1447,7 @@ export function splitMono(list: Movie[]): Movie[] {
   }
   return out;
 }
-const splitDays = <T extends { movies?: Movie[] }>(d: { days: Record<string, Record<string, T>> } | null): void => { if (d && d.days) for (const c of Object.keys(d.days)) for (const k of Object.keys(d.days[c])) { const x = d.days[c][k]; if (x && x.movies) x.movies = splitMono(x.movies); } };
+const splitDays = <T extends { movies?: Movie[] }>(d: { days: Record<string, Record<string, T>> } | null): void => { if (d && d.days) for (const c of Object.keys(d.days)) for (const k of Object.keys(d.days[c])) { const x = d.days[c][k]; if (x && x.movies) x.movies = splitMono(onlyFilms(x.movies)); } };
 /** 開眼的戲院有官網場次時，合併後的場次（chainAll）；沒有官網場次就是 null（照舊只用開眼） */
 async function atChainDays(c: Cinema): Promise<Record<string, Movie[]> | null> {
   const data = await servedShowtimes().catch(() => null);
@@ -1980,7 +1982,7 @@ export function zhLabel(label: string): string {
   }
   return out.join(" ");
 }
-const zhMovies = (movies: Movie[]): Movie[] => splitMono(movies).map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
+const zhMovies = (movies: Movie[]): Movie[] => splitMono(onlyFilms(movies)).map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
 export async function moviesOf(c: Cinema, date: string): Promise<{ movies: Movie[]; booking: string; sourceUrl: string; address: string }> {
   const [r] = await Promise.all([moviesOfRaw(c, date), Promise.race([loadOverAll().catch(() => null), delay(1200)])]);
   return { ...r, movies: zhMovies(r.movies).map((m) => { const versions = showMark(c.id, date, m.title, m.versions); return versions === m.versions ? m : { ...m, versions }; }) };
