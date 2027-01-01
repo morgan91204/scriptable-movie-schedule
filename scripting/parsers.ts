@@ -385,9 +385,18 @@ export function parseAtDay(doc: Document): AtDay {
   const site = siteEl?.querySelector("a")?.getAttribute("href") || "";
   const h3 = Array.from(doc.querySelectorAll("h3")).map((e) => clean(e.textContent)).find((s) => /\d{4}\/\d{2}\/\d{2}/.test(s)) || "";
   const date = (h3.match(/\d{4}\/\d{2}\/\d{2}/) || [""])[0].replace(/\//g, "-");
+  // 開眼的場次表會把少見的字、標點變成問號（「?本龍一?永恆的迴響」），同一頁給搜尋引擎看的片單（JSON-LD 的「上映影片：【…】」）是對的：
+  // 問號以外的字一字不差、字數一樣、而且只有一部符合才換；片名本來就有問號的（片單上一模一樣）不動
+  const listed = Array.from(new Set(Array.from(doc.querySelectorAll('script[type="application/ld+json"]')).flatMap((e) => Array.from(String(e.textContent || "").matchAll(/【([^【】]+)】/g)).map((m) => clean(m[1])))));
+  const whole = (t: string): string => {
+    const a = Array.from(t);
+    if (a.indexOf("?") < 0 || listed.indexOf(t) >= 0 || a.filter((c) => c !== "?" && c !== " ").length < 4) return t;
+    const fit = listed.filter((x) => { const b = Array.from(x); return b.length === a.length && a.every((c, i) => c === "?" || c === b[i]); });
+    return fit.length === 1 ? fit[0] : t;
+  };
   const movies: Movie[] = [];
   for (const table of Array.from(doc.querySelectorAll("#theaterShowtimeTable, ul[id='theaterShowtimeTable']"))) {
-    const title = clean(table.querySelector(".filmTitle a")?.textContent);
+    const title = whole(clean(table.querySelector(".filmTitle a")?.textContent));
     if (!title) continue;
     const text = clean(table.textContent);
     const runtime = Number((text.match(/片長[:：]\s*(\d+)\s*分/) || [])[1] || 0);

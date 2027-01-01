@@ -662,7 +662,464 @@
   });
 
   // src/parsers.gen.ts
-  var PARSERS_JS = 'function parseTwIndex(doc) {\n  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();\n  const out = [];\n  const seen = {};\n  let city = "";\n  for (const el of Array.from(doc.querySelectorAll(\'h2, a[href^="/cinemas/"]\'))) {\n    if (el.tagName === "H2") {\n      city = clean(el.querySelector("a")?.textContent || el.textContent).replace(/\\(.*$/, "").trim();\n      continue;\n    }\n    const m = (el.getAttribute("href") || "").match(/^\\/cinemas\\/([^/]+)\\/$/);\n    if (!m || seen[m[1]]) continue;\n    const name = clean(el.querySelector("h3")?.textContent);\n    if (!name) continue;\n    seen[m[1]] = true;\n    out.push({ id: m[1], name, district: clean(el.querySelector("p")?.textContent), city });\n  }\n  return out;\n}\nfunction parseTwDay(doc) {\n  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();\n  const uncut = (t) => {\n    const pair = { "「": "」", "『": "』", "（": "）", "(": ")", "《": "》", "【": "】", "〈": "〉" };\n    const open = [];\n    for (const ch of Array.from(t)) {\n      if (pair[ch]) open.push(pair[ch]);\n      else if (open.length && ch === open[open.length - 1]) open.pop();\n    }\n    return open.length ? t.replace(/[\\s\\-–—:：,，、.]+$/, "") + "…" + open.reverse().join("") : t;\n  };\n  const timeRe = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;\n  const heading = Array.from(doc.querySelectorAll("h2")).map((e) => clean(e.textContent)).find((s) => /\\d{4}-\\d{2}-\\d{2}\\s*片單/.test(s));\n  const date = heading ? heading.match(/\\d{4}-\\d{2}-\\d{2}/)[0] : "";\n  const dates = [];\n  for (const a of Array.from(doc.querySelectorAll(\'a[href^="/cinemas/"]\'))) {\n    const m = (a.getAttribute("href") || "").match(/^\\/cinemas\\/[^/]+\\/(\\d{4}-\\d{2}-\\d{2})\\/$/);\n    if (m && dates.indexOf(m[1]) < 0) dates.push(m[1]);\n  }\n  if (date && dates.indexOf(date) < 0) dates.unshift(date);\n  dates.sort();\n  let address = "";\n  for (const el of Array.from(doc.querySelectorAll(\'script[type="application/ld+json"]\'))) {\n    try {\n      const obj = JSON.parse(el.textContent || "");\n      if (obj["@type"] === "MovieTheater") address = clean(obj.address && obj.address.streetAddress);\n    } catch (_) {\n    }\n  }\n  const bookingEl = Array.from(doc.querySelectorAll("a[href]")).find(\n    (a) => /前往訂票/.test(a.textContent || "") && /^https:\\/\\//.test(a.getAttribute("href") || "")\n  );\n  const movies = [];\n  for (const card of Array.from(doc.querySelectorAll(".card"))) {\n    const titleEl = card.querySelector(".card-title");\n    if (!titleEl) continue;\n    const title = uncut(clean(titleEl.textContent));\n    const badges = Array.from(card.querySelectorAll(".badge-sm")).map((e) => clean(e.textContent));\n    const rt = badges.find((s) => /^\\d+\\s*分$/.test(s));\n    const rating = badges.find((s) => /級$/.test(s)) || "";\n    const versions = [];\n    for (const row of Array.from(card.querySelectorAll(".flex.flex-wrap.items-center.gap-2"))) {\n      const times = Array.from(row.querySelectorAll(".font-mono")).map((e) => clean(e.textContent)).filter((s) => timeRe.test(s));\n      if (!times.length) continue;\n      const labelEl = Array.from(row.children).find((e) => !e.classList.contains("font-mono"));\n      const label = clean(labelEl && labelEl.textContent) || "一般場";\n      const uniq = times.filter((t, i) => times.indexOf(t) === i).sort();\n      const old = versions.find((v) => v.label === label);\n      if (old) old.times = old.times.concat(uniq.filter((t) => old.times.indexOf(t) < 0)).sort();\n      else versions.push({ label, times: uniq });\n    }\n    if (title && versions.length)\n      movies.push({ title, runtime: rt ? Number(rt.match(/\\d+/)[0]) : 0, rating, versions });\n  }\n  return {\n    cinema: clean(doc.querySelector("h1")?.textContent),\n    address,\n    date,\n    dates,\n    booking: bookingEl ? bookingEl.getAttribute("href") || "" : "",\n    movies\n  };\n}\nfunction parseEslite(doc) {\n  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();\n  const schedules = {};\n  const add = (day, title, runtime, label, time) => {\n    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || !title || !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(time)) return;\n    const list = schedules[day] || (schedules[day] = []);\n    let m = list.find((x) => x.title === title && x.runtime === runtime);\n    if (!m) list.push(m = { title, runtime, versions: [] });\n    let v = m.versions.find((x) => x.label === label);\n    if (!v) m.versions.push(v = { label, times: [] });\n    if (v.times.indexOf(time) < 0) v.times.push(time);\n  };\n  const updated = (doc.body.textContent || "").match(/最後更新時間[：:]\\s*(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (!updated) throw new Error("讀不到誠品官網的更新日期，無法判斷場次年份");\n  const anchor = Date.parse(`${updated[1]}-${updated[2]}-${updated[3]}T12:00:00+08:00`);\n  for (const box of Array.from(doc.querySelectorAll(".box"))) {\n    const title = clean(box.querySelector(".intro .left p")?.textContent);\n    if (!title) continue;\n    const info = clean(box.querySelector(".intro .right")?.textContent);\n    const runtime = Number((info.match(/片長[：:]\\s*(\\d+)\\s*分鐘/) || [])[1] || 0);\n    const subtitle = (info.match(/字幕[：:]\\s*([^\\s]+)/) || [])[1] || "";\n    for (const slide of Array.from(box.querySelectorAll(".time-swiper .swiper-slide"))) {\n      const md = clean(slide.querySelector("p")?.textContent).match(/^(\\d{1,2})\\/(\\d{1,2})/);\n      if (!md) continue;\n      const mm = md[1].padStart(2, "0"), dd = md[2].padStart(2, "0");\n      const y = Number(updated[1]);\n      const cands = [y - 1, y, y + 1].map((yy) => `${yy}-${mm}-${dd}`);\n      cands.sort(\n        (a, b) => Math.abs(Date.parse(a + "T12:00:00+08:00") - anchor) - Math.abs(Date.parse(b + "T12:00:00+08:00") - anchor)\n      );\n      for (const li of Array.from(slide.querySelectorAll("li")))\n        add(cands[0], title, runtime, subtitle ? `字幕 ${subtitle}` : "一般場", clean(li.textContent));\n    }\n  }\n  return { schedules, notice: "" };\n}\nfunction parseSpotHs(doc) {\n  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();\n  const schedules = {};\n  let notice = "";\n  const add = (day, title, runtime, label, time) => {\n    if (!title || !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(time)) return;\n    const list = schedules[day] || (schedules[day] = []);\n    let m = list.find((x) => x.title === title && x.runtime === runtime);\n    if (!m) list.push(m = { title, runtime, versions: [] });\n    let v = m.versions.find((x) => x.label === label);\n    if (!v) m.versions.push(v = { label, times: [] });\n    if (v.times.indexOf(time) < 0) v.times.push(time);\n  };\n  const tables = Array.from(doc.querySelectorAll("table[id]")).filter((t) => /^\\d{8}$/.test(t.id));\n  const halls = [];\n  for (const t of tables) if (t.parentElement && halls.indexOf(t.parentElement) < 0) halls.push(t.parentElement);\n  for (const table of tables) {\n    const day = table.id.replace(/^(\\d{4})(\\d{2})(\\d{2})$/, "$1-$2-$3");\n    const hall = `第 ${halls.indexOf(table.parentElement) + 1} 廳`;\n    for (const row of Array.from(table.querySelectorAll("tr"))) {\n      const cells = Array.from(row.children).filter((el) => /^(TD|TH)$/.test(el.tagName));\n      const ti = cells.findIndex((el) => /^\\d{2}:\\d{2}$/.test(clean(el.textContent)));\n      if (ti < 0) {\n        if (/影展|包場/.test(row.textContent || ""))\n          notice = "部分日期有影展／包場，官網沒列出的個別場次不會出現，請另查官方活動頁。";\n        continue;\n      }\n      const titleCell = cells[ti + 1];\n      if (!titleCell) continue;\n      const holder = titleCell.cloneNode(true);\n      for (const br of Array.from(holder.querySelectorAll("br"))) br.replaceWith("\\n");\n      const lines = (holder.textContent || "").split("\\n").map(clean).filter(Boolean);\n      const title = (lines[0] || "").replace(/^(?:金熊|金棕櫚|金獅)\\s*[-－–]\\s*/, "") + (/^[（(][^（()）]{1,8}場[)）]$/.test(lines[1] || "") ? ` ${lines[1]}` : "");\n      const rtText = clean(cells[ti + 2]?.textContent);\n      const subtitle = clean(cells[ti + 3]?.textContent);\n      add(day, title, /^\\d+$/.test(rtText) ? Number(rtText) : 0, hall + (subtitle ? `｜字幕 ${subtitle}` : ""), clean(cells[ti].textContent));\n    }\n  }\n  return { schedules, notice };\n}\nfunction parseSpotMovie(doc) {\n  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();\n  const title = clean(doc.querySelector(".movie_title")?.textContent).replace(/([：:])\\s+/g, "$1");\n  if (!title) return null;\n  const body = doc.body.textContent || "";\n  const runtime = Number((body.match(/(\\d+)\\s*min/i) || [])[1] || 0);\n  const k = body.indexOf("放映時刻");\n  const entries = [];\n  if (k >= 0) {\n    const seg = body.slice(k).split(/Add\\s/)[0];\n    const marks = Array.from(seg.matchAll(/(\\d{1,2})\\/(\\d{1,2})\\s*\\([一二三四五六日]\\)/g));\n    marks.forEach((mk, i) => {\n      const part = seg.slice((mk.index || 0) + mk[0].length, i + 1 < marks.length ? marks[i + 1].index : void 0);\n      const times = Array.from(part.matchAll(/(\\d{1,2}):(\\d{2})/g)).map((t) => t[1].padStart(2, "0") + ":" + t[2]).filter((t) => /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(t));\n      if (times.length) entries.push({ month: Number(mk[1]), day: Number(mk[2]), times });\n    });\n  }\n  return { title, runtime, entries };\n}\nfunction parseLux(doc) {\n  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();\n  const out = [];\n  for (const a of Array.from(doc.querySelectorAll(\'.movie_all_list a[href*="movie_item.php"]\'))) {\n    const id = ((a.getAttribute("href") || "").match(/film_id=(\\d+)/) || [])[1];\n    const h1 = a.querySelector("h1");\n    if (!id || !h1) continue;\n    const holder = h1.cloneNode(true);\n    for (const sp of Array.from(holder.querySelectorAll("span"))) sp.remove();\n    const title = clean(holder.textContent);\n    const entries = [];\n    let cur = null;\n    for (const el of Array.from(a.querySelectorAll("h3, li"))) {\n      const txt = clean(el.textContent);\n      if (el.tagName === "H3") {\n        const md = txt.match(/(\\d{1,2})\\/(\\d{1,2})/);\n        cur = md ? { month: Number(md[1]), day: Number(md[2]), times: [] } : null;\n        if (cur) entries.push(cur);\n      } else if (cur) {\n        const m = txt.match(/^(\\d{1,2}):(\\d{2})\\s*(?:\\|\\s*(\\S+))?/);\n        if (m) cur.times.push({ t: m[1].padStart(2, "0") + ":" + m[2], hall: m[3] || "" });\n      }\n    }\n    if (title && entries.some((e) => e.times.length)) {\n      const old = out.find((x) => x.id === id);\n      if (!old) out.push({ id, title, entries });\n    }\n  }\n  return out;\n}\nfunction parseNwac(doc) {\n  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();\n  const out = [];\n  const seen = {};\n  for (const slide of Array.from(doc.querySelectorAll(".swiper-slide[data-year][data-month]"))) {\n    const y = Number(slide.getAttribute("data-year")), mo = Number(slide.getAttribute("data-month"));\n    if (!y || !mo) continue;\n    for (const item of Array.from(slide.querySelectorAll(".calendar__item"))) {\n      if (/not-current-month/.test(item.getAttribute("class") || "")) continue;\n      const d = Number(clean(item.querySelector(".calendar__head span")?.textContent));\n      if (!d) continue;\n      const date = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;\n      for (const ev of Array.from(item.querySelectorAll(".event"))) {\n        const raw = clean(ev.querySelector(".event-title")?.textContent);\n        const cut = raw.match(/^(.*[\\u3000-\\u9fff\\uff00-\\uffef])\\s*[A-Za-z][\\x20-\\x7e’‘“”éèêàçôûïüöäñ]*$/);\n        const title = clean(cut ? cut[1] : raw);\n        const spans = Array.from(ev.querySelectorAll(".event-intro span")).map((s) => clean(s.textContent));\n        const time = (spans.find((s) => /^\\d{1,2}:\\d{2}$/.test(s)) || "").padStart(5, "0");\n        const hall = spans.find((s) => s && !/^\\d{1,2}:\\d{2}$/.test(s)) || "";\n        const id = ((ev.querySelector(\'a[href*="movies-content/"]\')?.getAttribute("href") || "").match(/movies-content\\/([0-9A-Za-z]+)/) || [])[1] || "";\n        const key = [date, time, hall, title].join("|");\n        if (!title || !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(time) || seen[key]) continue;\n        seen[key] = true;\n        out.push({ date, title, id, hall, time });\n      }\n    }\n  }\n  return out;\n}\nfunction parseFz15(doc) {\n  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();\n  const out = [];\n  for (const tr of Array.from(doc.querySelectorAll("tr"))) {\n    const cell = tr.querySelector("td.film_title");\n    if (!cell) continue;\n    const cats = Array.from(tr.querySelectorAll("td.cat")).map((td) => clean(td.textContent));\n    const md = ((cats[0] || "").match(/^(\\d{1,2})\\/(\\d{1,2})/) || []).slice(1).map((x) => x.padStart(2, "0")).join("-");\n    const time = ((cats[1] || "").match(/^(\\d{1,2}):(\\d{2})$/) || []).slice(1).map((x, i) => i ? x : x.padStart(2, "0")).join(":");\n    const a = cell.querySelector("a");\n    const title = clean(a?.getAttribute("title") || a?.textContent);\n    const sid = ((a?.getAttribute("href") || "").match(/[?&]sid=([0-9A-Za-z]+)/) || [])[1] || "";\n    const k = cell.querySelector(".ticketing_method");\n    const kind = /\\bsell\\b/.test(k?.getAttribute("class") || "") ? "sell" : /\\bapply\\b/.test(k?.getAttribute("class") || "") ? "apply" : /\\brequest\\b/.test(k?.getAttribute("class") || "") ? "request" : clean(k?.textContent);\n    const rest = cats.slice(2);\n    const runtime = Number((rest.join(" ").match(/(\\d{1,3})\\s*min/i) || [])[1] || 0);\n    const rating = rest.find((x) => /級$/.test(x)) || "";\n    if (!md || !time || !title) continue;\n    out.push({ md, time, title, sid, kind, runtime, rating });\n  }\n  return out;\n}\nfunction parseNwacFilm(doc) {\n  const text = String(doc.querySelector(".specification")?.textContent || doc.body.textContent || "").replace(/\\s+/g, " ");\n  const rt = text.match(/片長[：:]\\s*(\\d{1,3})\\s*(?:min|分)/i);\n  const g = text.match(/級別[：:]\\s*(普遍級|保護級|輔導?級?\\s*(?:12|15|十二|十五)\\s*歲?級?|輔\\d{2}級?|限制級)/);\n  let rating = g ? g[1].replace(/\\s+/g, "") : "";\n  if (/^輔/.test(rating)) rating = /15|十五/.test(rating) ? "輔15級" : "輔12級";\n  return { runtime: rt ? Number(rt[1]) : 0, rating };\n}\nfunction parseLuxFilm(doc) {\n  const text = String(doc.body.textContent || "").replace(/\\s+/g, " ");\n  return {\n    runtime: Number((text.match(/長度\\s*\\|\\s*(\\d+)\\s*min/i) || [])[1] || 0),\n    rating: (text.match(/級別\\s*\\|\\s*(\\S+?級)/) || [])[1] || ""\n  };\n}\nfunction parseAtRegion(doc) {\n  const out = [];\n  const region = ((doc.querySelector(\'link[rel="canonical"]\')?.getAttribute("href") || "").match(/\\/(a\\d\\d)\\//) || [])[1] || "";\n  for (const a of Array.from(doc.querySelectorAll(\'a[href^="/showtime/t"]\'))) {\n    const m = (a.getAttribute("href") || "").match(/^\\/showtime\\/(t\\w+)\\/(a\\d\\d)\\/$/);\n    const name = String(a.textContent || "").replace(/\\s+/g, " ").trim();\n    if (!m || !name || region && m[2] !== region || out.some((x) => x.id === m[1])) continue;\n    out.push({ id: m[1], region: m[2], name });\n  }\n  return out;\n}\nfunction parseAtDay(doc) {\n  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();\n  const RATING = { G: "普遍級", P: "保護級", F2: "輔12級", F5: "輔15級", R: "限制級" };\n  const info = Array.from(doc.querySelectorAll("li")).map((li) => clean(li.textContent));\n  const address = (info.find((s) => /^地址[:：]/.test(s)) || "").replace(/^地址[:：]\\s*/, "").replace(/\\s*\\(地圖\\)\\s*$/, "");\n  const siteEl = Array.from(doc.querySelectorAll("li")).find((li) => /^網站[:：]/.test(clean(li.textContent)));\n  const site = siteEl?.querySelector("a")?.getAttribute("href") || "";\n  const h3 = Array.from(doc.querySelectorAll("h3")).map((e) => clean(e.textContent)).find((s) => /\\d{4}\\/\\d{2}\\/\\d{2}/.test(s)) || "";\n  const date = (h3.match(/\\d{4}\\/\\d{2}\\/\\d{2}/) || [""])[0].replace(/\\//g, "-");\n  const movies = [];\n  for (const table of Array.from(doc.querySelectorAll("#theaterShowtimeTable, ul[id=\'theaterShowtimeTable\']"))) {\n    const title = clean(table.querySelector(".filmTitle a")?.textContent);\n    if (!title) continue;\n    const text = clean(table.textContent);\n    const runtime = Number((text.match(/片長[:：]\\s*(\\d+)\\s*分/) || [])[1] || 0);\n    const cer = ((table.querySelector(\'img[src*="cer_"]\')?.getAttribute("src") || "").match(/cer_(\\w+)\\./) || [])[1] || "";\n    let label = "一般場";\n    const times = [];\n    for (const li of Array.from(table.querySelectorAll("li"))) {\n      if (li.classList.contains("filmVersion")) label = clean(li.textContent) || label;\n      const m = clean(li.textContent).match(/^(\\d{1,2})[:：](\\d{2})$/);\n      if (m) times.push(m[1].padStart(2, "0") + ":" + m[2]);\n    }\n    if (!times.length) continue;\n    let mv = movies.find((x) => x.title === title);\n    if (!mv) movies.push(mv = { title, runtime, rating: RATING[cer] || "", versions: [] });\n    let v = mv.versions.find((x) => x.label === label);\n    if (!v) mv.versions.push(v = { label, times: [] });\n    for (const t of times) if (v.times.indexOf(t) < 0) v.times.push(t);\n  }\n  return { name: clean(doc.querySelector("#section_nav")?.textContent).split("﹥").pop() || "", address, site, date, movies };\n}\nfunction parseTwMovies(doc) {\n  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();\n  const uncut = (t) => {\n    const pair = { "「": "」", "『": "』", "（": "）", "(": ")", "《": "》", "【": "】", "〈": "〉" };\n    const open = [];\n    for (const ch of Array.from(t)) {\n      if (pair[ch]) open.push(pair[ch]);\n      else if (open.length && ch === open[open.length - 1]) open.pop();\n    }\n    return open.length ? t.replace(/[\\s\\-–—:：,，、.]+$/, "") + "…" + open.reverse().join("") : t;\n  };\n  const enOk = (t) => /[A-Za-z0-9]\\?[A-Za-z]|\\uFFFD/.test(t) ? "" : t;\n  const out = [];\n  for (const sec of Array.from(doc.querySelectorAll("section"))) {\n    const h2 = clean(sec.querySelector("h2")?.textContent);\n    if (!/上映中|即將上映/.test(h2)) continue;\n    for (const a of Array.from(sec.querySelectorAll(\'a[href^="/movies/"]\'))) {\n      const m = (a.getAttribute("href") || "").match(/^\\/movies\\/([^/]+)\\/$/);\n      const title = uncut(clean(a.querySelector(".card-title, h3")?.textContent));\n      if (!m || !title || out.some((x) => x.slug === m[1])) continue;\n      const badges = Array.from(a.querySelectorAll(".badge")).map((e) => clean(e.textContent));\n      out.push({\n        slug: decodeURIComponent(m[1]),\n        title,\n        en: enOk(clean(a.querySelector("p")?.textContent)),\n        rating: badges.find((b) => /級$/.test(b)) || "",\n        runtime: Number((badges.find((b) => /分鐘$/.test(b)) || "").replace(/\\D/g, "") || 0),\n        cinemaCount: Number((badges.find((b) => /間影城$/.test(b)) || "").replace(/\\D/g, "") || 0),\n        comingSoon: /即將上映/.test(h2)\n      });\n    }\n  }\n  return out;\n}\nfunction parseTwMovieDay(doc) {\n  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();\n  const uncut = (t) => {\n    const pair = { "「": "」", "『": "』", "（": "）", "(": ")", "《": "》", "【": "】", "〈": "〉" };\n    const open = [];\n    for (const ch of Array.from(t)) {\n      if (pair[ch]) open.push(pair[ch]);\n      else if (open.length && ch === open[open.length - 1]) open.pop();\n    }\n    return open.length ? t.replace(/[\\s\\-–—:：,，、.]+$/, "") + "…" + open.reverse().join("") : t;\n  };\n  const enOk = (t) => /[A-Za-z0-9]\\?[A-Za-z]|\\uFFFD/.test(t) ? "" : t;\n  let title = "", en = "", rating = "", runtime = 0, image = "", release = "", intro = "", director = "", cast = "";\n  const names = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((p) => clean(p && typeof p === "object" ? p.name : p)).filter(Boolean).slice(0, 8).join("、");\n  const address = {};\n  for (const el of Array.from(doc.querySelectorAll(\'script[type="application/ld+json"]\'))) {\n    try {\n      const o = JSON.parse(el.textContent || "");\n      if (o["@type"] !== "Movie") continue;\n      title = clean(o.name);\n      en = clean(o.alternateName);\n      rating = clean(o.contentRating);\n      runtime = Number((String(o.duration || "").match(/(\\d+)M/) || [])[1] || 0);\n      release = (String(o.datePublished || "").match(/^\\d{4}-\\d{2}-\\d{2}/) || [""])[0];\n      image = clean(typeof o.image === "string" ? o.image : o.image && (o.image.url || o.image[0]));\n      intro = clean(o.description);\n      director = names(o.director);\n      cast = names(o.actor);\n      for (const ev of o.subjectOf || []) {\n        const loc = ev && ev.location;\n        if (loc && loc.name && loc.address && loc.address.streetAddress) address[clean(loc.name)] = clean(loc.address.streetAddress);\n      }\n    } catch (_) {\n    }\n  }\n  if (!title) title = clean(doc.querySelector("h1")?.textContent);\n  title = uncut(title);\n  en = enOk(en);\n  const heading = Array.from(doc.querySelectorAll("h2")).map((e) => clean(e.textContent)).find((s) => /\\d{4}-\\d{2}-\\d{2}\\s*場次/.test(s)) || "";\n  const date = (heading.match(/\\d{4}-\\d{2}-\\d{2}/) || [""])[0];\n  const dates = date ? [date] : [];\n  for (const a of Array.from(doc.querySelectorAll(\'a[href^="/movies/"]\'))) {\n    const m = (a.getAttribute("href") || "").match(/\\/(\\d{4}-\\d{2}-\\d{2})\\/$/);\n    if (m && dates.indexOf(m[1]) < 0) dates.push(m[1]);\n  }\n  dates.sort();\n  const cinemas = [];\n  for (const sec of Array.from(doc.querySelectorAll("section[data-region]"))) {\n    const city = clean(sec.querySelector("h3 a")?.textContent);\n    for (const a of Array.from(sec.querySelectorAll(\'a[href^="/cinemas/"]\'))) {\n      const id = ((a.getAttribute("href") || "").match(/^\\/cinemas\\/([^/]+)\\/(?:\\d{4}-\\d{2}-\\d{2}\\/)?$/) || [])[1];\n      const name = clean(a.querySelector(".card-title")?.textContent);\n      if (!id || !name) continue;\n      const place = clean(a.querySelector(".card-title + span, .text-sm")?.textContent);\n      const versions = [];\n      let cur = null;\n      for (const sp of Array.from(a.querySelectorAll(".badge"))) {\n        const txt = clean(sp.textContent);\n        if (sp.classList.contains("font-mono")) {\n          if (!/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(txt)) continue;\n          if (!cur) versions.push(cur = { label: "一般場", times: [] });\n          if (cur.times.indexOf(txt) < 0) cur.times.push(txt);\n        } else if (sp.classList.contains("badge-secondary")) {\n          const label = txt || "一般場";\n          cur = versions.find((v) => v.label === label) || null;\n          if (!cur) versions.push(cur = { label, times: [] });\n        }\n      }\n      if (!versions.some((v) => v.times.length)) continue;\n      cinemas.push({\n        id,\n        name,\n        city: city || place.split(" ")[0] || "",\n        district: place.split(" ")[1] || "",\n        address: address[name] || "",\n        versions: versions.filter((v) => v.times.length)\n      });\n    }\n  }\n  return { title, en, rating, runtime, image, release, intro, director, cast, date, dates, cinemas };\n}\n{\n  parseAtDay,\n  parseAtRegion,\n  parseEslite,\n  parseFz15,\n  parseLux,\n  parseLuxFilm,\n  parseNwac,\n  parseNwacFilm,\n  parseSpotHs,\n  parseSpotMovie,\n  parseTwDay,\n  parseTwIndex,\n  parseTwMovieDay,\n  parseTwMovies\n};\n';
+  var PARSERS_JS = `function parseTwIndex(doc) {
+  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();
+  const out = [];
+  const seen = {};
+  let city = "";
+  for (const el of Array.from(doc.querySelectorAll('h2, a[href^="/cinemas/"]'))) {
+    if (el.tagName === "H2") {
+      city = clean(el.querySelector("a")?.textContent || el.textContent).replace(/\\(.*$/, "").trim();
+      continue;
+    }
+    const m = (el.getAttribute("href") || "").match(/^\\/cinemas\\/([^/]+)\\/$/);
+    if (!m || seen[m[1]]) continue;
+    const name = clean(el.querySelector("h3")?.textContent);
+    if (!name) continue;
+    seen[m[1]] = true;
+    out.push({ id: m[1], name, district: clean(el.querySelector("p")?.textContent), city });
+  }
+  return out;
+}
+function parseTwDay(doc) {
+  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();
+  const uncut = (t) => {
+    const pair = { "「": "」", "『": "』", "（": "）", "(": ")", "《": "》", "【": "】", "〈": "〉" };
+    const open = [];
+    for (const ch of Array.from(t)) {
+      if (pair[ch]) open.push(pair[ch]);
+      else if (open.length && ch === open[open.length - 1]) open.pop();
+    }
+    return open.length ? t.replace(/[\\s\\-–—:：,，、.]+$/, "") + "…" + open.reverse().join("") : t;
+  };
+  const timeRe = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+  const heading = Array.from(doc.querySelectorAll("h2")).map((e) => clean(e.textContent)).find((s) => /\\d{4}-\\d{2}-\\d{2}\\s*片單/.test(s));
+  const date = heading ? heading.match(/\\d{4}-\\d{2}-\\d{2}/)[0] : "";
+  const dates = [];
+  for (const a of Array.from(doc.querySelectorAll('a[href^="/cinemas/"]'))) {
+    const m = (a.getAttribute("href") || "").match(/^\\/cinemas\\/[^/]+\\/(\\d{4}-\\d{2}-\\d{2})\\/$/);
+    if (m && dates.indexOf(m[1]) < 0) dates.push(m[1]);
+  }
+  if (date && dates.indexOf(date) < 0) dates.unshift(date);
+  dates.sort();
+  let address = "";
+  for (const el of Array.from(doc.querySelectorAll('script[type="application/ld+json"]'))) {
+    try {
+      const obj = JSON.parse(el.textContent || "");
+      if (obj["@type"] === "MovieTheater") address = clean(obj.address && obj.address.streetAddress);
+    } catch (_) {
+    }
+  }
+  const bookingEl = Array.from(doc.querySelectorAll("a[href]")).find(
+    (a) => /前往訂票/.test(a.textContent || "") && /^https:\\/\\//.test(a.getAttribute("href") || "")
+  );
+  const movies = [];
+  for (const card of Array.from(doc.querySelectorAll(".card"))) {
+    const titleEl = card.querySelector(".card-title");
+    if (!titleEl) continue;
+    const title = uncut(clean(titleEl.textContent));
+    const badges = Array.from(card.querySelectorAll(".badge-sm")).map((e) => clean(e.textContent));
+    const rt = badges.find((s) => /^\\d+\\s*分$/.test(s));
+    const rating = badges.find((s) => /級$/.test(s)) || "";
+    const versions = [];
+    for (const row of Array.from(card.querySelectorAll(".flex.flex-wrap.items-center.gap-2"))) {
+      const times = Array.from(row.querySelectorAll(".font-mono")).map((e) => clean(e.textContent)).filter((s) => timeRe.test(s));
+      if (!times.length) continue;
+      const labelEl = Array.from(row.children).find((e) => !e.classList.contains("font-mono"));
+      const label = clean(labelEl && labelEl.textContent) || "一般場";
+      const uniq = times.filter((t, i) => times.indexOf(t) === i).sort();
+      const old = versions.find((v) => v.label === label);
+      if (old) old.times = old.times.concat(uniq.filter((t) => old.times.indexOf(t) < 0)).sort();
+      else versions.push({ label, times: uniq });
+    }
+    if (title && versions.length)
+      movies.push({ title, runtime: rt ? Number(rt.match(/\\d+/)[0]) : 0, rating, versions });
+  }
+  return {
+    cinema: clean(doc.querySelector("h1")?.textContent),
+    address,
+    date,
+    dates,
+    booking: bookingEl ? bookingEl.getAttribute("href") || "" : "",
+    movies
+  };
+}
+function parseEslite(doc) {
+  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();
+  const schedules = {};
+  const add = (day, title, runtime, label, time) => {
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || !title || !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(time)) return;
+    const list = schedules[day] || (schedules[day] = []);
+    let m = list.find((x) => x.title === title && x.runtime === runtime);
+    if (!m) list.push(m = { title, runtime, versions: [] });
+    let v = m.versions.find((x) => x.label === label);
+    if (!v) m.versions.push(v = { label, times: [] });
+    if (v.times.indexOf(time) < 0) v.times.push(time);
+  };
+  const updated = (doc.body.textContent || "").match(/最後更新時間[：:]\\s*(\\d{4})-(\\d{2})-(\\d{2})/);
+  if (!updated) throw new Error("讀不到誠品官網的更新日期，無法判斷場次年份");
+  const anchor = Date.parse(\`\${updated[1]}-\${updated[2]}-\${updated[3]}T12:00:00+08:00\`);
+  for (const box of Array.from(doc.querySelectorAll(".box"))) {
+    const title = clean(box.querySelector(".intro .left p")?.textContent);
+    if (!title) continue;
+    const info = clean(box.querySelector(".intro .right")?.textContent);
+    const runtime = Number((info.match(/片長[：:]\\s*(\\d+)\\s*分鐘/) || [])[1] || 0);
+    const subtitle = (info.match(/字幕[：:]\\s*([^\\s]+)/) || [])[1] || "";
+    for (const slide of Array.from(box.querySelectorAll(".time-swiper .swiper-slide"))) {
+      const md = clean(slide.querySelector("p")?.textContent).match(/^(\\d{1,2})\\/(\\d{1,2})/);
+      if (!md) continue;
+      const mm = md[1].padStart(2, "0"), dd = md[2].padStart(2, "0");
+      const y = Number(updated[1]);
+      const cands = [y - 1, y, y + 1].map((yy) => \`\${yy}-\${mm}-\${dd}\`);
+      cands.sort(
+        (a, b) => Math.abs(Date.parse(a + "T12:00:00+08:00") - anchor) - Math.abs(Date.parse(b + "T12:00:00+08:00") - anchor)
+      );
+      for (const li of Array.from(slide.querySelectorAll("li")))
+        add(cands[0], title, runtime, subtitle ? \`字幕 \${subtitle}\` : "一般場", clean(li.textContent));
+    }
+  }
+  return { schedules, notice: "" };
+}
+function parseSpotHs(doc) {
+  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();
+  const schedules = {};
+  let notice = "";
+  const add = (day, title, runtime, label, time) => {
+    if (!title || !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(time)) return;
+    const list = schedules[day] || (schedules[day] = []);
+    let m = list.find((x) => x.title === title && x.runtime === runtime);
+    if (!m) list.push(m = { title, runtime, versions: [] });
+    let v = m.versions.find((x) => x.label === label);
+    if (!v) m.versions.push(v = { label, times: [] });
+    if (v.times.indexOf(time) < 0) v.times.push(time);
+  };
+  const tables = Array.from(doc.querySelectorAll("table[id]")).filter((t) => /^\\d{8}$/.test(t.id));
+  const halls = [];
+  for (const t of tables) if (t.parentElement && halls.indexOf(t.parentElement) < 0) halls.push(t.parentElement);
+  for (const table of tables) {
+    const day = table.id.replace(/^(\\d{4})(\\d{2})(\\d{2})$/, "$1-$2-$3");
+    const hall = \`第 \${halls.indexOf(table.parentElement) + 1} 廳\`;
+    for (const row of Array.from(table.querySelectorAll("tr"))) {
+      const cells = Array.from(row.children).filter((el) => /^(TD|TH)$/.test(el.tagName));
+      const ti = cells.findIndex((el) => /^\\d{2}:\\d{2}$/.test(clean(el.textContent)));
+      if (ti < 0) {
+        if (/影展|包場/.test(row.textContent || ""))
+          notice = "部分日期有影展／包場，官網沒列出的個別場次不會出現，請另查官方活動頁。";
+        continue;
+      }
+      const titleCell = cells[ti + 1];
+      if (!titleCell) continue;
+      const holder = titleCell.cloneNode(true);
+      for (const br of Array.from(holder.querySelectorAll("br"))) br.replaceWith("\\n");
+      const lines = (holder.textContent || "").split("\\n").map(clean).filter(Boolean);
+      const title = (lines[0] || "").replace(/^(?:金熊|金棕櫚|金獅)\\s*[-－–]\\s*/, "") + (/^[（(][^（()）]{1,8}場[)）]$/.test(lines[1] || "") ? \` \${lines[1]}\` : "");
+      const rtText = clean(cells[ti + 2]?.textContent);
+      const subtitle = clean(cells[ti + 3]?.textContent);
+      add(day, title, /^\\d+$/.test(rtText) ? Number(rtText) : 0, hall + (subtitle ? \`｜字幕 \${subtitle}\` : ""), clean(cells[ti].textContent));
+    }
+  }
+  return { schedules, notice };
+}
+function parseSpotMovie(doc) {
+  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();
+  const title = clean(doc.querySelector(".movie_title")?.textContent).replace(/([：:])\\s+/g, "$1");
+  if (!title) return null;
+  const body = doc.body.textContent || "";
+  const runtime = Number((body.match(/(\\d+)\\s*min/i) || [])[1] || 0);
+  const k = body.indexOf("放映時刻");
+  const entries = [];
+  if (k >= 0) {
+    const seg = body.slice(k).split(/Add\\s/)[0];
+    const marks = Array.from(seg.matchAll(/(\\d{1,2})\\/(\\d{1,2})\\s*\\([一二三四五六日]\\)/g));
+    marks.forEach((mk, i) => {
+      const part = seg.slice((mk.index || 0) + mk[0].length, i + 1 < marks.length ? marks[i + 1].index : void 0);
+      const times = Array.from(part.matchAll(/(\\d{1,2}):(\\d{2})/g)).map((t) => t[1].padStart(2, "0") + ":" + t[2]).filter((t) => /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(t));
+      if (times.length) entries.push({ month: Number(mk[1]), day: Number(mk[2]), times });
+    });
+  }
+  return { title, runtime, entries };
+}
+function parseLux(doc) {
+  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();
+  const out = [];
+  for (const a of Array.from(doc.querySelectorAll('.movie_all_list a[href*="movie_item.php"]'))) {
+    const id = ((a.getAttribute("href") || "").match(/film_id=(\\d+)/) || [])[1];
+    const h1 = a.querySelector("h1");
+    if (!id || !h1) continue;
+    const holder = h1.cloneNode(true);
+    for (const sp of Array.from(holder.querySelectorAll("span"))) sp.remove();
+    const title = clean(holder.textContent);
+    const entries = [];
+    let cur = null;
+    for (const el of Array.from(a.querySelectorAll("h3, li"))) {
+      const txt = clean(el.textContent);
+      if (el.tagName === "H3") {
+        const md = txt.match(/(\\d{1,2})\\/(\\d{1,2})/);
+        cur = md ? { month: Number(md[1]), day: Number(md[2]), times: [] } : null;
+        if (cur) entries.push(cur);
+      } else if (cur) {
+        const m = txt.match(/^(\\d{1,2}):(\\d{2})\\s*(?:\\|\\s*(\\S+))?/);
+        if (m) cur.times.push({ t: m[1].padStart(2, "0") + ":" + m[2], hall: m[3] || "" });
+      }
+    }
+    if (title && entries.some((e) => e.times.length)) {
+      const old = out.find((x) => x.id === id);
+      if (!old) out.push({ id, title, entries });
+    }
+  }
+  return out;
+}
+function parseNwac(doc) {
+  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();
+  const out = [];
+  const seen = {};
+  for (const slide of Array.from(doc.querySelectorAll(".swiper-slide[data-year][data-month]"))) {
+    const y = Number(slide.getAttribute("data-year")), mo = Number(slide.getAttribute("data-month"));
+    if (!y || !mo) continue;
+    for (const item of Array.from(slide.querySelectorAll(".calendar__item"))) {
+      if (/not-current-month/.test(item.getAttribute("class") || "")) continue;
+      const d = Number(clean(item.querySelector(".calendar__head span")?.textContent));
+      if (!d) continue;
+      const date = \`\${y}-\${String(mo).padStart(2, "0")}-\${String(d).padStart(2, "0")}\`;
+      for (const ev of Array.from(item.querySelectorAll(".event"))) {
+        const raw = clean(ev.querySelector(".event-title")?.textContent);
+        const cut = raw.match(/^(.*[\\u3000-\\u9fff\\uff00-\\uffef])\\s*[A-Za-z][\\x20-\\x7e’‘“”éèêàçôûïüöäñ]*$/);
+        const title = clean(cut ? cut[1] : raw);
+        const spans = Array.from(ev.querySelectorAll(".event-intro span")).map((s) => clean(s.textContent));
+        const time = (spans.find((s) => /^\\d{1,2}:\\d{2}$/.test(s)) || "").padStart(5, "0");
+        const hall = spans.find((s) => s && !/^\\d{1,2}:\\d{2}$/.test(s)) || "";
+        const id = ((ev.querySelector('a[href*="movies-content/"]')?.getAttribute("href") || "").match(/movies-content\\/([0-9A-Za-z]+)/) || [])[1] || "";
+        const key = [date, time, hall, title].join("|");
+        if (!title || !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(time) || seen[key]) continue;
+        seen[key] = true;
+        out.push({ date, title, id, hall, time });
+      }
+    }
+  }
+  return out;
+}
+function parseFz15(doc) {
+  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();
+  const out = [];
+  for (const tr of Array.from(doc.querySelectorAll("tr"))) {
+    const cell = tr.querySelector("td.film_title");
+    if (!cell) continue;
+    const cats = Array.from(tr.querySelectorAll("td.cat")).map((td) => clean(td.textContent));
+    const md = ((cats[0] || "").match(/^(\\d{1,2})\\/(\\d{1,2})/) || []).slice(1).map((x) => x.padStart(2, "0")).join("-");
+    const time = ((cats[1] || "").match(/^(\\d{1,2}):(\\d{2})$/) || []).slice(1).map((x, i) => i ? x : x.padStart(2, "0")).join(":");
+    const a = cell.querySelector("a");
+    const title = clean(a?.getAttribute("title") || a?.textContent);
+    const sid = ((a?.getAttribute("href") || "").match(/[?&]sid=([0-9A-Za-z]+)/) || [])[1] || "";
+    const k = cell.querySelector(".ticketing_method");
+    const kind = /\\bsell\\b/.test(k?.getAttribute("class") || "") ? "sell" : /\\bapply\\b/.test(k?.getAttribute("class") || "") ? "apply" : /\\brequest\\b/.test(k?.getAttribute("class") || "") ? "request" : clean(k?.textContent);
+    const rest = cats.slice(2);
+    const runtime = Number((rest.join(" ").match(/(\\d{1,3})\\s*min/i) || [])[1] || 0);
+    const rating = rest.find((x) => /級$/.test(x)) || "";
+    if (!md || !time || !title) continue;
+    out.push({ md, time, title, sid, kind, runtime, rating });
+  }
+  return out;
+}
+function parseNwacFilm(doc) {
+  const text = String(doc.querySelector(".specification")?.textContent || doc.body.textContent || "").replace(/\\s+/g, " ");
+  const rt = text.match(/片長[：:]\\s*(\\d{1,3})\\s*(?:min|分)/i);
+  const g = text.match(/級別[：:]\\s*(普遍級|保護級|輔導?級?\\s*(?:12|15|十二|十五)\\s*歲?級?|輔\\d{2}級?|限制級)/);
+  let rating = g ? g[1].replace(/\\s+/g, "") : "";
+  if (/^輔/.test(rating)) rating = /15|十五/.test(rating) ? "輔15級" : "輔12級";
+  return { runtime: rt ? Number(rt[1]) : 0, rating };
+}
+function parseLuxFilm(doc) {
+  const text = String(doc.body.textContent || "").replace(/\\s+/g, " ");
+  return {
+    runtime: Number((text.match(/長度\\s*\\|\\s*(\\d+)\\s*min/i) || [])[1] || 0),
+    rating: (text.match(/級別\\s*\\|\\s*(\\S+?級)/) || [])[1] || ""
+  };
+}
+function parseAtRegion(doc) {
+  const out = [];
+  const region = ((doc.querySelector('link[rel="canonical"]')?.getAttribute("href") || "").match(/\\/(a\\d\\d)\\//) || [])[1] || "";
+  for (const a of Array.from(doc.querySelectorAll('a[href^="/showtime/t"]'))) {
+    const m = (a.getAttribute("href") || "").match(/^\\/showtime\\/(t\\w+)\\/(a\\d\\d)\\/$/);
+    const name = String(a.textContent || "").replace(/\\s+/g, " ").trim();
+    if (!m || !name || region && m[2] !== region || out.some((x) => x.id === m[1])) continue;
+    out.push({ id: m[1], region: m[2], name });
+  }
+  return out;
+}
+function parseAtDay(doc) {
+  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();
+  const RATING = { G: "普遍級", P: "保護級", F2: "輔12級", F5: "輔15級", R: "限制級" };
+  const info = Array.from(doc.querySelectorAll("li")).map((li) => clean(li.textContent));
+  const address = (info.find((s) => /^地址[:：]/.test(s)) || "").replace(/^地址[:：]\\s*/, "").replace(/\\s*\\(地圖\\)\\s*$/, "");
+  const siteEl = Array.from(doc.querySelectorAll("li")).find((li) => /^網站[:：]/.test(clean(li.textContent)));
+  const site = siteEl?.querySelector("a")?.getAttribute("href") || "";
+  const h3 = Array.from(doc.querySelectorAll("h3")).map((e) => clean(e.textContent)).find((s) => /\\d{4}\\/\\d{2}\\/\\d{2}/.test(s)) || "";
+  const date = (h3.match(/\\d{4}\\/\\d{2}\\/\\d{2}/) || [""])[0].replace(/\\//g, "-");
+  const listed = Array.from(new Set(Array.from(doc.querySelectorAll('script[type="application/ld+json"]')).flatMap((e) => Array.from(String(e.textContent || "").matchAll(/【([^【】]+)】/g)).map((m) => clean(m[1])))));
+  const whole = (t) => {
+    const a = Array.from(t);
+    if (a.indexOf("?") < 0 || listed.indexOf(t) >= 0 || a.filter((c) => c !== "?" && c !== " ").length < 4) return t;
+    const fit = listed.filter((x) => {
+      const b = Array.from(x);
+      return b.length === a.length && a.every((c, i) => c === "?" || c === b[i]);
+    });
+    return fit.length === 1 ? fit[0] : t;
+  };
+  const movies = [];
+  for (const table of Array.from(doc.querySelectorAll("#theaterShowtimeTable, ul[id='theaterShowtimeTable']"))) {
+    const title = whole(clean(table.querySelector(".filmTitle a")?.textContent));
+    if (!title) continue;
+    const text = clean(table.textContent);
+    const runtime = Number((text.match(/片長[:：]\\s*(\\d+)\\s*分/) || [])[1] || 0);
+    const cer = ((table.querySelector('img[src*="cer_"]')?.getAttribute("src") || "").match(/cer_(\\w+)\\./) || [])[1] || "";
+    let label = "一般場";
+    const times = [];
+    for (const li of Array.from(table.querySelectorAll("li"))) {
+      if (li.classList.contains("filmVersion")) label = clean(li.textContent) || label;
+      const m = clean(li.textContent).match(/^(\\d{1,2})[:：](\\d{2})$/);
+      if (m) times.push(m[1].padStart(2, "0") + ":" + m[2]);
+    }
+    if (!times.length) continue;
+    let mv = movies.find((x) => x.title === title);
+    if (!mv) movies.push(mv = { title, runtime, rating: RATING[cer] || "", versions: [] });
+    let v = mv.versions.find((x) => x.label === label);
+    if (!v) mv.versions.push(v = { label, times: [] });
+    for (const t of times) if (v.times.indexOf(t) < 0) v.times.push(t);
+  }
+  return { name: clean(doc.querySelector("#section_nav")?.textContent).split("﹥").pop() || "", address, site, date, movies };
+}
+function parseTwMovies(doc) {
+  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();
+  const uncut = (t) => {
+    const pair = { "「": "」", "『": "』", "（": "）", "(": ")", "《": "》", "【": "】", "〈": "〉" };
+    const open = [];
+    for (const ch of Array.from(t)) {
+      if (pair[ch]) open.push(pair[ch]);
+      else if (open.length && ch === open[open.length - 1]) open.pop();
+    }
+    return open.length ? t.replace(/[\\s\\-–—:：,，、.]+$/, "") + "…" + open.reverse().join("") : t;
+  };
+  const enOk = (t) => /[A-Za-z0-9]\\?[A-Za-z]|\\uFFFD/.test(t) ? "" : t;
+  const out = [];
+  for (const sec of Array.from(doc.querySelectorAll("section"))) {
+    const h2 = clean(sec.querySelector("h2")?.textContent);
+    if (!/上映中|即將上映/.test(h2)) continue;
+    for (const a of Array.from(sec.querySelectorAll('a[href^="/movies/"]'))) {
+      const m = (a.getAttribute("href") || "").match(/^\\/movies\\/([^/]+)\\/$/);
+      const title = uncut(clean(a.querySelector(".card-title, h3")?.textContent));
+      if (!m || !title || out.some((x) => x.slug === m[1])) continue;
+      const badges = Array.from(a.querySelectorAll(".badge")).map((e) => clean(e.textContent));
+      out.push({
+        slug: decodeURIComponent(m[1]),
+        title,
+        en: enOk(clean(a.querySelector("p")?.textContent)),
+        rating: badges.find((b) => /級$/.test(b)) || "",
+        runtime: Number((badges.find((b) => /分鐘$/.test(b)) || "").replace(/\\D/g, "") || 0),
+        cinemaCount: Number((badges.find((b) => /間影城$/.test(b)) || "").replace(/\\D/g, "") || 0),
+        comingSoon: /即將上映/.test(h2)
+      });
+    }
+  }
+  return out;
+}
+function parseTwMovieDay(doc) {
+  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();
+  const uncut = (t) => {
+    const pair = { "「": "」", "『": "』", "（": "）", "(": ")", "《": "》", "【": "】", "〈": "〉" };
+    const open = [];
+    for (const ch of Array.from(t)) {
+      if (pair[ch]) open.push(pair[ch]);
+      else if (open.length && ch === open[open.length - 1]) open.pop();
+    }
+    return open.length ? t.replace(/[\\s\\-–—:：,，、.]+$/, "") + "…" + open.reverse().join("") : t;
+  };
+  const enOk = (t) => /[A-Za-z0-9]\\?[A-Za-z]|\\uFFFD/.test(t) ? "" : t;
+  let title = "", en = "", rating = "", runtime = 0, image = "", release = "", intro = "", director = "", cast = "";
+  const names = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((p) => clean(p && typeof p === "object" ? p.name : p)).filter(Boolean).slice(0, 8).join("、");
+  const address = {};
+  for (const el of Array.from(doc.querySelectorAll('script[type="application/ld+json"]'))) {
+    try {
+      const o = JSON.parse(el.textContent || "");
+      if (o["@type"] !== "Movie") continue;
+      title = clean(o.name);
+      en = clean(o.alternateName);
+      rating = clean(o.contentRating);
+      runtime = Number((String(o.duration || "").match(/(\\d+)M/) || [])[1] || 0);
+      release = (String(o.datePublished || "").match(/^\\d{4}-\\d{2}-\\d{2}/) || [""])[0];
+      image = clean(typeof o.image === "string" ? o.image : o.image && (o.image.url || o.image[0]));
+      intro = clean(o.description);
+      director = names(o.director);
+      cast = names(o.actor);
+      for (const ev of o.subjectOf || []) {
+        const loc = ev && ev.location;
+        if (loc && loc.name && loc.address && loc.address.streetAddress) address[clean(loc.name)] = clean(loc.address.streetAddress);
+      }
+    } catch (_) {
+    }
+  }
+  if (!title) title = clean(doc.querySelector("h1")?.textContent);
+  title = uncut(title);
+  en = enOk(en);
+  const heading = Array.from(doc.querySelectorAll("h2")).map((e) => clean(e.textContent)).find((s) => /\\d{4}-\\d{2}-\\d{2}\\s*場次/.test(s)) || "";
+  const date = (heading.match(/\\d{4}-\\d{2}-\\d{2}/) || [""])[0];
+  const dates = date ? [date] : [];
+  for (const a of Array.from(doc.querySelectorAll('a[href^="/movies/"]'))) {
+    const m = (a.getAttribute("href") || "").match(/\\/(\\d{4}-\\d{2}-\\d{2})\\/$/);
+    if (m && dates.indexOf(m[1]) < 0) dates.push(m[1]);
+  }
+  dates.sort();
+  const cinemas = [];
+  for (const sec of Array.from(doc.querySelectorAll("section[data-region]"))) {
+    const city = clean(sec.querySelector("h3 a")?.textContent);
+    for (const a of Array.from(sec.querySelectorAll('a[href^="/cinemas/"]'))) {
+      const id = ((a.getAttribute("href") || "").match(/^\\/cinemas\\/([^/]+)\\/(?:\\d{4}-\\d{2}-\\d{2}\\/)?$/) || [])[1];
+      const name = clean(a.querySelector(".card-title")?.textContent);
+      if (!id || !name) continue;
+      const place = clean(a.querySelector(".card-title + span, .text-sm")?.textContent);
+      const versions = [];
+      let cur = null;
+      for (const sp of Array.from(a.querySelectorAll(".badge"))) {
+        const txt = clean(sp.textContent);
+        if (sp.classList.contains("font-mono")) {
+          if (!/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(txt)) continue;
+          if (!cur) versions.push(cur = { label: "一般場", times: [] });
+          if (cur.times.indexOf(txt) < 0) cur.times.push(txt);
+        } else if (sp.classList.contains("badge-secondary")) {
+          const label = txt || "一般場";
+          cur = versions.find((v) => v.label === label) || null;
+          if (!cur) versions.push(cur = { label, times: [] });
+        }
+      }
+      if (!versions.some((v) => v.times.length)) continue;
+      cinemas.push({
+        id,
+        name,
+        city: city || place.split(" ")[0] || "",
+        district: place.split(" ")[1] || "",
+        address: address[name] || "",
+        versions: versions.filter((v) => v.times.length)
+      });
+    }
+  }
+  return { title, en, rating, runtime, image, release, intro, director, cast, date, dates, cinemas };
+}
+{
+  parseAtDay,
+  parseAtRegion,
+  parseEslite,
+  parseFz15,
+  parseLux,
+  parseLuxFilm,
+  parseNwac,
+  parseNwacFilm,
+  parseSpotHs,
+  parseSpotMovie,
+  parseTwDay,
+  parseTwIndex,
+  parseTwMovieDay,
+  parseTwMovies
+};
+`;
 
   // src/platform.ts
   var current = null;
@@ -9527,7 +9984,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.01-2247",
+    version: "2027.01.01-2257",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
