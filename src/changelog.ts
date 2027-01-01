@@ -8,6 +8,7 @@ export const CHANGELOG: ChangeEntry[] = [
     date: "2027/01/01",
     items: [
       { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，後面會接著放下週的新片" },
+      { kind: "better", text: "往下拉重新整理會留在原本的分類：在「即將上映」「歷年電影」「影展」往下拉，不會再跳回「現正上映」，篩選和搜尋字也都留著。動畫也換了新的" },
     ],
   },
   {

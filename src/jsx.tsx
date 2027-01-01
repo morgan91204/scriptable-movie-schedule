@@ -42,16 +42,16 @@ export function resetHandlers() {
   handlers = {};
   seq = 0;
 }
-let ptrHook: () => void = () => undefined;
+let ptrHook: () => void | Promise<void> = () => undefined;
 let undoHook: () => void = () => undefined;
 /** 提示條上的「復原」按了要做的事（見 ui.ts 的 toastAct） */
 export function onUndo(f: () => void) { undoHook = f; }
-/** 電影頁、影城頁、影人頁往下拉重新整理時要先做的事（清掉記在手機上的場次，重畫時就會重讀） */
-export function onPullRefresh(f: () => void) { ptrHook = f; }
+/** 往下拉重新整理時要先做的事（清掉記在手機上的資料，重畫時就會重讀） */
+export function onPullRefresh(f: () => void | Promise<void>) { ptrHook = f; }
 export function getHandler(id: string): Handler | undefined {
   if (id === "__refresh") return () => undefined; // 不做事、只讓目前這一頁重畫一次（資料過期後從背景切回來時用）
-  if (id === "__ptr") return () => { ptrHook(); };
-  if (id === "__undo") return () => { const f = undoHook; undoHook = () => undefined; f(); }; // 提示條上的「復原」 // 往下拉重新整理（有 ptr 的頁）：清掉場次再重畫這一頁
+  if (id === "__ptr") return () => ptrHook(); // 往下拉重新整理（有 ptr 的頁）：清掉資料再重畫這一頁
+  if (id === "__undo") return () => { const f = undoHook; undoHook = () => undefined; f(); }; // 提示條上的「復原」
   return handlers[id];
 }
 function register(fn?: Handler): string {
