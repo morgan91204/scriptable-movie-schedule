@@ -21,8 +21,18 @@ declare global {
 type Child = string | number | boolean | null | undefined | Child[];
 type Children = Child | Child[];
 
+/** 影集的鍵（tv:95717）當片名傳到這裡時，換成它的片名（保險用：要顯示的地方本來就該先換好，見 core 的 shownTitle） */
+const tvShown = (s: unknown): unknown => (typeof s === "string" && s.length < 14 && s.charCodeAt(0) === 116 && /^tv:[1-9]\d{0,8}$/.test(s) && (globalThis as any).__tvName ? (globalThis as any).__tvName(s) : s);
+/** 影集的鍵（tv:95717）混在句子裡送到畫面上之前，換成片名（保險用）。html = 整頁的 HTML：換《…》裡的和 aria-label 裡的，換進去的片名要跳脫；不是 html（提示條的字）＝出現的都換 */
+const TV_IN = /tv:[1-9]\d{0,8}(?!\d)/g;
+export const tvNames = (s: string, html = false): string => {
+  const name = (globalThis as any).__tvName as ((k: string) => string) | undefined;
+  if (!name || s.indexOf("tv:") < 0) return s;
+  if (!html) return s.replace(TV_IN, (k) => name(k));
+  return s.replace(/《(tv:[1-9]\d{0,8})》/g, (_m, k) => `《${esc(name(k))}》`).replace(/aria-label="[^"]*tv:[^"]*"/g, (m) => m.replace(TV_IN, (k) => esc(name(k))));
+};
 export const esc = (s: unknown) =>
-  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+  String(tvShown(s) ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
 function flat(children: Children): string {
   if (!Array.isArray(children)) children = [children];
@@ -114,7 +124,7 @@ export function setBackGuard(fn: () => boolean): void {
 }
 // 分頁列的圖示：跟清單、設定頁同一套（Lucide），電影、影城跟「依電影找場次」「收藏影城」長得一樣
 const tabSvg = (n: string) => `<svg viewBox="0 0 24 24">${LUCIDE[n] || ""}</svg>`;
-export const TAB_ICONS: Record<string, string> = { house: tabSvg("house"), people: tabSvg("users"), bell: tabSvg("bell"), film: tabSvg("film"), building: tabSvg("building-2"), gear: tabSvg("settings") };
+export const TAB_ICONS: Record<string, string> = { house: tabSvg("house"), people: tabSvg("users"), bell: tabSvg("bell"), film: tabSvg("film"), building: tabSvg("building-2"), tv: tabSvg("tv"), gear: tabSvg("settings") };
 // 「加到主畫面」教學用的圖示：分享（方框＋向上箭頭）、加入主畫面（方框＋加號）、更多（三個點）、完成（勾）
 export const GUIDE_ICONS: Record<string, string> = {
   share: '<svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',
@@ -494,7 +504,7 @@ export function FestRow(props: { name: string; day: string; onTap?: Handler }) {
   const body = <><span class="fr-n">{LAUREL}<b>{esc(props.name)}</b>{LAUREL}</span><span class="fr-d">{esc(props.day)}{props.onTap ? <i class="cv r" /> : null}</span></>;
   return props.onTap ? <button class="fr" onTap={props.onTap}>{body}</button> : <div class="fr">{body}</div>;
 }
-export function Hero(props: { fest?: string /* 影展的桂冠（FestMark） */;  deck?: string[] /* 連映場：幾部片的海報疊放（第一部在最前面） */; mid?: string /* 放在評分徽章位置的一塊（連映內容） */; title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; watch?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number | null /* null = 還沒讀好：先不寫數字 */; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
+export function Hero(props: { tag?: string /* 片名後面的灰色標籤（影集、TV 動畫） */; go?: { label: string; onTap: Handler; dim?: boolean /* 查過、知道沒有：不用最醒目的顏色 */ } /* 主按鈕不是捲到場次區，而是直接做一件事（影集頁的「哪裡可以線上看」） */; what?: string /* 這是什麼（讀螢幕用）：預設「電影」 */; fest?: string /* 影展的桂冠（FestMark） */;  deck?: string[] /* 連映場：幾部片的海報疊放（第一部在最前面） */; mid?: string /* 放在評分徽章位置的一塊（連映內容） */; title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; watch?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number | null /* null = 還沒讀好：先不寫數字 */; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
   // 海報：本機快取（file://）讀不到就改用網址，網址也讀不到就拿掉，露出底下的預設海報
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
@@ -519,7 +529,7 @@ export function Hero(props: { fest?: string /* 影展的桂冠（FestMark） */;
       )}
       <div class="hero-info">
         {/* 片名放在海報右邊、跟海報頂端對齊（長片名可以換行）；頂欄的片名等這一行捲出畫面才出現，不重複 */}
-        {props.title ? <h2 class="hero-title">{esc(props.title)}</h2> : null}
+        {props.title ? <h2 class="hero-title">{esc(props.title)}{props.tag ? <span class="pill none hero-tag">{esc(props.tag)}</span> : null}</h2> : null}
         {props.lines.map((l) => {
           if (typeof l === "string") return l ? <div class="hero-line">{esc(l)}</div> : null;
           const segs = l.map((x) => (typeof x === "string" ? { t: x } : x)).filter((x) => x.t) as { t: string; nw?: boolean; tag?: boolean }[];
@@ -538,15 +548,16 @@ export function Hero(props: { fest?: string /* 影展的桂冠（FestMark） */;
           {esc(props.primary.label)}
         </button>
       ) : null}
+      {props.go ? <button class={"hero-go" + (props.go.dim ? " dim" : "")} onTap={props.go.onTap}>{esc(props.go.label)}</button> : null}
       {props.onTrailer || props.fav || props.onShare || props.talk ? (
-        <div class={"hero-acts" + (props.primary ? " sub" : "")}>
+        <div class={"hero-acts" + (props.primary || props.go ? " sub" : "")}>
           {props.onTrailer ? (
             <button class="trailer" onTap={props.onTrailer}>
               {lucide("play!", 13, "lead")}<span class="lg">{esc(props.trailerLabel || "觀看預告")}</span><span class="sm">預告</span>
             </button>
           ) : null}
           {props.fav ? (
-            <button class={"fav" + (props.fav.on ? " on" : "")} aria-label={props.fav.on ? "取消收藏" : "收藏這部電影"} aria-pressed={props.fav.on ? "true" : "false"} onTap={props.fav.onTap}>
+            <button class={"fav" + (props.fav.on ? " on" : "")} aria-label={props.fav.on ? "取消收藏" : `收藏這部${props.what || "電影"}`} aria-pressed={props.fav.on ? "true" : "false"} onTap={props.fav.onTap}>
               {lucide(props.fav.on ? "heart!" : "heart", 18)}
             </button>
           ) : null}
@@ -556,12 +567,12 @@ export function Hero(props: { fest?: string /* 影展的桂冠（FestMark） */;
             </button>
           ) : null}
           {props.onShare ? (
-            <button class="fav share" aria-label="分享這部電影" onTap={props.onShare}>
+            <button class="fav share" aria-label={`分享這部${props.what || "電影"}`} onTap={props.onShare}>
               {SHARE_ICON}
             </button>
           ) : null}
           {props.talk ? (
-            <button class={"hero-talk" + (props.talk.n !== 0 ? "" : " zero")} aria-label={props.talk.n === null ? "到這部片的討論區" : props.talk.n ? `到這部片的討論區（${props.talk.n} 則貼文）` : "寫這部片的第一則貼文"} onTap={props.talk.onTap}>
+            <button class={"hero-talk" + (props.talk.n !== 0 ? "" : " zero")} aria-label={props.talk.n === null ? "到討論區" : props.talk.n ? `到討論區（${props.talk.n} 則貼文）` : "寫第一則貼文"} onTap={props.talk.onTap}>
               {props.talk.n !== 0
                 ? (props.talk.faces ? <span class="hero-faces">{props.talk.faces}</span> : "") + '<svg class="bub' + (props.talk.faces ? " alt" : "") + '" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>' + "<span>討論區</span>" + (props.talk.n ? "<b>" + props.talk.n + "</b>" : "")
                 : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="tk-l">寫第一則貼文</span><span class="tk-s">寫貼文</span>'}

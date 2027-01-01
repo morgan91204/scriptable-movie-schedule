@@ -1296,9 +1296,10 @@ const canSee = (sql, viewer, u) => !!u.pub || u.uid === viewer || !!(viewer && o
 function counts(sql, uid, onlyPublic, full = false) {
   const w = onlyPublic ? " AND priv = 0" : "", y = String(thisYear());
   const f = FILM_SQL(); // 看過、今年只算電影；貼文連影集一起算（docs/rules/tv.md）
-  const e = one(sql, "SELECT SUM(" + f + ") AS films, SUM(x != '') AS notes, SUM(" + f + " AND (seen GLOB ?" + (onlyPublic ? "" : " OR more GLOB ?") + ")) AS year FROM entries WHERE uid = ?" + w, y + "-[0-9][0-9]*", ...(onlyPublic ? [] : [`*"seen":"${y}-[0-9][0-9]*`]), uid);
+  const e = one(sql, "SELECT SUM(" + f + ") AS films, SUM(NOT " + f + ") AS tv, SUM(x != '') AS notes, SUM(" + f + " AND (seen GLOB ?" + (onlyPublic ? "" : " OR more GLOB ?") + ")) AS year FROM entries WHERE uid = ?" + w, y + "-[0-9][0-9]*", ...(onlyPublic ? [] : [`*"seen":"${y}-[0-9][0-9]*`]), uid);
   return {
     films: e.films || 0,
+    ...(e.tv ? { tv: e.tv } : {}), // 記過影集的才有：個人頁才出現「電影｜影集」
     notes: e.notes || 0,
     // shown = 別人看得到的數字（分享出去的圖卡用這個，跟對方點進個人頁看到的一樣；不含只有自己看得到的）
     ...(full && !onlyPublic ? { shown: (({ films, notes, year, lists, gifts }) => ({ films, notes, year, lists, gifts }))(counts(sql, uid, true, true)) } : {}),
@@ -2072,6 +2073,8 @@ export async function social(hub, path, b, ip = "") {
   if (op === "mine") {
     // one = 只要某一部片的那一筆（片單超過 100 筆時，App 照片名鍵補讀較早的片）：只讀自己的一列，回應帶 one 讓 App 分得出伺服器認得這個參數
     if (b.one) { const r = okKey(m) ? one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", uid, m) : null; return json({ ok: true, one: 1, list: r ? [entryFull(sql, uid, r)] : [] }); }
+    // split = 電影、影集各自最近 100 筆（App 手上那一份）：影集記得多，電影才不會被擠掉
+    if (b.split && b.tv) return json({ ok: true, list: ["", "NOT "].flatMap((no) => all(sql, "SELECT * FROM entries WHERE uid = ? AND " + no + "(" + FILM_SQL() + ") ORDER BY at DESC LIMIT 100", uid)).sort((x, y) => y.at - x.at).map((r) => entryFull(sql, uid, r)) });
     const offset = Math.max(0, Number(b.offset) || 0);
     return json({ ok: true, list: all(sql, "SELECT * FROM entries WHERE uid = ?" + FILMS + " ORDER BY at DESC LIMIT 100 OFFSET ?", uid, offset).map((r) => entryFull(sql, uid, r)), total: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + FILMS, uid).c });
   }

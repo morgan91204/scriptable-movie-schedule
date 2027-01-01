@@ -12,7 +12,7 @@ class GlassTabsPlugin: CAPPlugin, CAPBridgedPlugin {
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise)
     ]
-    private static let symbols = ["home": "house.fill", "movies": "film.fill", "cinemas": "building.2.fill", "activity": "person.2.fill", "me": "person.crop.circle.fill", "settings": "gearshape.fill"]
+    private static let symbols = ["home": "house.fill", "movies": "film.fill", "cinemas": "building.2.fill", "shows": "tv.fill", "activity": "person.2.fill", "me": "person.crop.circle.fill", "settings": "gearshape.fill"]
     private static let faceSize: CGFloat = 27
 
     private var bar: GlassTabBar?

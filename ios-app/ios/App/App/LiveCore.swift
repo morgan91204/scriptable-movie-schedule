@@ -6,7 +6,7 @@ import Foundation
 /// 換上的版本沒有在時限內回報「畫面出來了」（ready）就退回上一個能用的版本，而且不再裝那一版。
 final class LiveCore {
     /// 這個外殼有哪些原生功能：加了網頁一定要用到的原生功能時加一，ios-app/live-need.json 也跟著改，舊的 App 就不會拿到它跑不動的程式
-    static let level = 1
+    static let level = 2 // 2：底部頁籤的「影集」圖示（GlassTabsPlugin）
     static let tries = 3 // 連續打開幾次都沒撐到畫面出來就算壞掉（每次都在時限前就被關掉）
     static let every: Double = 600 // 多久才再問一次有沒有新版（秒）
     private static let most = 12 << 20
@@ -21,11 +21,13 @@ final class LiveCore {
         var h: String, n: Int
         init(from d: Decoder) throws { var c = try d.unkeyedContainer(); h = try c.decode(String.self); n = try c.decode(Int.self) }
     }
-    private struct Manifest: Decodable { var v: String; var need: Need; var files: [String: Entry] }
+    private struct Manifest: Decodable { var v: String; var need: Need; var files: [String: Entry]; var hold: Bool? }
 
     typealias Progress = (_ state: String, _ v: String, _ percent: Int) -> Void
 
     private let dir: URL, url: URL, base: String, own: [String: String]
+    /// 測試版（從 wip/ 分支建的，內建的 live.json 有 hold）：裡面有正式站還沒有的功能，不換成正式站放出的程式
+    private let hold: Bool
     private let lock = NSRecursiveLock()
     private var st = State()
     private var map: [String: String] = [:]
@@ -38,6 +40,7 @@ final class LiveCore {
         let m = builtin.flatMap { try? JSONDecoder().decode(Manifest.self, from: $0) } // 沒有清單就永遠用內建的
         base = m?.v ?? ""
         own = m?.files.mapValues { $0.h } ?? [:]
+        hold = m?.hold ?? false
     }
 
     /// App 打開時決定用哪一版。要在網頁開始讀之前呼叫
@@ -107,6 +110,7 @@ final class LiveCore {
     @discardableResult
     func check(now: Double, force: Bool, tell: @escaping Progress) -> String {
         lock.lock()
+        if hold { lock.unlock(); return "latest" }
         if busy || base.isEmpty || (!force && st.at <= now && now - st.at < Self.every) { defer { lock.unlock() }; return busy ? "busy" : base.isEmpty ? "app" : "wait" }
         busy = true
         st.at = now // 失敗也等下一次（every），不連續重試

@@ -57,7 +57,7 @@ try {
   await p.getByRole("button", { name: /場次/ }).filter({ hasText: /^場次$/ }).first().click(); await p.locator("#root .fp-o", { hasText: "可查場次" }).click(); await p.waitForTimeout(1500);
   const f0 = await p.locator("#root .bar").innerText(), n0 = await p.locator("#root .item").count(); await pull(p, "即將上映、有篩選"); ok("篩選過的清單一樣", (await p.locator("#root .item").count()) === n0 && (await p.locator("#root .bar").innerText()) === f0);
   await drag(p, 60); await p.waitForTimeout(600); { const s = await state(p); ok("拉不夠：收回去、不更新", !s.ptr && !s.move, s); }
-  for (const t of ["影城", "社群", "個人頁"]) { await tab(p, t); await p.waitForTimeout(2500); await pull(p, t); }
+  for (const t of ["影集", "社群", "個人頁"]) { await tab(p, t); await p.waitForTimeout(2500); await pull(p, t); }
   ok("沒有程式錯誤", !p.errs.length, p.errs); await p.context().close();
 
   const q = await page("light"); await tab(q, "電影"); await q.waitForTimeout(3000);

@@ -40,6 +40,7 @@ class LiveCore {
 
     private final File dir;
     private final String base; // 內建那一份的版本
+    private final boolean hold; // 測試版（從 wip/ 分支建的，內建的 live.json 有 hold）：裡面有正式站還沒有的功能，不換成正式站放出的程式
     private final Map<String, String> own = new HashMap<>(); // 內建那一份：路徑 → 指紋
     private final String url;
     private JSONObject st = new JSONObject();
@@ -51,12 +52,15 @@ class LiveCore {
         this.dir = dir;
         this.url = url;
         String b = "";
+        boolean h = false;
         try {
             JSONObject o = new JSONObject(builtin), f = o.getJSONObject("files");
             for (Iterator<String> i = f.keys(); i.hasNext(); ) { String p = i.next(); own.put(p, f.getJSONArray(p).getString(0)); }
             b = o.getString("v");
+            h = o.optBoolean("hold");
         } catch (Exception e) { b = ""; } // 沒有清單就永遠用內建的
         base = b;
+        hold = h;
     }
 
     /** App 打開（或畫面重建）時決定用哪一版。要在網頁開始讀之前呼叫 */
@@ -130,6 +134,7 @@ class LiveCore {
      */
     String check(long now, boolean force, Progress tell) {
         synchronized (this) {
+            if (hold) return "latest";
             if (busy) return "busy";
             if (base.isEmpty()) return "app";
             long at = st.optLong("at");

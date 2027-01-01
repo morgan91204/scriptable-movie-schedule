@@ -82,6 +82,12 @@ function dayLabel(d) {
   const w = "日一二三四五六"[new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()];
   return `${+m[2]}/${+m[3]}（${w}）`;
 }
+/** 影集頁的資料（跟 App 的影集頁同一份，伺服器查過會存著） */
+async function tvShowOf(env, origin, id) {
+  const req = new Request(origin + "/api/social/tv-show", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: "og-preview", id, tv: 1 }) });
+  const r = await handleSocial(req, env, "/api/social/tv-show").then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  return (r && r.show) || null;
+}
 async function previewOf(q, env, origin) {
   const p = (k) => (q.get(k) || "").trim();
   const imgOf = (e) => `/og/${e.i}?v=${e.h}`;
@@ -109,10 +115,12 @@ async function previewOf(q, env, origin) {
   // 片單（?l=代號）：公開帳號公開的那幾份寫名稱、暱稱、幾部、介紹，圖用第一部片的海報；看不到的（不公開帳號、只有自己看得到、隱藏、刪掉）一律同一種寫法，不帶名稱和暱稱
   const lc = p("l").toLowerCase();
   if (/^[a-z0-9]{8}$/.test(lc)) {
-    const req = new Request(origin + "/api/social/list-get", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: "og-preview", code: lc }) });
+    const req = new Request(origin + "/api/social/list-get", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: "og-preview", code: lc, tv: 1 }) });
     const l = ((await handleSocial(req, env, "/api/social/list-get").then((x) => (x.ok ? x.json() : null)).catch(() => null)) || {}).list;
     if (!l) return { t: "片友的片單｜片刻", d: "在片刻整理自己的片單，分享給片友和朋友。", hide: 1 };
-    const f = l.films[0], m = f ? await filmPreview(env, await ogData(env).catch(() => null), /^tt/.test(f.i || "") ? f.i : "", f.t).catch(() => null) : null;
+    // 第一部是影集：圖用影集的海報，不可以拿片名去找電影（同名的電影是另一部）
+    const f = l.films[0], tvF = f && /^tv:[1-9]\d{0,8}$/.test(f.k) ? await tvShowOf(env, origin, Number(f.k.slice(3))) : null;
+    const m = !f ? null : /^tv:/.test(f.k) ? (tvF && /^\/[\w.-]+$/.test(tvF.p || "") ? { img: "https://image.tmdb.org/t/p/w500" + tvF.p, small: 1 } : null) : await filmPreview(env, await ogData(env).catch(() => null), /^tt/.test(f.i || "") ? f.i : "", f.t).catch(() => null);
     const x = String(l.x || "").replace(/\s+/g, " ").trim().slice(0, 80);
     return { t: `${l.t}｜${l.by.name}的片單｜片刻`, d: [`共 ${l.nf} 部`, x].filter(Boolean).join("｜"), ...(m && m.img ? { img: m.img, small: m.small } : {}), hide: 1 };
   }
@@ -131,6 +139,15 @@ async function previewOf(q, env, origin) {
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   const nq = nowLinkRead((k) => q.get(k) || "", today);
   if (nq) return { t: `${nowLinkTitle(nq)}｜片刻`, d: nq.shows.length ? "片友在「片刻」挑了這幾場想一起看，打開看最新時間、加入行事曆。" : "片友用「片刻」找到的場次，打開看最新時間、加入行事曆。" };
+  // 影集（?tv=TMDB 影集編號）：照影集頁同一份資料寫片名、年份、國家、簡介，圖用 TMDB 的海報（小圖）；沒有這一部、或是不收的，就是一般的首頁預覽
+  const tv = p("tv") || (/^tv:\d+$/.test(p("m")) ? p("m").slice(3) : "");
+  if (/^[1-9]\d{0,8}$/.test(tv)) {
+    const s = await tvShowOf(env, origin, Number(tv));
+    if (!s || !s.t) return null;
+    const x = String(s.x || "").replace(/\s+/g, " ").trim(), y = String(s.d || "").slice(0, 4);
+    if (q.get("n") === "1") return { t: `《${s.t}》的貼文｜片刻`, d: "片友寫的貼文，打開看全文和大家的討論。", ...(/^\/[\w.-]+$/.test(s.p || "") ? { img: "https://image.tmdb.org/t/p/w500" + s.p, small: 1 } : {}) };
+    return { t: `《${s.t}》${[y, s.c].filter(Boolean).length ? `（${[y, s.c].filter(Boolean).join("・")}）` : ""}｜片刻`, d: (x ? (x.length > 70 ? x.slice(0, 70) + "…" : x) + "｜" : "") + "評分、預告、哪裡可以線上看，都在片刻。", ...(/^\/[\w.-]+$/.test(s.p || "") ? { img: "https://image.tmdb.org/t/p/w500" + s.p, small: 1 } : {}) };
+  }
   const og = await ogData(env);
   // 影人（?pe=TMDB 人物編號）：資料流程畫過的（上映中、即將上映電影的導演和主要演員）用畫好的那張；
   // 其他人照影人頁同一份資料（網頁伺服器查過、存著的；分享的人剛看過，通常已經有了）寫名字和作品，圖用 TMDB 的人物照（小圖）

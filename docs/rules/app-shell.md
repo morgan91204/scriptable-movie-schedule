@@ -8,6 +8,7 @@
   - App 自己換新版網頁程式（使用者定的，2026-12-25）：每天清晨 5 點自動放一次（使用者定的，2026-12-25）：App 用到的程式有變、而且在網站上跑滿 6 小時才放（`tools/live-auto.mjs`，測試 `test/live-auto.mjs`），沒成功早上 8 點通知管理員；管理員專區「手機 App」可以暫停、手動放、收回，收回時自動放出一起暫停。App 打開時在背景下載有變的檔、核對指紋，下次打開才換上，或使用者按「現在換」；換上後 20 秒沒畫出來（`web/shim.ts` 的 `liveReady` 沒有回報）就退回上一版、不再裝那一版。說明 `docs/app-live.md`。
     - 規則在 `LiveCore.java`（Android）、`LiveCore.swift`（iOS），改一邊要改另一邊，兩邊跑同一份 `test/live.mjs`；`test/live-boot.mjs` 是放出前一定跑的檢查。
     - 網頁程式用到新的原生功能時，沒有那個外掛也要能用（`capPlugin` 拿不到就走原本的做法）；真的非有不可才把 `LEVEL`／`level` 和 `ios-app/live-need.json` 一起加一，這樣舊的 App 就不會換到。
+    - 測試版不自動換（使用者定的，2027-01-01）：從 `wip/` 分支建的 App，內建的 `live.json` 帶 `hold`（建置時 `LIVE_HOLD=1`，`ios-app/prepare.mjs`），`LiveCore` 看到就不問、不下載。原因：測試版裡有正式站還沒有的功能，正式站一放出比較新的程式就會把它換掉。帶 `hold` 的清單不可以放出（`tools/live-release.mjs` 會擋）。
     - Apple 規定（審核規範 2.5.2、開發者合約的 Executable Code 一節）：下載的網頁程式不可以改變 App 的主要用途。修正、調整用這個放；大的新功能送商店審核。
     - 進度（`.lv`，浮在頁籤列上方）：0.3 秒內下載完不顯示、下載失敗不出聲、沒有頁籤列的頁和示範時不出現。
   - Google Play 的兩個測試軌（使用者要的，2027-01-01）：封閉測試＝`main` 的正式版，內部測試＝有還沒上線的 `wip/` 測試版時放測試版。`main` 送版不可以蓋掉還沒合併的測試版，由 `tools/play-tracks.mjs` 判斷（測試 `test/play-tracks.mjs`）。使用者說「兩個都推到最新」而內部測試上有測試版時，先說明測試中的功能會消失，再問要不要換。查審核進度：執行 `play-status.yml`。
