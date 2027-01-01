@@ -140,6 +140,7 @@
     boxCountryText: () => boxCountryText,
     boxDay: () => boxDay,
     boxDayLabel: () => boxDayLabel,
+    boxFacets: () => boxFacets,
     boxFirstRun: () => boxFirstRun,
     boxHasLaterRun: () => boxHasLaterRun,
     boxInfo: () => boxInfo,
@@ -5266,6 +5267,33 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return Object.keys(n).map((id) => ({ id, count: n[id] })).sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
   }
+  function boxFacets(items, picked, seen = []) {
+    const keys = ["g", "c", "i"], known = (k, l) => l.some((x) => k === "g" ? x.g.length > 0 : !!x[k]);
+    const vals = (x, k) => k === "g" ? x.g.length ? x.g : [GENRE_NONE] : x[k] ? [x[k]] : [];
+    const tally = (l, k) => {
+      const n = {};
+      for (const x of l) for (const v of vals(x, k)) n[v] = (n[v] || 0) + 1;
+      return n;
+    };
+    const ids = {}, sel = {};
+    for (const k of keys) {
+      if (!known(k, items)) {
+        ids[k] = [];
+        sel[k] = [];
+        continue;
+      }
+      const n = tally(items, k), more = tally(seen, k);
+      ids[k] = Object.keys(n).sort((a, b) => Number(a === GENRE_NONE) - Number(b === GENRE_NONE) || n[b] - n[a] || a.localeCompare(b));
+      for (const id of picked[k] || []) if (!n[id] && more[id]) ids[k].push(id);
+      sel[k] = ids[k].filter((id) => (picked[k] || []).indexOf(id) >= 0);
+    }
+    const pass = (x, k) => !sel[k].length || vals(x, k).some((v) => sel[k].indexOf(v) >= 0);
+    const of = (k) => {
+      const l = items.filter((x) => x.ok && keys.every((o) => o === k || pass(x, o))), n = tally(l, k);
+      return { opts: ids[k].map((id) => ({ id, count: n[id] || 0 })), sel: sel[k], all: l.length };
+    };
+    return { g: of("g"), c: of("c"), i: of("i"), noBox: items.filter((x) => x.ok && !x.c && !x.i && pass(x, "g")).length };
+  }
   function issuerRecent(b, ids, days = 30) {
     const out = {};
     for (const id of ids) out[id] = [];
@@ -5529,7 +5557,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (yearOptions.length) scopes.push({ id: "year", label: "年度", sub: "含已下檔" });
     const scope = (opt.scope === "year" || opt.sort === "year") && yearOptions.length ? "year" : "now";
     const yearSorts = [{ id: "total", label: "票房" }, { id: "rating", label: "評分" }, { id: "cinemas", label: "累計院數" }, { id: "date", label: "上映日期" }, { id: "tickets", label: "累計票數" }, { id: "price", label: "平均票價" }];
-    const sortsAll = [{ id: "cinemas", label: "所有電影" }];
+    const sortsAll = [{ id: "cinemas", label: "放映影城" }];
     if (b) sortsAll.push({ id: "week", label: b.mode === "week" ? "週次票房" : "近期票房" });
     if (b && b.mode === "week") sortsAll.push({ id: "total", label: "累計票房" });
     sortsAll.push({ id: "rating", label: "評分" }, { id: "date", label: "上映日期" });
@@ -5567,24 +5595,33 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const e = mtG ? mtG[normTitle(name)] || mtG[normTitle(baseTitle(name))] : null;
       return e && e.g ? genreNames(e.g) : [];
     };
-    const gCounts = (each) => {
-      const n = {};
-      let miss = 0;
-      for (const gs of each) {
-        if (!gs.length) miss++;
-        for (const g of gs) n[g] = (n[g] || 0) + 1;
-      }
-      const out = Object.keys(n).sort((a, c) => n[c] - n[a]).map((id) => ({ id, count: n[id] }));
-      if (miss && out.length) out.push({ id: GENRE_NONE, count: miss });
-      return out;
-    };
+    const gBoxMem = /* @__PURE__ */ new Map();
     const gOfBox = (x) => {
-      const a = gOf(x.name, x.release);
-      if (a.length) return a;
-      const m = match(x.name);
-      return m && m.title !== x.name ? gOf(m.title, x.release) : a;
+      const k2 = `${x.name}|${x.release || ""}`, had = gBoxMem.get(k2);
+      if (had) return had;
+      let a = gOf(x.name, x.release);
+      if (!a.length) {
+        const m = match(x.name);
+        if (m && m.title !== x.name) a = gOf(m.title, x.release);
+      }
+      gBoxMem.set(k2, a);
+      return a;
     };
-    const gPick = (opts, picked) => opts.map((o) => o.id).filter((id) => (picked || []).indexOf(id) >= 0);
+    const facetOf = (x, ok = true) => ({ g: gOfBox(x), c: boxMainCountry(x.country), i: boxMainIssuer(x.issue), ok });
+    const picks = { g: opt.genres, c: opt.countries, i: opt.issuers };
+    const facetOut = (F2) => ({
+      countries: F2.c.opts,
+      selCountries: F2.c.sel,
+      countrySummary: landText(F2.c.sel, F2.c.all),
+      issuers: F2.i.opts,
+      selIssuers: F2.i.sel,
+      issuerSummary: landText(F2.i.sel, F2.i.all),
+      genres: F2.g.opts,
+      selGenres: F2.g.sel,
+      genreSummary: landText(F2.g.sel, F2.g.all),
+      facetAll: { country: F2.c.all, issuer: F2.i.all, genre: F2.g.all },
+      noBox: F2.noBox
+    });
     const gHit = (names, sel) => !sel.length || (names.length ? names.some((g) => sel.indexOf(g) >= 0) : sel.indexOf(GENRE_NONE) >= 0);
     const landText = (land2, total) => land2.length ? land2.join("、") : `全部（${total} 部）`;
     const priceOf = (x) => x.tickets ? x.total / x.tickets : 0;
@@ -5602,13 +5639,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     };
     if (b && scope === "year") {
       const everyone = boxOfficeBy(b, "year", selYears, wk.id);
-      const countries2 = boxCountries(everyone);
-      const land2 = boxCountriesPicked(countries2, opt.countries || []);
-      const issuers2 = boxIssuers(everyone);
-      const firm2 = boxCountriesPicked(issuers2, opt.issuers || []);
+      const st = opt.status && /^(now|soon|none|off)$/.test(opt.status) ? opt.status : "";
+      const stIs = (x, m, id) => {
+        const v = boxStatus(x, m);
+        return v === id || id === "now" && (v === "pre" || v === "next");
+      };
+      const F2 = boxFacets(everyone.map((x) => {
+        const m = k || st ? match(x.name) || null : null;
+        return facetOf(x, hit(x.name, m?.en) && (!st || stIs(x, m, st)));
+      }), picks);
+      const land2 = F2.c.sel, firm2 = F2.i.sel, genSel2 = F2.g.sel;
       const poolCF = boxByIssuer(boxByCountry(everyone, land2), firm2);
-      const genres2 = gCounts(poolCF.map((x) => gOfBox(x)));
-      const genSel2 = gPick(genres2, opt.genres);
       const pool2 = genSel2.length ? poolCF.filter((x) => gHit(gOfBox(x), genSel2)) : poolCF;
       const yr = opt.yearRatings ? opt.yearRatings.ratings : {};
       const noneHi = (kind, note) => ({ kind, text: "–", tier: "none", ...note ? { note } : {} });
@@ -5654,11 +5695,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const m = match(x.name) || null;
         return { x, m, k: keyOf2(x, m), rank: sort === "total" ? x.rank : null };
       }).filter((e) => hit(e.x.name, e.m?.en));
-      const st = opt.status && /^(now|soon|none|off)$/.test(opt.status) ? opt.status : "";
-      const stOf = (s) => keyedAll.filter((e) => {
-        const v = boxStatus(e.x, e.m);
-        return v === s || s === "now" && (v === "pre" || v === "next");
-      });
+      const stOf = (s) => keyedAll.filter((e) => stIs(e.x, e.m, s));
       const statusPicks = [{ id: "", label: "全部", count: keyedAll.length }, ...["now", "soon", "none", "off"].map((id) => ({ id, label: STATUS_LABEL[id], count: stOf(id).length })).filter((o) => o.count || o.id === "now" || o.id === "off" || o.id === st)];
       const keyed2 = st ? stOf(st) : keyedAll;
       if (sort === "rating" || sort === "cinemas" || sort === "tickets" || sort === "price") keyed2.slice().sort((a, c) => c.k.tier - a.k.tier || c.k.v - a.k.v).forEach((e, i) => {
@@ -5679,18 +5716,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         sorts: yearSorts,
         weeks: [],
         weekSummary: "",
-        countries: countries2,
-        selCountries: land2,
+        ...facetOut(F2),
         everyone: everyone.length,
-        countrySummary: landText(land2, everyone.length),
+        asOf: "",
         entries: entries2,
         rest: [],
-        issuers: issuers2,
-        selIssuers: firm2,
-        issuerSummary: landText(firm2, everyone.length),
-        genres: genres2,
-        selGenres: genSel2,
-        genreSummary: landText(genSel2, pool2.length),
         statusSel: st,
         statusPicks,
         title: (st ? STATUS_LABEL[st] + "｜" : "") + (sort === "total" ? `${yt} 年票房排行（截至 ${md(b.end)}）${dirTag}` : `${yt} 年上映 ${entries2.length} 部｜${sort === "date" ? asc ? "最早上映在前" : "最新上映在前" : sort === "rating" ? `${rateName2}${asc ? "低到高" : "高到低"}` : sort === "tickets" ? `累計票數${asc ? "少到多" : "多到少"}` : sort === "price" ? `平均票價${asc ? "低到高" : "高到低"}` : `累計院數${asc ? "少到多" : "多到少"}`}`) + boxCountryTag(land2) + issuerTag(firm2),
@@ -5705,13 +5735,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const by = extra2 ? "total" : sort;
       const past = by === "week" && wk.past;
       const everyone = extra2 ? b.list.map((x) => ({ x, k: moneyKey(x) })).sort((a, c) => c.k.tier - a.k.tier || c.k.v - a.k.v).map(({ x }, i) => ({ ...x, rank: i + 1 })) : boxOfficeBy(b, by, selYears, wk.id);
-      const countries2 = boxCountries(everyone);
-      const land2 = boxCountriesPicked(countries2, opt.countries || []);
-      const issuers2 = boxIssuers(everyone);
-      const firm2 = boxCountriesPicked(issuers2, opt.issuers || []);
+      const ranked = {};
+      for (const x of b.list) ranked[communityKey(x.name)] = true;
+      const out = past ? [] : movies.filter((m) => !m.comingSoon && !ranked[communityKey(m.title)]);
+      const boxF = (l) => l.map((x) => facetOf(x, hit(x.name, k ? match(x.name)?.en : "")));
+      const F2 = boxFacets([...boxF(everyone), ...out.map((m) => ({ g: gOf(m.title, m.release || ""), c: "", i: "", ok: hit(m.title, m.en) }))], picks, past ? boxF(b.list) : []);
+      const land2 = F2.c.sel, firm2 = F2.i.sel, genSel2 = F2.g.sel;
       const afterCF = boxByIssuer(boxByCountry(everyone, land2), firm2);
-      const genres2 = gCounts(afterCF.map((x) => gOfBox(x)));
-      const genSel2 = gPick(genres2, opt.genres);
       const afterG = genSel2.length ? afterCF.filter((x) => gHit(gOfBox(x), genSel2)) : afterCF;
       const entries2 = afterG.map((x) => {
         const e = boxEntry(x, by, past, by === "year" || past);
@@ -5720,32 +5750,19 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         return { ...e, rank: kk.tier ? e.rank : null, hi: kk.hi, lines: [e.lines[0], `累計 ${money(x.total)}`] };
       }).filter((e) => hit(e.name, e.m?.en));
       if (asc) entries2.reverse();
-      let rest = [];
-      let restNew = 0;
-      if (by !== "year" && !past && !land2.length && !firm2.length) {
-        const ranked = {};
-        for (const x of b.list) ranked[communityKey(x.name)] = true;
-        const left = movies.filter((m) => !m.comingSoon && !ranked[communityKey(m.title)] && hit(m.title, m.en) && (!genSel2.length || gHit(gOf(m.title, m.release || ""), genSel2)));
-        restNew = left.filter((m) => (m.release || "").slice(0, 10) > b.end).length;
-        rest = left.map((m) => ({ key: m.slug, rank: null, name: m.title, x: null, m, lines: [movieLines(m)[0], ""], light: false }));
-      }
+      const left = land2.length || firm2.length ? [] : out.filter((m) => hit(m.title, m.en) && (!genSel2.length || gHit(gOf(m.title, m.release || ""), genSel2)));
+      const restNew = left.filter((m) => (m.release || "").slice(0, 10) > b.end).length;
+      const rest = left.map((m) => ({ key: m.slug, rank: null, name: m.title, x: null, m, lines: [movieLines(m)[0], ""], light: false }));
       return {
         ...base,
         sorts: scope === "year" ? [] : sortsAll,
         weeks: by === "week" ? boxWeekOptions(b) : [],
         weekSummary: by === "week" ? ((o) => o ? `${o.label}（${o.note}）` : "")(boxWeekOptions(b).find((o) => o.id === wk.id)) : "",
-        countries: countries2,
-        selCountries: land2,
+        ...facetOut(F2),
         everyone: everyone.length,
-        countrySummary: landText(land2, everyone.length),
+        asOf: past ? "" : mdOf(b.end),
         entries: entries2,
         rest,
-        issuers: issuers2,
-        selIssuers: firm2,
-        issuerSummary: landText(firm2, everyone.length),
-        genres: genres2,
-        selGenres: genSel2,
-        genreSummary: landText(genSel2, afterG.length),
         title: (extra2 ? `上映中｜${sort === "tickets" ? "累計票數" : "平均票價"}（截至 ${mdOf(b.end)}）` : boxOfficeTitle(b, by, selYears, wk.id)) + dirTag + boxCountryTag(land2) + issuerTag(firm2),
         footer: extra2 ? `只排上映中的電影：這一週有賣出票的共 ${b.list.length} 部。${sort === "tickets" ? "累計票數是上映以來賣出的票數。" : "平均票價是累計票房 ÷ 累計票數；特殊廳、演唱會轉播的票價較高。"}這是全台灣戲院的票房。資料來源：${b.source}。官方每週更新一次。` : boxOfficeFooter(b, by, selYears, wk.id),
         restTitle: rest.length ? `其他上映中｜沒有票房資料（${rest.length}）` : "",
@@ -5764,10 +5781,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const o = oldOf.get(p.m);
       return o ? o.d : p.d;
     };
-    const countries = boxCountries(pool.filter((p) => p.x).map((p) => p.x));
-    const land = boxCountriesPicked(countries, opt.countries || []);
-    const issuers = boxIssuers(pool.filter((p) => p.x).map((p) => p.x));
-    const firm = boxCountriesPicked(issuers, opt.issuers || []);
+    const F = boxFacets(pool.map((p) => ({ g: gOf(p.m.title, p.d), c: p.x ? boxMainCountry(p.x.country) : "", i: p.x ? boxMainIssuer(p.x.issue) : "", ok: hit(p.m.title, p.m.en) })), picks);
+    const land = F.c.sel, firm = F.i.sel, genSel = F.g.sel;
     const list = pool.filter((p) => (!land.length || !!p.x && land.indexOf(boxMainCountry(p.x.country)) >= 0) && (!firm.length || !!p.x && firm.indexOf(boxMainIssuer(p.x.issue)) >= 0) && hit(p.m.title, p.m.en));
     const none = (kind, note) => ({ kind, text: "–", tier: "none", ...note ? { note } : {} });
     const rated = (m) => {
@@ -5788,8 +5803,6 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const thisYear = todayTPE().slice(0, 4);
     const weekAgo = new Date(Date.parse(todayTPE()) - 7 * 864e5).toISOString().slice(0, 10);
     const keyOf = (p) => sort === "date" ? { tier: shownD(p) ? 1 : 0, v: Number(shownD(p).replace(/-/g, "")) || 0, hi: shownD(p) ? { kind: "date", text: mdOf(shownD(p)), tier: "none", ...shownD(p).slice(0, 4) !== thisYear ? { note: shownD(p).slice(0, 4) } : shownD(p) >= weekAgo ? { note: "新片" } : {} } : none("date", "日期不明") } : sort === "rating" ? rated(p.m) : { tier: p.m.noShowToday ? 0 : 1, v: p.m.cinemaCount || 0, hi: p.m.cinemaCount ? { kind: "cinemas", text: String(p.m.cinemaCount), tier: "none", note: "間影城" } : none("cinemas", p.m.noShowToday ? "今天無場次" : "") };
-    const genres = gCounts(list.map((p) => gOf(p.m.title, p.d)));
-    const genSel = gPick(genres, opt.genres);
     const listG = genSel.length ? list.filter((p) => gHit(gOf(p.m.title, p.d), genSel)) : list;
     const keyed = listG.map((p) => ({ p, k: keyOf(p), rank: null }));
     if (sort !== "date") keyed.slice().sort((a, c) => c.k.tier - a.k.tier || c.k.v - a.k.v).forEach((e, i) => {
@@ -5806,18 +5819,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return {
       ...base,
       sorts: sortsAll,
-      countries,
-      selCountries: land,
+      ...facetOut(F),
       everyone: pool.length,
-      countrySummary: landText(land, pool.length),
+      asOf: "",
       entries,
       rest: [],
-      issuers,
-      selIssuers: firm,
-      issuerSummary: landText(firm, pool.length),
-      genres,
-      selGenres: genSel,
-      genreSummary: landText(genSel, listG.length),
       title: `上映中 ${entries.length} 部｜${sort === "date" ? asc ? "最早上映在前" : "最新上映在前" : sort === "rating" ? `${rateName}${asc ? "低到高" : "高到低"}` : `放映影城${asc ? "少到多" : "多到少"}`}` + boxCountryTag(land) + issuerTag(firm),
       footer: `${how}。場次資料來自場次通${b ? `；票房是全台灣戲院的票房，資料來源：${b.source}` : ""}。${land.length || firm.length ? "篩選出品國別、發行商時，只列得出票房資料裡有的片。" : ""}`,
       paged: false
@@ -9984,7 +9990,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.01-2257",
+    version: "2027.01.01-2315",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

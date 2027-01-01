@@ -226,10 +226,10 @@ export function hintWithLinks(hint: string, links?: Record<string, string>): str
   }
   return out;
 }
-export function Section(props: { title?: string; hint?: string; hintLinks?: Record<string, string> /* 說明裡要變成連結的字 → 網址 */; action?: { label: string; onTap: unknown }; /** 標題那一行（.lk-hd）的高度固定；有放按鈕時標題用短的、照「｜」「（」分段，放不下的整段不顯示，沒有按鈕時寫整句 */ side?: { btn: string; short: string }; children?: Children }): string {
+export function Section(props: { title?: string; hint?: string; hintLinks?: Record<string, string> /* 說明裡要變成連結的字 → 網址 */; action?: { label: string; onTap: unknown }; children?: Children }): string {
   return (
     <section class="sec">
-      {props.title && props.side ? <div class="sec-head lk-hd"><h2 class={"sec-title" + (props.side.btn ? " cut" : "")}>{props.side.btn ? props.side.short.split(/(?=｜)|(?=（)/).map((t) => `<span>${esc(t)}</span>`).join("") : esc(props.title)}</h2>{props.side.btn}</div> : props.title && props.action ? <div class="sec-head"><h2 class="sec-title">{esc(props.title)}</h2><button class="sec-act pri" onTap={props.action.onTap}>{esc(props.action.label)}</button></div> : props.title ? <h2 class="sec-title">{esc(props.title)}</h2> : null}
+      {props.title && props.action ? <div class="sec-head"><h2 class="sec-title">{esc(props.title)}</h2><button class="sec-act pri" onTap={props.action.onTap}>{esc(props.action.label)}</button></div> : props.title ? <h2 class="sec-title">{esc(props.title)}</h2> : null}
       <div class="group">{props.children}</div>
       {props.hint ? <p class="hint">{hintWithLinks(props.hint, props.hintLinks)}</p> : null}
     </section>

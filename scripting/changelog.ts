@@ -4,6 +4,14 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2027-01-02",
+    date: "2027/01/02",
+    items: [
+      { kind: "better", text: "「現正上映」上面的按鈕從五排變三排，一打開就看得到更多部片：類別、出品國別、發行商收進「篩選」，排序收成一顆。原本的「所有電影」改叫「放映影城」" },
+      { kind: "new", text: "篩選時每個選項都寫剩下幾部，發行商可以直接搜尋；「歷年電影」的「更多篩選」也一樣" },
+    ],
+  },
+  {
     id: "2027-01-01b",
     date: "2027/01/01",
     items: [

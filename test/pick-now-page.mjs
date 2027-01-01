@@ -55,9 +55,10 @@ runs.push((async () => {
 const films = async (p) => { await settle(p, 500); await p.locator(".tabbar button", { hasText: "電影" }).first().click(); await p.locator(".now-lucky .pf-btn").waitFor(); };
 const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("movie-schedule:settings")));
 runs.push((async () => {
-  const p = await start({ pickNowTourSeen: 0 }); await films(p);
-  await p.locator(".tour-tip").waitFor({ timeout: 12000 }).catch(() => 0); ok("現正上映：第一次示範打亮按鈕", (await p.locator(".tour-tip").innerText().catch(() => "")).includes("收藏影城"));
-  await p.locator(".tour-next").click(); await p.waitForTimeout(400); ok("現正上映：看過就記下來", (await saved(p)).pickNowTourSeen > 0);
+  const p = await start({ pickNowTourSeen: 0, filtTourSeen: 0 }); await films(p);
+  await p.locator(".tour-tip").waitFor({ timeout: 12000 }).catch(() => 0); ok("現正上映：第一次先示範篩選", (await p.locator(".tour-tip").innerText().catch(() => "")).includes("國別、發行商、類別都在這裡"));
+  await p.locator(".tour-next").click(); await p.waitForTimeout(400); ok("現正上映：接著示範「幫我挑一部」", (await p.locator(".tour-tip").innerText().catch(() => "")).includes("收藏影城"));
+  await p.locator(".tour-next").click(); await p.waitForTimeout(400); ok("現正上映：看過就記下來", (await saved(p)).pickNowTourSeen > 0 && (await saved(p)).filtTourSeen > 0);
   await p.locator(".search input, input[type=search], .content input").first().fill("沙丘"); await p.waitForTimeout(1200); ok("搜尋中不放按鈕", !(await p.locator(".now-lucky").count()));
   await p.context().close();
 })());

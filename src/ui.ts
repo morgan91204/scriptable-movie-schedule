@@ -656,6 +656,15 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ct-g{grid-template-columns:repeat(4,1fr)}.ct-g .fs-c{height:var(--h-tap)}.ct-g .fs-c b{font-size:var(--t-sub);white-space:nowrap}
 .ct-h{margin:var(--gap-m) 0 var(--gap-xs);font-size:var(--t-foot);font-weight:600;color:var(--fg2)}
 .fs2 .ct-g{grid-template-columns:repeat(3,1fr)}
+.fs-c:disabled{opacity:.4;cursor:default}
+.fg+.fg{margin-top:var(--gap-m)}
+.fg-h{display:flex;align-items:center;justify-content:space-between;min-height:var(--h-m);font-size:var(--t-foot)}
+.fg-h b{font-weight:600;color:var(--fg2)}.fg-h button{display:flex;align-items:center;min-height:var(--h-tap);color:var(--accent);font-size:var(--t-foot)}
+.fg .hint{margin:0 0 var(--gap-s);padding:0}.fg .field{margin:0 0 var(--gap-s);background-color:var(--chip)}
+.fg-g .fs-c{min-width:0;padding:0 var(--gap-xs)}.fg-g .fs-c b{max-width:100%;font-size:var(--t-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fg-g.two,.fs2 .fg-g{grid-template-columns:repeat(2,1fr)}.fg-g.two .fs-c b{font-size:var(--t-foot)}
+.sh.kb .fg:last-child{min-height:70vh}
+.fg-rate{padding-bottom:var(--gap-s);border-bottom:1px solid var(--line)}.fg-rate .fs-c{height:var(--h-tap)}.fg-rate .hint{margin:var(--gap-s) 0 0;padding:0}
 .fs-c.on{background:var(--accent-bg);color:#fff}
 .fs-c.on small{color:#fff}
 .fs-seg{display:flex;gap:var(--gap-xs);padding:3px;border-radius:var(--r-box);background:var(--chip);margin-bottom:var(--gap-s)}
@@ -674,6 +683,18 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fs-row.on .fs-r{color:var(--accent)}
 .fs-ck{flex:none;width:8px;height:15px;margin-right:6px;border:solid var(--accent);border-width:0 2.4px 2.4px 0;transform:translateY(-2px) rotate(45deg)}
 .sortbar{display:flex;align-items:center;gap:6px;padding:0;margin-top:var(--gap-s)}
+/* 現正上映（使用者同意的，2027-01-01）：搜尋框＋「篩選」一排，排序＋方向＋「幫我挑一部」一排 */
+.srow{display:flex;gap:var(--gap-s);margin-top:var(--gap-s)}
+.srow .field{flex:1;min-width:0;margin-top:0}
+.flt{flex:none;display:flex;align-items:center;gap:6px;padding:0 var(--inset);border-radius:var(--r-box);background:var(--card);color:var(--fg);font-size:var(--t-sub);white-space:nowrap}
+.flt.on{background:var(--accent-bg);color:#fff;font-weight:600}.flt em{font-style:normal;font-variant-numeric:tabular-nums}
+.flt:active{opacity:.6}
+.sortbar.ord{flex-wrap:wrap;gap:var(--gap-s)}
+.ord .dir{position:relative;min-height:var(--h-m);padding:0 10px}.ord .dir::after{content:"";position:absolute;inset:-4px}
+.ord .dir.srt{color:var(--fg);font-size:var(--t-sub);gap:6px}.ord .srt .cv{color:var(--fg2)}
+.ord-r{margin-left:auto}.ord .pf-btn{font-weight:600}
+.ord~.sec,.ord~.hint{margin-top:var(--gap-s)}
+.ord~.sec~.sec{margin-top:var(--gap-m)}.ord~.hint+.sec{margin-top:var(--gap-s)}
 .sortbar .lbl{flex:none;font-size:var(--t-foot);font-weight:600;color:var(--fg2)}
 .sortbar .chips{flex:1;min-width:0;padding:0}
 .sortbar .chips.scroll .chip{min-width:0;padding:7px 12px}
@@ -1147,15 +1168,13 @@ button.fr:active{opacity:.6}
 .hero-acts{display:flex;align-items:center;gap:var(--gap-s);margin-top:8px}
 .fav{flex:none;width:34px;height:34px;border-radius:var(--r-ctl);background:var(--chip);color:var(--fg2);font-size:var(--t-body);line-height:1;display:flex;align-items:center;justify-content:center}
 .fav.on{color:#ff2d55;background:rgba(255,45,85,.14)}
-/* 「幫我挑一部」（使用者定的，2026-12-30）：三頁同一顆，沒有底色。現正上映放在清單標題右邊（.lk-hd），待看清單、「現在可以看」放在清單上面那一行的左邊 */
+/* 「幫我挑一部」（使用者定的，2026-12-30）：三頁同一顆，沒有底色。現正上映放在排序那一行的右邊（.ord），待看清單、「現在可以看」放在清單上面那一行的左邊 */
 .pf-btn.lucky,.lk-side{position:relative;flex:none;display:flex;align-items:center;height:auto;min-height:calc(28px*var(--fb));padding:0;background:none;overflow:visible;font-size:var(--t-sub);white-space:nowrap}
 .pf-btn.lucky{color:var(--accent)}
 .lucky .ic-em{--s:1.0667;position:relative;top:-1px;margin-right:6px}
 .lk-side{gap:var(--gap-xs);color:var(--fg2)}
 .lucky::after,.lk-side::after{content:"";position:absolute;inset:50% -8px auto;height:44px;transform:translateY(-50%)}
 .lk-side:active{opacity:.6}
-.lk-hd{min-height:calc(28px*var(--fb))}
-.lk-hd .cut{flex:1 1 0;display:flex;flex-wrap:wrap;height:1.5em;line-height:1.5;overflow:hidden}.lk-hd .cut span{white-space:nowrap}
 .watch-lucky,.lk-2{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-m);margin:var(--gap-m) var(--inset) var(--gap-s)}
 .watch-lucky+.sec,.lk-2+.sec{margin-top:0}
 @media(max-width:359px){.fs2 .lucky .ic-em{display:none}}
@@ -2511,6 +2530,7 @@ button.item{width:100%;text-align:left}
 .sh-hd{flex:none;position:relative;display:flex;align-items:center;justify-content:center;height:var(--h-m);padding:0 var(--gut);border-bottom:1px solid var(--line)}
 .sh-hd b{font-size:var(--t-call);font-weight:700}
 .sh-r{position:absolute;right:var(--gut);top:0;display:flex;align-items:center;height:var(--h-m);padding:0;font-size:var(--t-sub2);color:var(--accent)}
+.sh-l{right:auto;left:var(--gut)}
 .sh-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 var(--gut)}
 .fc-post{padding:var(--inset) 0;border-bottom:1px solid var(--line)}
 .fc-post .po-tx{margin-top:4px}
@@ -3322,6 +3342,9 @@ function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh')
   s.style.height='max(180px,calc('+Math.round(vv.height)+'px - '+gap+'))';s.style.bottom='auto';s.style.top='calc('+Math.round(vv.offsetTop)+'px + env(safe-area-inset-top,0px) + 8px)';
   // 剛叫出鍵盤：正在回覆的那一則留言捲到看得到的地方
   var t=!was&&s.querySelector('.fc.to'),o=t&&s.querySelector('.sh-body');if(o){var r=t.getBoundingClientRect(),q=o.getBoundingClientRect();if(r.bottom>q.bottom-8)o.scrollTop+=Math.min(r.bottom-q.bottom+8,r.top-q.top-8);else if(r.top<q.top)o.scrollTop+=r.top-q.top-8;}}
+// 篩選面板裡搜尋發行商：點了就把這一組捲到面板最上面，找到的才不會被鍵盤蓋住
+document.addEventListener('focusin',function(e){var t=e.target,g=t&&t.closest&&t.closest('.sh .fg');if(!g||t.tagName!=='INPUT')return;
+  [80,450].forEach(function(ms){setTimeout(function(){var b=g.closest('.sh-body');if(document.activeElement===t&&b)b.scrollTop+=g.getBoundingClientRect().top-b.getBoundingClientRect().top-8;},ms);});});
 (function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',sheetFit);vv.addEventListener('scroll',sheetFit);
   document.addEventListener('focusin',function(){setTimeout(sheetFit,60);setTimeout(sheetFit,350);});document.addEventListener('focusout',function(){setTimeout(sheetFit,120);setTimeout(sheetFit,450);});})();
 // 底部面板（.sh）可以拉：往下拉收起來；標了 data-full 的（留言）往上拉變滿版，滿版再往下拉回原本的高度，拉得夠低才收。

@@ -4,8 +4,7 @@ export const measure=()=>{const o=[];const nm=e=>{const c=typeof e.className==="
  while(n=w.nextNode()){if(!n.data.trim())continue;const e=n.parentElement,cs=getComputedStyle(e);if(cs.visibility==="hidden"||cs.display==="none"||e.closest("svg,.sr,.hwk-c,.pf-stat,.gen,.av,style,script,[aria-hidden=true] .gt"))continue;
   const g=document.createRange();g.selectNodeContents(n);const q=g.getBoundingClientRect();if(!q.width)continue;let scroll=false,clamp=false;
   for(let a=e;a&&a.id!=="root";a=a.parentElement){const c=getComputedStyle(a),k=a.getBoundingClientRect();if(/auto|scroll/.test(c.overflowX)){scroll=true;break;}
-   if(c.overflowX==="hidden"||c.overflowX==="clip"){if(c.textOverflow==="ellipsis"||c.webkitLineClamp!=="none"){if(a.closest("button,.tab,.seg")&&!a.closest(".item,.hwk-c,.po-film,.fav-c")&&a.scrollWidth>a.clientWidth+1)add("ell",a);clamp=c.webkitLineClamp!=="none";break;}if(a.matches(".lk-hd .cut")&&q.top>=k.bottom-2)break;if(q.right>k.right+2||q.bottom>k.bottom+4||q.top<k.top-4||q.left<k.left-2){add("cut",e);break;}}}
-  // 「幫我挑一部」旁邊的標題（.lk-hd .cut）：放不下的整段換到下一行收掉，是設計好的；橫向切到一半照樣算
+   if(c.overflowX==="hidden"||c.overflowX==="clip"){if(c.textOverflow==="ellipsis"||c.webkitLineClamp!=="none"){if(a.closest("button,.tab,.seg")&&!a.closest(".item,.hwk-c,.po-film,.fav-c")&&a.scrollWidth>a.clientWidth+1)add("ell",a);clamp=c.webkitLineClamp!=="none";break;}if(q.right>k.right+2||q.bottom>k.bottom+4||q.top<k.top-4||q.left<k.left-2){add("cut",e);break;}}}
   // 限制行數的字（overflow:hidden）放在可以左右滑的那一排裡：露出一半是正常的，不算跑出畫面
   for(let a=e;!scroll&&a&&a.id!=="root";a=a.parentElement)scroll=/auto|scroll/.test(getComputedStyle(a).overflowX);
   if(!scroll&&(q.right>innerWidth+1||q.left<-1))add("off",e);
