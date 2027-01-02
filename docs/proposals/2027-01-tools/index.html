@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>徽章實驗台</title>
+<meta name="claude:search" content="片刻徽章的實驗頁：同一枚立體徽章左右對照，左邊是現在的樣子，右邊加上細紋或鏡頭外的樹影。可以換徽章、用滑桿調深淺，也會顯示每秒幾格。">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b1020;color:#eef1fa;font:16px/1.55 "Noto Sans TC","PingFang TC",system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:20px 16px 48px;display:grid;gap:24px}
+h1{font-size:28px;line-height:1.15;margin:0}h2{font-size:15px;margin:0 0 8px;color:#b9c2dc;font-weight:600}
+#st{position:relative;width:100%;max-width:520px;aspect-ratio:1;margin:auto;border-radius:20px;background:#141b33;overflow:hidden}
+.bx-cv{display:block;width:100%!important;height:100%!important;touch-action:pan-y;outline-offset:-4px}
+#st.wait::after{content:"讀取中…";position:absolute;inset:0;display:grid;place-items:center;color:#b9c2dc}
+#line{position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:none}#line::before{content:"";position:absolute;left:21px;top:0;bottom:0;width:2px;background:#fff}
+#st:not([data-mode=split]) :is(#line,.tag){display:none}
+.tag{position:absolute;bottom:12px;font-size:14px;padding:2px 10px;border-radius:8px;background:#0b1020cc;pointer-events:none}.l{left:12px}.r{right:12px}
+.ctl{display:grid;gap:20px;align-content:start}.row{display:flex;flex-wrap:wrap;gap:8px}
+button[data-k]{min-height:44px;padding:0 14px;border:1px solid #3a466e;border-radius:12px;background:none;color:inherit;font:inherit}button[aria-pressed=true]{background:#eef1fa;color:#0b1020;border-color:#eef1fa;font-weight:600}
+#num{margin:10px 0 0;font-size:14px;color:#b9c2dc;text-align:left}.lil-gui{--width:100%;--font-size:14px;--widget-height:28px;--row-height:40px;--name-width:34%;border-radius:12px;overflow:hidden}
+@media(min-width:860px){main{grid-template-columns:520px 1fr}h1{grid-column:1/-1}}
+</style></head><body><main><h1>徽章實驗台</h1>
+<div><div id="st"><div id="line" role="slider" tabindex="0" aria-label="對照線" aria-valuemin="0" aria-valuemax="100"></div><span class="tag l">現在</span><span class="tag r">加上去</span></div><p id="num"></p></div>
+<div class="ctl">
+<section><h2>徽章</h2><div class="row"><button data-k="id" data-v="ama">阿嬤講的話</button><button data-k="id" data-v="hist">歷史不忘</button><button data-k="id" data-v="trans">跨性別現身日</button><button data-k="id" data-v="first">第一個片刻</button><button data-k="id" data-v="moon">第五場</button></div></section>
+<section><h2>加哪一種</h2><div class="row"><button data-k="kind" data-v="grain">細紋</button><button data-k="kind" data-v="leaf">樹影</button><button data-k="kind" data-v="both">兩種都加</button></div></section>
+<section><h2>怎麼看</h2><div class="row"><button data-k="mode" data-v="raw">現在</button><button data-k="mode" data-v="split">左右對照</button><button data-k="mode" data-v="fx">加上去</button></div></section>
+<div id="gui"></div></div></main><script type="module" src="lab.js"></script></body></html>
