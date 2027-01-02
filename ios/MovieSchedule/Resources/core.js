@@ -503,8 +503,10 @@
     posterLight: () => posterLight,
     posterOver: () => posterOver,
     posterReady: () => posterReady,
+    posterSetNow: () => posterSetNow,
     posterSrc: () => posterSrc,
     posterTint: () => posterTint,
+    posterWriteKey: () => posterWriteKey,
     prefetchPosters: () => prefetchPosters,
     profileColor: () => profileColor,
     profileInk: () => profileInk,
@@ -8427,8 +8429,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var WALL_LANGS = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }, { id: "bg", label: "橫式海報" }];
   var wallLang = (x) => x.b ? "bg" : x.l === "zh" ? x.r === "TW" ? "zh-TW" : "zh" : !x.l ? "none" : x.l === "en" || x.l === "ja" || x.l === "ko" ? x.l : "other";
-  async function giftWallInfo(imdb, fresh = false) {
-    const r = await socialCall("gift-wall", fresh ? { imdb, fresh: true } : { imdb });
+  async function giftWallInfo(imdb, fresh = false, tm = 0) {
+    const r = await socialCall("gift-wall", { imdb, ...fresh ? { fresh: true } : {}, ...tm ? { tm } : {} });
     if (r.status === 429) throw new Error("今天查圖的次數到上限了，可以先不配圖");
     if (r.status !== 200 || !r.data) throw new Error("海報暫時讀不到，可以先不配圖");
     return { list: r.data.list || [], tmdb: Number(r.data.tmdb) || 0 };
@@ -9392,6 +9394,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!y) return k;
     return overSubNear(k, y) || (o && o.ry && Math.abs(y - o.ry) > 1 ? `${k}|${y}` : k);
   }
+  function posterWriteKey(title, release, id) {
+    const k = overWriteKey(title, release), y = overYear(release);
+    if (!y || k !== communityKey(filmTitle(title)) || identOverNow[k]) return { m: k };
+    const twin = (filmIxNow && filmIxNow.by[k] || []).some((x) => x.fid !== id && !!x.year && Math.abs(x.year - y) > 1);
+    return twin ? { m: `${k}|${y}`, ...overNow[k] && overNow[k].length ? { g: overNow[k] } : {} } : { m: k };
+  }
+  var posterSetNow = (title, release) => posterOverNow[overKeyOf(title, release)] || "";
   function overApplies(title, release) {
     return overKeyOf(title, release) === communityKey(filmTitle(title));
   }
@@ -9418,8 +9427,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const cf = catalogHit(title, release);
     return cf && /^tt\d+$/.test(cf.id) ? { id: cf.id, name: cf.o || cf.title, year: cf.y } : null;
   }
-  function noteGenreOver(title, codes, poster, ident, release) {
-    const k = overWriteKey(title, release);
+  function noteGenreOver(title, codes, poster, ident, release, key) {
+    const k = key || overWriteKey(title, release);
     const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {}, fw: {} });
     const job = prev.then((o) => {
       const n = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw, cb: o.cb, ev: o.ev };
@@ -9449,14 +9458,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       posterOverNow = { ...posterOverNow };
       if (poster) posterOverNow[k] = poster;
       else delete posterOverNow[k];
-      for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) delete m[key];
+      for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key2 of Object.keys(m)) delete m[key2];
     }
     if (ident !== void 0) {
       identOverNow = { ...identOverNow };
       if (ident) identOverNow[k] = ident;
       else delete identOverNow[k];
-      for (const key of Object.keys(ratingsMem)) delete ratingsMem[key];
-      for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) delete m[key];
+      for (const key2 of Object.keys(ratingsMem)) delete ratingsMem[key2];
+      for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key2 of Object.keys(m)) delete m[key2];
     }
     delete communityMem[k];
   }
@@ -10052,7 +10061,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.02-2351",
+    version: "2027.01.03-0158",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -684,8 +684,8 @@ async function imgbbRemove(env, del) {
     return !!(r.ok && d && (d.status_code === 200 || (d.success && d.success.code === 200)));
   } catch (_) { return false; }
 }
-async function giftWall(env, sql, token, imdb, fresh) {
-  const k = "img4:" + imdb; // img2 = 多記了海報的地區（中文要分得出臺灣版）；img3 = 不再只留前 240 張；img4 = 多了背景圖（橫的，b: 1）
+async function giftWall(env, sql, token, imdb, fresh, tm = 0) { // tm：照 TMDB 編號找（管理員換海報用，imdb 可以是空的）
+  const k = "img4:" + (tm ? "tm" + tm : imdb); // img2 = 多記了海報的地區（中文要分得出臺灣版）；img3 = 不再只留前 240 張；img4 = 多了背景圖（橫的，b: 1）
   const hit = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
   // fresh：使用者剛到 TMDB 補了海報，要重抓；同一部片五分鐘內抓過就不再抓（免得被拿來一直打 TMDB）
   if (hit && Date.now() - hit.at < (fresh ? 5 * 60e3 : 7 * 864e5)) return JSON.parse(hit.v);
@@ -701,11 +701,11 @@ async function giftWall(env, sql, token, imdb, fresh) {
     if (!r.ok) throw new Error("tmdb " + r.status);
     return r.json();
   };
-  const mv = ((await get("/find/" + imdb + "?external_source=imdb_id")).movie_results || [])[0];
+  const mv = tm ? { id: tm } : ((await get("/find/" + imdb + "?external_source=imdb_id")).movie_results || [])[0];
   let list = [];
   if (mv && mv.id) {
     // 順便記下這部片在 TMDB 的編號（給「到 TMDB 上傳海報」的連結用）
-    sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "tmid:" + imdb, String(mv.id), Date.now());
+    if (!tm) sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "tmid:" + imdb, String(mv.id), Date.now());
     const rank = (l, r) => (l === "zh" && r === "TW" ? -1 : (() => { const i = ["zh", "", "en", "ja", "ko"].indexOf(l); return i < 0 ? 9 : i; })());
     const imgs = await get("/movie/" + mv.id + "/images");
     list = (imgs.posters || [])
@@ -2737,8 +2737,13 @@ export async function social(hub, path, b, ip = "") {
     // 記錄特典時挑圖：這部片在 TMDB 上的海報（要登入，免得被拿來大量查）
     const token = String(hub.env.TMDB_TOKEN || "").trim();
     if (!token) return json({ error: "no tmdb" }, 503);
-    if (!/^tt\d{6,10}$/.test(String(b.imdb || ""))) return json({ error: "bad request" }, 400);
+    const tm = isAdmin && Number.isInteger(b.tm) && b.tm > 0 && b.tm < 1e9 ? b.tm : 0, tt = /^tt\d{6,10}$/.test(String(b.imdb || ""));
+    if (!tt && !tm) return json({ error: "bad request" }, 400);
     try {
+      if (tm) {
+        const list = tt ? await giftWall(hub.env, sql, token, b.imdb, !!b.fresh) : [];
+        return json({ ok: true, list: list.length ? list : await giftWall(hub.env, sql, token, "", !!b.fresh, tm), tmdb: tm });
+      }
       const tmid = () => { const r = sql.exec("SELECT v FROM genre_find WHERE k = ?", "tmid:" + b.imdb).toArray()[0]; return r ? Number(r.v) || 0 : 0; };
       let list = await giftWall(hub.env, sql, token, b.imdb, !!b.fresh);
       // 之前存的清單沒有記 TMDB 編號：重抓一次補上（一部片只會發生一次）

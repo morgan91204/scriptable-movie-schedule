@@ -23,4 +23,11 @@ eq("拿掉但 ImgBB 沒刪成功：變成要手動刪", [await call("upload-drop
 eq("刪好了：不再待處理", [(await call("upload-rm-done", { id: 2 })).st, await n()], [200, 0]);
 eq("刪掉紀錄", (await call("upload-forget", { id: 2 })).st, 200);
 for (const op of ["upload-drop", "upload-keep", "upload-forget", "upload-swap"]) eq(`${op}：已經沒有的，說已經處理過`, await call(op, { id: 2, url: "a" }).then((x) => [x.st, x.error]), [404, "這張已經處理過了"]);
+// 換海報挑圖：管理員可以照 TMDB 編號找（TMDB 沒連到 IMDb 編號的片）；一般人帶了也不算
+hub.env.TMDB_TOKEN = "x"; const asks = [];
+globalThis.fetch = async (u) => { asks.push(String(u)); return new Response(JSON.stringify(/\/find\//.test(u) ? { movie_results: [] } : { posters: [{ file_path: "/a.jpg", iso_639_1: "en", iso_3166_1: "US" }, { file_path: "/tw.jpg", iso_639_1: "zh", iso_3166_1: "TW" }] })); };
+eq("IMDb 編號找不到，照 TMDB 編號找，台灣版排前面", await call("gift-wall", { imdb: "tt1234567", tm: 783740 }).then((x) => [x.list.map((y) => y.p), x.tmdb]), [["/tw.jpg", "/a.jpg"], 783740]);
+eq("只有 TMDB 編號也可以", (await call("gift-wall", { imdb: "", tm: 783740 })).list.length, 2);
+boss = false;
+eq("一般人只能照 IMDb 編號", [(await call("gift-wall", { imdb: "", tm: 783740 })).st, (await call("gift-wall", { imdb: "tt1234567", tm: 783740 })).list], [400, []]);
 console.log(bad ? `${bad} 項沒過` : "全部通過"); process.exit(bad ? 1 : 0);

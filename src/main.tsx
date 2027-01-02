@@ -5,7 +5,7 @@
 import { SOCIALS, socialIcon } from "./brand";
 import { readLetterboxd, lbxListText, lbxNote, LBX_NOTE_MAX, letterboxdCsv, letterboxdWatchCsv, type ExportWatch, ExportListRow, backupCsv, ExportEntry, ExportPick, ExportPost, type LbxList } from "./lbx";
 import type { LbxItem, LbxWant } from "./lbx";
-import { loadYearRatings, yearCatchUp, withYr, normTitle as lbxNorm } from "./core";
+import { overKeyOf, posterSetNow, posterWriteKey, loadYearRatings, yearCatchUp, withYr, normTitle as lbxNorm } from "./core";
 import { h, Fragment, GenPoster, Page, Section, Item, Chips, Chip, Button, Search, Seg, PickRow, Note, Para, Loading, Empty, Hero, RateMark, FestMark, AbroadLine, FestRow, Steps } from "./jsx";
 import { lucide, emojiIcon, toggleIcon } from "./icons";
 import type { RatingBadge, HeroLine, HeroSeg, Link } from "./jsx";
@@ -10144,18 +10144,90 @@ class App {
       </Page>
     );
   }
+  /** 管理員挑圖（特典換圖、換海報）共用的語言分組：st.lang 是現在看的那一組，那一組沒有圖時先看 first → 中文（臺灣）→ 中文 → 全部。回傳這一組的圖 */
+  wallShow(st: { wall: WallPoster[]; lang: string }, first: string): WallPoster[] {
+    const has = (id: string) => !!id && st.wall.some((x) => wallLang(x) === id);
+    if (st.lang !== "all" && !has(st.lang)) st.lang = [first, "zh-TW", "zh"].find(has) || "all";
+    return st.wall.filter((x) => st.lang === "all" || wallLang(x) === st.lang);
+  }
+  wallLangs(st: { wall: WallPoster[]; lang: string }): string | null {
+    const langs = WALL_LANGS.map((x) => ({ ...x, n: st.wall.filter((w) => wallLang(w) === x.id).length })).filter((x) => x.n)
+      .sort((a, b) => (b.id === "bg" ? 1 : 0) - (a.id === "bg" ? 1 : 0)); // 橫式海報排在「全部」後面，跟記特典一樣
+    return langs.length > 1 ? (
+      <div class="gw-langs" role="radiogroup" aria-label="海報語言">
+        {[{ id: "all", label: "全部", n: st.wall.length }, ...langs].map((x) => (
+          <button type="button" role="radio" class={"gw-l" + (x.id === st.lang ? " on" : "")} aria-checked={x.id === st.lang ? "true" : "false"} onTap={() => { st.lang = x.id; this.toTop = true; }}>{esc(x.label)}<i>{x.n}</i></button>
+        ))}
+      </div>
+    ) : null;
+  }
+  /** 管理員換一部片的海報：列出這部片在 TMDB 的直式海報，點一張先跟現在的並排比較，按「換成這張」全站才換（使用者同意的，2027-01-02）。
+   *  只能挑同一個電影編號底下的圖，不收網址。done = 換好之後要回到哪裡 */
+  async adminPosterView(title: string, release: string, st: { imdb: string; wall: WallPoster[]; lang: string; err: string; cur: string; asked: boolean }, done: () => void): Promise<string> {
+    if (!release) release = releaseOf(title) || ""; // 跟讀海報時用同一個上映年，寫的和讀的才是同一筆
+    if (!st.asked) {
+      await dataReady();
+      const io = identOverOf(title, release), [cur, tt, tmu] = await Promise.all([
+        moviePoster(title, undefined, undefined, release || undefined).catch(() => ""),
+        io && io.id ? io.id : filmImdbId(filmTitle(title), release || undefined).catch(() => ""),
+        tmdbMovieUrl(filmTitle(title), release || undefined).catch(() => ""),
+        Promise.race([loadFilmIndex().catch(() => null), sleep(4000)]), // 先讀，換的時候要看有沒有同名的別部片
+      ]);
+      const tm = Number((tmu.match(/\/movie\/(\d+)/) || [])[1]) || (catalogHit(title, release || undefined) || { tmdb: 0 }).tmdb || 0;
+      st.cur = cur; st.imdb = tt; st.err = "";
+      if (!tt && !tm) st.err = "現在查不到這部片是哪一部。重試還是不行，再用「海報不是這部片」選出來。";
+      else { try { st.wall = (await giftWallInfo(tt, true, tm)).list.filter((x) => !x.b); } catch (_) { st.err = "TMDB 的海報暫時讀不到，請稍後再試。"; } }
+      st.asked = true;
+    }
+    const at = (/^https:\/\/image\.tmdb\.org\/t\/p\/\w+(\/[\w.-]+)$/.exec(st.cur) || [])[1] || "", show = this.wallShow(st, "zh-TW"), fixed = posterSetNow(title, release);
+    const big = at ? giftImg(at, "w780") : st.cur;
+    const set = async (p: string, cmp = false) => { // p 空的 = 改回自動；cmp = 從並排比較那一頁按的：連那一頁一起關
+      if (this.postBusy) return;
+      this.postBusy = true; this.busyMark(true);
+      let to: { m: string; g?: number[] } = { m: overKeyOf(title, release || undefined) };
+      try {
+        if (p) {
+          if (!filmIndexReady()) { await Promise.race([loadFilmIndex(), sleep(15000)]).catch(() => null); if (!filmIndexReady()) throw new Error("電影資料還沒讀好，先沒有換，請再按一次"); } // 還分不出有沒有同名的別部片，不可以先寫
+          to = posterWriteKey(title, release || undefined, st.imdb);
+        }
+        await this.sync().admin(to.g ? { op: "genre-apply", m: to.m, g: to.g, p } : { op: "poster-set", m: to.m, p });
+      }
+      catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return; }
+      finally { this.postBusy = false; this.busyMark(false); }
+      noteGenreOver(title, to.g || null, p, undefined, release || undefined, to.m);
+      await this.ui.toast(p ? "海報換好了" : "已改回自動的海報");
+      if (cmp) this.stack.pop();
+      this.stack.pop();
+      done();
+    };
+    return (
+      <Page title="換海報" subtitle={esc(title)} noTabs onBack={() => this.back()}>
+        <div class="ag-top">
+          <div class="ag-now">
+            {st.cur ? <button class="ag-pic" aria-label="放大現在的海報" onTap={() => this.go(() => this.photoView([big], 0, true))}><img src={posterSrc(st.cur)} alt="" /><span aria-hidden="true">{lucide("zoom-in", 15)}</span></button> : <span class="gl-none" aria-hidden="true">{lucide("image", 28)}</span>}
+            <div class="ag-tx"><span class="gl-txt"><b>{esc(title)}</b><span>{st.cur ? "現在的海報" : "現在沒有海報"}</span><em>{fixed ? "管理員指定" : "自動"}</em></span></div>
+          </div>
+          {this.wallLangs(st)}
+        </div>
+        {show.length ? (
+          <Section hint="圖片來自 TMDB。換了之後全站都會更新。">
+            <div class="gw">
+              {show.map((x) => <button class={"gw-i" + (x.p === at ? " on" : "")} aria-pressed={x.p === at ? "true" : "false"} onTap={() => { if (x.p !== at) return st.cur ? this.go(() => this.adminGiftCmpView(big, x, () => set(x.p, true))) : set(x.p); }} aria-label="選這張海報"><img src={giftImg(x.p, "w342")} alt="" loading="lazy" /></button>).join("")}
+            </div>
+          </Section>
+        ) : <Note kind={st.err ? "warn" : undefined} text={st.err || "TMDB 上找不到這部片的海報。"} />}
+        {st.err ? <Button label="重試" onTap={() => { st.asked = false; }} /> : null}
+        {fixed ? <Section><Item icon="↩️" title="改回自動的海報" chevron={false} onTap={() => set("")} /></Section> : null}
+      </Page>
+    );
+  }
   /** 管理員幫一筆特典換圖：那部片在 TMDB 上的海報與背景圖、上傳照片、或不配圖。點了就換。
    *  現在的圖固定在標題列下面（往下找圖時一直看得到，點了看大圖）；語言篩選跟記特典同一套分組。st 由開這一頁的人建立，篩選、看大圖回來時沿用（查圖有每天的次數上限，不重查） */
   async adminGiftImgView(g: Gift & { uname: string }, st: { imdb: string; wall: WallPoster[]; lang: string }): Promise<string> {
     let err = "";
     if (!st.imdb) st.imdb = await filmImdbId(g.title).catch(() => "");
     if (st.imdb && !st.wall.length) { try { st.wall = (await giftWallInfo(st.imdb)).list; } catch (e) { err = String((e as Error)?.message || e); } }
-    const imdb = st.imdb, wall = st.wall.map((x) => ({ ...x, g: wallLang(x) }));
-    const langs = WALL_LANGS.map((x) => ({ ...x, n: wall.filter((w) => w.g === x.id).length })).filter((x) => x.n)
-      .sort((a, b) => (b.id === "bg" ? 1 : 0) - (a.id === "bg" ? 1 : 0)); // 橫式海報排在「全部」後面，跟記特典一樣
-    const has = (id: string) => langs.some((x) => x.id === id), now = wall.find((x) => x.p === g.img);
-    if (st.lang !== "all" && !has(st.lang)) st.lang = now ? now.g : has("zh-TW") ? "zh-TW" : has("zh") ? "zh" : "all";
-    const show = wall.filter((x) => st.lang === "all" || x.g === st.lang);
+    const imdb = st.imdb, wall = st.wall, now = wall.find((x) => x.p === g.img), show = this.wallShow(st, now ? wallLang(now) : "");
     const set = async (img: string, cmp = false) => { // cmp = 從並排比較那一頁按的：連那一頁一起關
       try { await social("gift-admin-img", { id: g.id, img, imdb }); g.img = img; this.giftMem = null; await this.ui.toast(img ? "已換圖" : "已改成不配圖"); if (cmp) this.stack.pop(); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
@@ -10176,13 +10248,7 @@ class App {
               </label>
             </div>
           </div>
-          {langs.length > 1 ? (
-            <div class="gw-langs" role="radiogroup" aria-label="海報語言">
-              {[{ id: "all", label: "全部", n: wall.length }, ...langs].map((x) => (
-                <button type="button" role="radio" class={"gw-l" + (x.id === st.lang ? " on" : "")} aria-checked={x.id === st.lang ? "true" : "false"} onTap={() => { st.lang = x.id; this.toTop = true; }}>{esc(x.label)}<i>{x.n}</i></button>
-              ))}
-            </div>
-          ) : null}
+          {this.wallLangs(st)}
         </div>
         {wall.length ? (
           <Section hint={(cur ? "點一張先跟現在的圖並排比較，確定了才換。" : "點一張就會換上去。") + "上傳的照片會直接換上去，算在這筆特典主人的名下，不分享給別人。"}>
@@ -16590,6 +16656,7 @@ class App {
             </Section>
             <Section title="哪裡不對？" hint={admin ? "你是管理員，選好之後按「套用」會直接更新全站。" : "送出後由管理員確認，核可後全站都會更新。謝謝你幫忙。"}>
               <Item icon="🖼" title={hasPoster ? "海報不是這部片" : "幫這部片補海報"} onTap={() => { goStep("film"); this.genreFocus = "poster"; }} />
+              {admin ? <Item icon="🎞" title="換一張海報" onTap={() => { const st = { imdb: "", wall: [] as WallPoster[], lang: "", err: "", cur: "", asked: false }; return this.go(() => this.adminPosterView(title, release, st, finish), "讀取中…"); }} /> : null}
               <Item icon="⭐" title="評分、簡介、片長對到別部片" onTap={() => { goStep("film"); this.genreFocus = "rate"; }} />
               <Item icon="🏷" title={current.length ? "類別不對" : "幫這部片補類別"} onTap={() => goStep("genre")} />
               {admin && hasPoster ? <Item icon="🚫" title="拿掉目前的海報" subtitle="找不到正確的那一部、但目前的海報確定是別部片：先改顯示預設圖" chevron={false} onTap={async () => {

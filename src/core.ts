@@ -7630,8 +7630,8 @@ export interface WallPoster { p: string; l: string; r?: string; b?: 1 /* 橫式�
 export const WALL_LANGS: { id: string; label: string }[] = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }, { id: "bg", label: "橫式海報" }];
 export const wallLang = (x: WallPoster): string => (x.b ? "bg" : x.l === "zh" ? (x.r === "TW" ? "zh-TW" : "zh") : !x.l ? "none" : x.l === "en" || x.l === "ja" || x.l === "ko" ? x.l : "other");
 /** 這部片在 TMDB 上的海報清單，和它在 TMDB 的編號（0 = 不知道）。fresh = 剛去 TMDB 補了圖，請伺服器重抓 */
-export async function giftWallInfo(imdb: string, fresh = false): Promise<{ list: WallPoster[]; tmdb: number }> {
-  const r = await socialCall("gift-wall", fresh ? { imdb, fresh: true } : { imdb });
+export async function giftWallInfo(imdb: string, fresh = false, tm = 0 /* 管理員換海報：IMDb 編號在 TMDB 上找不到時，照已經認定的 TMDB 編號找 */): Promise<{ list: WallPoster[]; tmdb: number }> {
+  const r = await socialCall("gift-wall", { imdb, ...(fresh ? { fresh: true } : {}), ...(tm ? { tm } : {}) });
   if (r.status === 429) throw new Error("今天查圖的次數到上限了，可以先不配圖");
   if (r.status !== 200 || !r.data) throw new Error("海報暫時讀不到，可以先不配圖");
   return { list: (r.data.list || []) as WallPoster[], tmdb: Number(r.data.tmdb) || 0 };
@@ -8545,6 +8545,17 @@ export function overWriteKey(title: string, release?: string): string {
   if (!y) return k;
   return overSubNear(k, y) || (o && o.ry && Math.abs(y - o.ry) > 1 ? `${k}|${y}` : k);
 }
+/** 管理員只換海報時要寫到哪裡。平常跟 overWriteKey 一樣；但只換海報、只改類別都不會記上映年，所以還有同名的別部片、片名鍵上又沒有分得出年份的認定時，
+ *  另外記在「片名鍵|上映年」，別部片才不會跟著換。g = 原本從片名鍵套用到這部片的類別，要一起帶過去（有了自己那一筆就不再看片名鍵）。
+ *  id = 這部片的 IMDb 編號；要先等 loadFilmIndex */
+export function posterWriteKey(title: string, release: string | undefined, id: string): { m: string; g?: number[] } {
+  const k = overWriteKey(title, release), y = overYear(release);
+  if (!y || k !== communityKey(filmTitle(title)) || identOverNow[k]) return { m: k };
+  const twin = ((filmIxNow && filmIxNow.by[k]) || []).some((x) => x.fid !== id && !!x.year && Math.abs(x.year - y) > 1);
+  return twin ? { m: `${k}|${y}`, ...(overNow[k] && overNow[k].length ? { g: overNow[k] } : {}) } : { m: k };
+}
+/** 管理員現在指定的海報（TMDB 路徑；"-" = 指定不顯示；空的 = 沒有指定，用自動找到的） */
+export const posterSetNow = (title: string, release?: string): string => posterOverNow[overKeyOf(title, release)] || "";
 /** 片名鍵上的那筆管理員認定適不適用這部片（同名、上映年差超過一年的是另一部片，不適用；另外有那一年自己的認定時也不適用）。
  *  認定時有記上映年（ry）、這次也知道上映年才比；任一邊不知道就照舊適用 */
 export function overApplies(title: string, release?: string): boolean {
@@ -8573,8 +8584,8 @@ async function identOver(title: string, release?: string): Promise<IdentOver | n
 }
 /** 管理員剛套用了一部片的類別（和海報）：這台先記下來（清單、篩選、海報馬上跟著變），也清掉這部片記著的統計。
  *  poster：undefined = 海報不動；字串 = 換成這張（TMDB 路徑），空字串 = 拿掉覆蓋 */
-export function noteGenreOver(title: string, codes: number[] | null, poster?: string, ident?: IdentOver | null, release?: string): void {
-  const k = overWriteKey(title, release);
+export function noteGenreOver(title: string, codes: number[] | null, poster?: string, ident?: IdentOver | null, release?: string, key?: string /* 伺服器寫在哪個鍵（posterWriteKey）；沒給就照 overWriteKey */): void {
+  const k = key || overWriteKey(title, release);
   const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {}, fw: {} } as OverAll);
   const job = prev.then((o) => {
     const n: OverAll = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw, cb: o.cb, ev: o.ev };

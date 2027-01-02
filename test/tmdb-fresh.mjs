@@ -84,6 +84,12 @@ eq("比台灣上映年晚一年以上的年份不收（不然會被當成配錯�
 // 海報
 const pg = (list) => async () => ({ posters: list.map((x) => ({ file_path: x })) });
 eq("原本那張還在：不換", await checkPoster(pg(["/new.jpg", "/old.jpg"]), { id: 5, poster_path: "/new.jpg" }, "/old.jpg"), "/old.jpg");
+{ // 台灣版優先：只在「原本的不是台灣版、現在的主海報是台灣版」時換
+  const P2 = { "/tw.jpg": ["zh", "TW"], "/tw2.jpg": ["zh", "TW"], "/cn.jpg": ["zh", "CN"], "/hk.jpg": ["zh", "HK"], "/ja.jpg": ["ja", "JP"], "/no.jpg": [null, null] };
+  const all = async () => ({ posters: Object.entries(P2).map(([p, [l, r]]) => ({ file_path: p, iso_639_1: l, iso_3166_1: r })) }), t = (old, now) => checkPoster(all, { id: 5, poster_path: now }, old);
+  eq("簡體、香港、日文、沒有字的 → 台灣版：換", await Promise.all(["/cn.jpg", "/hk.jpg", "/ja.jpg", "/no.jpg"].map((o) => t(o, "/tw.jpg"))), ["/tw.jpg", "/tw.jpg", "/tw.jpg", "/tw.jpg"]);
+  eq("原本就是台灣版、或主海報不是台灣版：不換", await Promise.all([t("/tw.jpg", "/tw2.jpg"), t("/tw.jpg", "/cn.jpg"), t("/ja.jpg", "/cn.jpg")]), ["/tw.jpg", "/tw.jpg", "/ja.jpg"]);
+}
 eq("不在了：換成現在的；都沒有：空的（呼叫的地方留舊的）", [await checkPoster(pg(["/new.jpg"]), { id: 5, poster_path: "/new.jpg" }, "/old.jpg"), await checkPoster(pg([]), { id: 5 }, "/old.jpg")], ["/new.jpg", ""]);
 const PO = { "海上花|2026": "/s.jpg", "海上花|2022": "/s.jpg", "別片|2026": "/z.jpg", "別片|2010": "/y.jpg" }, RA = { "海上花|2022": { tm: 45935, id: "tt0156587" }, "別片|2010": { tm: 1, id: "tt1" } };
 eq("海上花|2026：同片名、同一張海報的那一筆", posterFilm("海上花|2026", PO, RA, () => null).tm, 45935);

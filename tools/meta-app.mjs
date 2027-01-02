@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 
 /** 只有資料流程用的欄位（查詢時間、比對的依據、查過沒有的記號）。列「要拿掉的」而不是「要留的」：
  *  以後 meta.mjs 新增欄位時，忘了改這裡只會讓檔案大一點，不會讓手機少一樣資料 */
-export const FLOW_ONLY = ["seen", "imv", "ima", "imn", "imk", "imp", "ipa", "ipa2", "ipp", "ipq", "ada", "atq", "ha", "hk", "rda", "rta", "rds", "rdn", "pbl", "pba", "pok", "pev", "peq", "tma", "tv", "eni", "ira", "gq", "gk", "cbq", "cba"];
+export const FLOW_ONLY = ["seen", "imv", "ima", "imn", "imk", "imp", "ipa", "ipa2", "ipp", "ipq", "ada", "atq", "ha", "hk", "rda", "rta", "rds", "rdn", "pbl", "pba", "pok", "pev", "peq", "tma", "tv", "eni", "ira", "gq", "gk", "cbq", "cba", "twp", "twa"];
 const TT = /^tt\d+$/;
 
 /** meta.json 的內容 → { app, cast }。cast 的每一筆跟著電影編號走；同一個編號有好幾個片名時，用最近還在片單上的那一筆 */

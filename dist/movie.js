@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-2351
+// @movie-schedule-app 電影行程 v2027.01.03-0158
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1249,7 +1249,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .gw-langs::-webkit-scrollbar{display:none}
 .gw-l{flex:none;padding:7px 12px;border-radius:var(--r-full);background:var(--chip);color:var(--fg);font-size:var(--t-sub2);white-space:nowrap}
 .gw-l i{font-style:normal;margin-left:5px;font-size:var(--t-cap);color:var(--fg2);font-variant-numeric:tabular-nums}
-.gw-l.on{background:var(--accent-bg);color:#fff;font-weight:600}.gw-l.on i{color:rgba(255,255,255,.85)}
+.gw-l.on{background:var(--accent-bg);color:#fff;font-weight:600}.gw-l.on i{color:rgba(255,255,255,.92)}
 .gw-tip{padding:8px var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
 .gw-tm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:4px var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
 .gw-tm button{padding:5px 0;font-size:var(--t-foot);font-weight:600;color:var(--accent)}
@@ -4212,6 +4212,7 @@ var CHANGELOG = [
       { kind: "better", text: "記特典選海報圖時，「背景圖」改叫「橫式海報」" },
       { kind: "better", text: "貼文的文字不再另外匯出到公開的 GitHub，只留統計數字；隱私權政策同步更新" },
       { kind: "better", text: "社群：只評分的那一列，分數跟其他貼文對齊了；片名太長會換行，不再被截掉" },
+      { kind: "better", text: "海報：有台灣版的，會自動換成台灣版，不再停在簡體或其他地區的版本" },
       { kind: "better", text: "貼文的大頭貼和海報對齊了，間隔也放寬；看片的日期、影城、跟誰看移到片名下面" }
     ]
   },

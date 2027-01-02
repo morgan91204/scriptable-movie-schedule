@@ -105,12 +105,15 @@ export function stripRating(rec, keepYear = false) {
   if (!keepYear) { delete rec.y; rec.yq = 1; }
   rec.gq = 1; rec.mq = 1; rec.o = 3; rec.pq = 2; rec.oq = 1; // 問過了：其他步驟不要馬上又去問
 }
-/** 這張海報還要不要用。原本那張還在 TMDB 就不換；不在了才換成現在的主海報；都沒有回傳空字串（先留舊的再試）。tm 是問到的那一部 */
+const isTw = (x) => !!x && x.iso_639_1 === "zh" && x.iso_3166_1 === "TW";
+/** 這張海報還要不要用。原本那張還在 TMDB 就不換，只有一個例外：原本的不是台灣版、現在的主海報是台灣版，就換成台灣版（使用者同意的，2027-01-02）；
+ *  不在了才換成現在的主海報；都沒有回傳空字串（先留舊的再試）。d 是問到的那一部（要用 language=zh-TW 問，主海報才會是台灣的那一張） */
 export async function checkPoster(get, d, old) {
   const now = IMG.test(d.poster_path || "") ? d.poster_path : "";
   if (!old || now === old) return now;
   const all = await get(`/movie/${d.id}/images`);
-  if (((all || {}).posters || []).some((x) => x && x.file_path === old)) return old;
+  const list = (all || {}).posters || [], of = (p) => list.find((x) => x && x.file_path === p), had = of(old);
+  if (had) return isTw(of(now)) && !isTw(had) ? now : old;
   return now;
 }
 /** TMDB 上這一部沒有連到我們記的 IMDb 編號、評分總表也沒有 TMDB 編號的：海報就是從這個編號來的（同一張圖），直接寫明。只有這一部 */

@@ -8,6 +8,7 @@ import { execFile } from "node:child_process";
 import { buildSync } from "esbuild";
 import { loadKnown, atCodeOf, atCodeCandidates } from "./film-id.mjs";
 import { findFilm, hintFilm, hintOf } from "./find-film.mjs";
+import { checkPoster } from "./tmdb-fresh.mjs";
 import { cleanIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
 import { DOMParser } from "linkedom";
 
@@ -297,6 +298,16 @@ async function useHint(e, hint) {
     e.ha = now; e.hk = hk; stat.byHint = (stat.byHint || 0) + 1;
   } catch (_) { stat.fail++; }
 }
+/** TMDB 的海報：第一次抓到時常常還沒有台灣版，之後補上了就換過去（規則在 checkPoster）。照認定的編號問，一天一次；海報換了別張就馬上再問 */
+async function twPoster(e, title) {
+  const old = (/^https:\/\/image\.tmdb\.org\/t\/p\/\w+(\/[\w.-]+)$/.exec(e.p || "") || [])[1], tm = e.im && e.pe && e.pe.id === e.im.id ? Number(e.pe.tm) || 0 : 0;
+  if (!TMDB_TOKEN || !old || !tm || (e.twp === old && e.twa && now - e.twa < DAY)) return;
+  try {
+    const p = await checkPoster(tmdbGet, await tmdbGet(`/movie/${tm}?language=zh-TW`), old);
+    if (p && p !== old) { e.p = e.imp = "https://image.tmdb.org/t/p/w500" + p; stat.twPoster = (stat.twPoster || 0) + 1; console.log(`海報換成現在的主海報：${title}（${old} → ${p}）`); }
+    e.twp = p || old; e.twa = now;
+  } catch (_) { stat.fail++; }
+}
 async function refresh(m) {
   const k = core.normTitle(m.title);
   if (!k) return;
@@ -577,6 +588,7 @@ async function refresh(m) {
   if (thumbKey && !(e.tn && String(e.t || "").indexOf(thumbKey) >= 0)) { delete e.p; stat.thumbDropped = (stat.thumbDropped || 0) + 1; }
   if (e.ipp && io && io.nt) { delete e.imp; e.p = e.ipp; }
   if (e.imp && (!e.p || /ytimg\.com|m\.media-amazon\.com/.test(e.p))) { if (e.p !== e.imp) stat.tmdbPoster = (stat.tmdbPoster || 0) + 1; e.p = e.imp; }
+  await twPoster(e, m.title);
 }
 const queue = todo.slice();
 await Promise.all(Array.from({ length: 3 }, async () => {
