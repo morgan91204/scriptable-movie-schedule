@@ -30,7 +30,7 @@ import { setTabBar, setPageTop, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPu
 import { storeUrl, testOpen, APP_ID } from "./stores";
 import type { FilmIdent } from "./core";
 import { loadMeta, filmIdOf } from "./core";
-import { showNowOf } from "./core";
+import { showNowOf, type ShowNow } from "./core";
 import { showGroups, pendGroups, kindVotes, kindPick, kindWord, showAction, showKey, type ShowGroup, type ShowPend } from "./show-review";
 import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
 import { nowLinkQuery, nowLinkRead, nowLinkTitle, NOW_SHOWS_MAX, type NowLink, type NowShow } from "./nowlink";
@@ -16584,10 +16584,10 @@ class App {
   srAsk = ""; // 正在問：drop = 不採用、其他 = 要拿掉標示的那一組
   srBusy = false;
   srOrder: string[] = []; // 從審核頁點進電影頁時的順序：回來重讀後照舊
-  srMem: Record<string, { labels: (string | null)[]; url: string } | null> = {}; // 這一組現在寫什麼（null = 讀不到）
+  srMem: Record<string, { now: ShowNow[]; url: string } | null> = {}; // 這一組現在寫什麼（null = 讀不到）
   srOpen(): void { this.srQ = null; this.srOrder = []; this.srMem = {}; this.srReset(); this.go(() => this.adminShowsView(), "讀取中…"); }
   srReset(): void { this.srKind = null; this.srOff = []; this.srAsk = ""; this.toTop = true; }
-  async srNow(g: ShowGroup): Promise<{ labels: (string | null)[]; url: string } | null> {
+  async srNow(g: ShowGroup): Promise<{ now: ShowNow[]; url: string } | null> {
     const k = g.list.map(showKey).join();
     if (this.srMem[k] === undefined) this.srMem[k] = await Promise.race([showNowOf(g.list).catch(() => null), sleep(8000).then(() => null)]);
     return this.srMem[k];
@@ -16621,11 +16621,11 @@ class App {
     if (!g) return page(<>{await this.noneCard({ t: "都處理完了", x: "有新的回報會列在這裡。", fan: false })}{done}</>);
     const x0 = g.list[0], t = x0.title || x0.k, [now, src] = await Promise.all([this.srNow(g), moviePoster(t).catch(() => "")]);
     if (q[1]) this.srNow(q[1]).catch(() => undefined); // 下一組先讀好，按下去不用等
-    const votes = kindVotes(g.list), kind = this.srKind ?? kindPick(votes), isOn = (x: ShowId) => this.srOff.indexOf(showKey(x)) < 0, use = g.list.filter(isOn);
-    const label = (x: ShowPend): string | null | undefined => (now ? now.labels[g.list.indexOf(x)] : undefined);
-    const word = (x: ShowPend) => { const l = label(x); return l == null ? l : labelEvent(l)[0] || "一般場"; };
-    const act = showAction(kind, use.map(word), g.list.length), words = Array.from(new Set((use.length ? use : g.list).map(word))), known = words.filter((w): w is string => !!w), same = !!kind && !!use.length && !act.ok;
-    const gone = g.list.filter((x) => label(x) === null), notes = Array.from(new Set(g.list.flatMap((x) => x.x)));
+    const isOn = (x: ShowId) => this.srOff.indexOf(showKey(x)) < 0, use = g.list.filter(isOn), votes = kindVotes(use.length ? use : g.list), kind = this.srKind ?? kindPick(use);
+    const at = (x: ShowPend): ShowNow | null => (now ? now.now[g.list.indexOf(x)] : null), label = (x: ShowPend): string => { const n = at(x); return n && "label" in n ? n.label : ""; };
+    const word = (x: ShowPend) => { const l = label(x); return l ? labelEvent(l)[0] || "一般場" : ""; };
+    const act = showAction(kind, use.map(word), g.list.length), known = Array.from(new Set((use.length ? use : g.list).map(word))).filter(Boolean), same = !!kind && !!use.length && !act.ok;
+    const lost = (why: string) => g.list.filter((x) => { const n = at(x); return !!n && "why" in n && n.why === why; }), gone = lost("gone"), many = lost("many"), notes = Array.from(new Set(g.list.flatMap((x) => x.x)));
     const halls: { name: string; list: ShowPend[] }[] = []; // 同一個廳別版本的放一排
     for (const x of g.list) { const l = label(x), name = l ? labelEvent(l)[1] || "一般場" : x.l || "一般場", h = halls.find((y) => y.name === name); if (h) h.list.push(x); else halls.push({ name, list: [x] }); }
     const next = (rest: ShowPend[], skip = false) => { const l = (this.srQ || []).filter((y) => y !== g); this.srQ = skip ? [...l, g] : [...pendGroups(rest), ...l]; this.srReset(); };
@@ -16660,7 +16660,7 @@ class App {
           ))}
         </Section>
         {!now ? <><Note kind="warn" text="讀不到這間影城現在的場次，沒辦法比對。" /><Button kind="secondary" label="再讀一次" onTap={() => { this.srMem = {}; }} /></>
-          : gone.length ? <Note kind="warn" text={`現在的場次表${gone.length < g.list.length ? `沒有 ${gone.map((x) => x.t).join("、")}` : `沒有這${g.list.length > 1 ? "幾" : "一"}場`}，可能演完了，或改了時間。`} /> : null}
+          : <>{many.length ? <Note kind="warn" text={`${many.map((x) => x.t).join("、")} 同一時間不只一場，分不出是哪一場，標了也不會顯示。`} /> : null}{gone.length ? <Note kind="warn" text={`現在的場次表${gone.length < g.list.length ? `沒有 ${gone.map((x) => x.t).join("、")}` : `沒有這${g.list.length > 1 ? "幾" : "一"}場`}，可能演完了，或改了時間。`} /> : null}</>}
         <Section title="標成什麼">
           <div class="gr-same">
             <div><b class={same ? "ok" : undefined}>{esc(same ? `✓ 現在就是${kindWord(kind)}` : known.length ? `${known.join("、")} → ${kind ? kindWord(kind) : "？"}` : kind ? kindWord(kind) : "還沒選")}</b><small>{esc(votes.map((v) => `${v.n} 人說${v.id === "no" ? "不是特別場" : `是${kindWord(v.id)}`}`).join("、"))}</small>{notes.map((n) => <small class="sv-say">{esc(`「${n}」`)}</small>)}</div>
@@ -16685,7 +16685,7 @@ class App {
         </Section>
         {ask ? this.askDlg({ title: "拿掉這個標示？", text: `《${ask.list[0].title || ask.list[0].k}》的 ${ask.list.length} 場會照影城原本寫的顯示。`, ok: "拿掉", onCancel: () => { this.srAsk = ""; }, onOk: async () => {
           this.srAsk = "";
-          try { await this.srSend("show-set", ask.list, ""); const ids = ask.list.map(showKey); this.srOn = this.srOn.filter((x) => ids.indexOf(showKey(x)) < 0); await this.ui.toast("已拿掉標示"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+          try { await this.srSend("show-set", ask.list, ""); this.srOrder = (this.srQ || []).map((x) => x.id); this.srQ = null; /* 伺服器會一起清掉這幾場的回報：返回時重讀 */ const ids = ask.list.map(showKey); this.srOn = this.srOn.filter((x) => ids.indexOf(showKey(x)) < 0); await this.ui.toast("已拿掉標示"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
         } }) : null}
       </Page>
     );

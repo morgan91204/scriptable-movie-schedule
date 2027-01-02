@@ -59,5 +59,6 @@ await p.locator("#root .item", { hasText: "已經標好的" }).click(); await p.
 ok("標好的列得出來", (await p.locator("#root .item").count()) === 4, await text());
 await p.locator("#root .item", { hasText: "映後座談場" }).click(); ok("拿掉先問", !sent.some((q) => q.op === "show-set" && q.e === "")); await p.locator(".dlg .danger[data-act]").click(); await p.locator("#root .item", { hasText: "映後座談場" }).waitFor({ state: "detached" });
 ok("拿掉標示送出", last().op === "show-set" && last().e === "" && last().s[0].title === "西元0年", last());
+const n1 = sent.filter((q) => q.op === "shows").length; await p.locator("#root .bar .back").click(); await p.getByText("都處理完了").waitFor(); ok("拿掉標示後返回會重讀", sent.filter((q) => q.op === "shows").length === n1 + 1);
 ok("沒有程式錯誤", !errs.length, errs);
 await b.close(); console.log(bad ? `${bad} 項沒過` : "全部通過"); process.exit(bad ? 1 : 0);

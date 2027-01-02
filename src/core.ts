@@ -3675,14 +3675,25 @@ function showSpot(x: ShowId, versions: Version[], whole = true): number {
   const same = at.filter((i) => showLabel(versions[i].label) === x.l || showLabel(versions[i].label, true) === x.l); // 來源本來就寫著自訂名稱的，套用前後拆出來的廳別不同，兩種都比
   return same.length === 1 ? same[0] : same.length === 0 && at.length === 1 && whole ? at[0] : -1;
 }
-/** 這幾場（同一間影城、同一天、同一部片）現在畫面上的版本標籤：null = 場次表沒有這一場（或分不出是哪一場）。整天讀不到就丟錯，不當成沒有 */
-export async function showNowOf(list: ShowId[]): Promise<{ labels: (string | null)[]; url: string }> {
+/** 一場現在的樣子：label = 畫面上的版本標籤；gone = 場次表沒有這一場；many = 同一時間有好幾場，分不出是哪一場 */
+export type ShowNow = { label: string } | { why: "gone" | "many" };
+/** 這幾場在這一天的片單上現在寫什麼。影城把一部片分成好幾列時一列一列找，跟顯示時（showMark）一樣；片名上的場次種類也先補到標籤，跟電影頁一樣 */
+export function showNowIn(list: ShowId[], movies: Movie[]): ShowNow[] {
+  const x0 = list[0], rows = movies.filter((m) => sameMovieKey(m.title) === x0.k || (!!x0.i && showTt(m.title) === x0.i));
+  const forms = rows.map((m) => { const ev = eventLabels(m.title, m.versions); return [formatLabels(m.title, ev), ev].map((v) => showMark(x0.c, x0.d, m.title, v)); });
+  return list.map((x): ShowNow => {
+    const hit = forms.map((f) => { for (const v of f) { const i = showSpot(x, v); if (i >= 0) return v[i].label; } return ""; }).filter(Boolean);
+    if (hit.length && hit.every((l) => labelEvent(l)[0] === labelEvent(hit[0])[0])) return { label: hit[0] };
+    return { why: forms.some((f) => f[0].some((v) => v.times.indexOf(x.t) >= 0)) ? "many" : "gone" };
+  });
+}
+/** 審核頁用：list 是同一間影城、同一天、同一部片。整天讀不到就丟錯，不當成沒有 */
+export async function showNowOf(list: ShowId[]): Promise<{ now: ShowNow[]; url: string }> {
   const x0 = list[0], c = (await loadCinemas().catch(() => EXTRA)).find((c) => c.id === x0.c);
   if (!c) throw new Error("no cinema");
-  const r = await moviesOf(c, x0.d);
+  const [r] = await Promise.all([moviesOfRaw(c, x0.d), loadOverAll().catch(() => null)]);
   if (!r.movies.length) throw new Error("no movies");
-  const vs = r.movies.filter((m) => sameMovieKey(m.title) === x0.k || (!!x0.i && showTt(m.title) === x0.i)).flatMap((m) => m.versions);
-  return { labels: list.map((x) => { const i = showSpot(x, vs); return i < 0 ? null : vs[i].label; }), url: r.sourceUrl || c.url };
+  return { now: showNowIn(list, zhMovies(r.movies)), url: r.sourceUrl || c.url };
 }
 /** 套上管理員認定的場次標示：同一個版本裡只有幾場是的，拆成兩排。沒有要改的原樣傳回。
  *  廳別版本對不上時（兩個來源寫法不同、影城換了廳），那個時間只有一場才算；whole = versions 是這間影城這部片的全部版本，不是就不猜 */

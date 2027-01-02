@@ -568,6 +568,7 @@
     showKindOf: () => showKindOf,
     showMark: () => showMark,
     showMinute: () => showMinute,
+    showNowIn: () => showNowIn,
     showNowOf: () => showNowOf,
     showOver: () => showOver,
     showWhen: () => showWhen,
@@ -4740,16 +4741,30 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const same = at.filter((i) => showLabel(versions[i].label) === x.l || showLabel(versions[i].label, true) === x.l);
     return same.length === 1 ? same[0] : same.length === 0 && at.length === 1 && whole ? at[0] : -1;
   }
+  function showNowIn(list, movies) {
+    const x0 = list[0], rows = movies.filter((m) => sameMovieKey(m.title) === x0.k || !!x0.i && showTt(m.title) === x0.i);
+    const forms = rows.map((m) => {
+      const ev = eventLabels(m.title, m.versions);
+      return [formatLabels(m.title, ev), ev].map((v) => showMark(x0.c, x0.d, m.title, v));
+    });
+    return list.map((x) => {
+      const hit = forms.map((f) => {
+        for (const v of f) {
+          const i = showSpot(x, v);
+          if (i >= 0) return v[i].label;
+        }
+        return "";
+      }).filter(Boolean);
+      if (hit.length && hit.every((l) => labelEvent(l)[0] === labelEvent(hit[0])[0])) return { label: hit[0] };
+      return { why: forms.some((f) => f[0].some((v) => v.times.indexOf(x.t) >= 0)) ? "many" : "gone" };
+    });
+  }
   async function showNowOf(list) {
     const x0 = list[0], c = (await loadCinemas().catch(() => EXTRA)).find((c2) => c2.id === x0.c);
     if (!c) throw new Error("no cinema");
-    const r = await moviesOf(c, x0.d);
+    const [r] = await Promise.all([moviesOfRaw(c, x0.d), loadOverAll().catch(() => null)]);
     if (!r.movies.length) throw new Error("no movies");
-    const vs = r.movies.filter((m) => sameMovieKey(m.title) === x0.k || !!x0.i && showTt(m.title) === x0.i).flatMap((m) => m.versions);
-    return { labels: list.map((x) => {
-      const i = showSpot(x, vs);
-      return i < 0 ? null : vs[i].label;
-    }), url: r.sourceUrl || c.url };
+    return { now: showNowIn(list, zhMovies(r.movies)), url: r.sourceUrl || c.url };
   }
   function showMark(c, d, title, versions, whole = true) {
     const day = showNow[`${c}|${d}`];
@@ -10021,7 +10036,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.02-1153",
+    version: "2027.01.02-1159",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

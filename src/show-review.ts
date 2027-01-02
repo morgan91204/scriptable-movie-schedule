@@ -18,12 +18,15 @@ export function kindVotes(list: ShowPend[]): { id: string; n: number }[] {
   for (const x of list) for (const k of Object.keys(x.e)) by[k] = Math.max(by[k] || 0, x.e[k]);
   return Object.keys(by).map((id) => ({ id, n: by[id] })).sort((a, b) => b.n - a.n);
 }
-/** 預設選哪一種：最多人說的；一樣多就不選，讓管理員自己決定 */
-export const kindPick = (v: { id: string; n: number }[]): string => (v.length && !(v[1] && v[1].n === v[0].n) ? v[0].id : "");
+/** 預設選哪一種：每一場最多人說的都一樣才選。只要有一場是一樣多人說，就不選，讓管理員自己決定 */
+export function kindPick(list: ShowPend[]): string {
+  const best = list.map((x) => { const n = Math.max(...Object.values(x.e)), k = Object.keys(x.e).filter((y) => x.e[y] === n); return k.length === 1 ? k[0] : ""; });
+  return best.length && best.every((k) => k === best[0]) ? best[0] : "";
+}
 /** 標上去之後畫面會寫的字 */
 export const kindWord = (e: string): string => (e === "no" ? "一般場" : showKindName(e));
-/** now = 這幾場現在寫的字（null = 場次表沒有這一場、undefined = 讀不到）。ok = 可不可以按 */
-export function showAction(e: string, now: (string | null | undefined)[], all: number): { label: string; ok: boolean } {
+/** now = 這幾場現在寫的字（空字串 = 不知道：讀不到、場次表沒有、或分不出是哪一場）。ok = 可不可以按 */
+export function showAction(e: string, now: string[], all: number): { label: string; ok: boolean } {
   if (!now.length) return { label: "至少留一場", ok: false };
   if (!e) return { label: "先選要標成什麼", ok: false };
   if (now.every((w) => w === kindWord(e))) return { label: "沒有要改的", ok: false };
