@@ -7593,7 +7593,7 @@ class App {
           <div class="po-who">{toProfile ? <button class="po-name" onTap={toProfile}>{this.nameMark(name, by)}</button> : <span class={"po-name" + (by || o.mine ? "" : " dim")}>{this.nameMark(name, by)}</span>}<em>{o.f1 ? <b class="po-f1">本片第一則</b> : null}{o.lock ? <i class="ic-em" aria-hidden="true">{lucide("lock", 12)}</i> : null}{esc(sub)}</em></div>
           {o.sp ? <span class="nt-sp">有雷</span> : null}
           {o.s ? <span class={"nt-score " + ratingTier("imdb", o.s)}>{o.s} 分</span> : null}
-          {o.menu ? <button class={"po-ib po-dots" + (open ? " on" : "")} aria-label="更多" aria-expanded={open ? "true" : "false"} onTap={(v: Record<string, string>) => { if (o.pre) o.pre(v); this.cardMenu = open ? "" : o.mark; }}><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button> : null}
+          {o.menu ? <button class={"po-ib po-dots" + (open ? " on" : "")} aria-label="更多" aria-expanded={open ? "true" : "false"} onTap={(v: Record<string, string>) => { if (o.pre) o.pre(v); this.cardMenu = open ? "" : o.mark; }}><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button> : o.s || o.sp ? <span class="po-ib" aria-hidden="true" /> /* 沒有「⋯」的位置留著，分數才會跟其他卡片對齊 */ : null}
         </div>
         {open && o.menu ? <div class="po-menu">{o.menu}</div> : null}
         {film ? (
