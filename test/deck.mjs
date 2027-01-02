@@ -1,0 +1,44 @@
+// 快速紀錄的選片（tools/deck.mjs）：併版本、同名不放、類別、分級、同系列一輪一部
+import fs from "node:fs";
+import { buildSync } from "esbuild";
+import { pool, groups, order, certOf, certOk, genreOut, ROUND } from "../tools/deck.mjs";
+let bad = 0;
+const ok = (name, yes, more = "") => { if (!yes) bad++; console.log((yes ? "✓ " : "✗ ") + name + (yes ? "" : "：" + JSON.stringify(more))); };
+const built = buildSync({ stdin: { contents: 'export { normTitle, baseTitle, communityKey, isMono, isAudio, comboLike, stripFormatWords, yearRatingKey } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"t"', IS_WEB: "false" } });
+const core = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
+const row = (name, release, k, c = 0) => ({ name, release, k, c }), countries = ["美國", "中華民國", "日本"];
+const ratings = {}, posters = {}, years = { 2020: [], 2024: [] };
+const add = (name, release, k, c, r) => { const key = core.yearRatingKey(name, release); years[release.slice(0, 4)].push(row(name, release, k, c)); if (r) { ratings[key] = { tm: Number(r.id.slice(2)), y: Number(release.slice(0, 4)), v: 1000, g: [18], ...r }; posters[key] = "/a.jpg"; } };
+add("甲片", "2020-01-01", 4e5, 0, { id: "tt1000001" });
+add("甲片(數位IMAX版)", "2024-02-01", 1e5, 0, { id: "tt1000001", y: 2020 });
+add("同名", "2020-03-01", 9e5, 1, { id: "tt1000002" });
+add("同名", "2024-03-01", 9e5, 1, { id: "tt1000003" });
+add("恐怖片", "2020-04-01", 9e5, 0, { id: "tt1000004", g: [27] });
+add("演唱會電影", "2020-04-01", 9e5, 0, { id: "tt1000005", g: [10402] });
+add("乙片黑白版", "2020-04-01", 9e5, 0, { id: "tt1000006" });
+add("《丙一》＋《丙二》連映", "2020-04-01", 9e5, 0, { id: "tt1000007" });
+add("沒認定的片", "2020-04-01", 9e5, 0, null);
+add("剛上映", "2024-12-30", 9e5, 0, { id: "tt1000008" });
+add("冷門台灣片", "2020-05-01", 4e4, 1, { id: "tt1000009" });
+const classics = [{ t: "鬼故事經典", y: 2001, id: "tt1000010", tm: 10, tw: 1 }, { t: "同名", y: 1999, id: "tt1000011", tm: 11 }];
+const all = pool({ core, years, countries, ratings, posters, classics, drop: {} }), t = all.map((f) => f.t);
+ok("重映、IMAX 照編號併成一部，票數相加", all.filter((f) => f.id === "tt1000001").length === 1 && all.find((f) => f.id === "tt1000001").tk === 5e5, all);
+ok("同名的兩部都不放，經典片撞名也不放", !t.includes("同名"), t);
+ok("黑白版、連映、沒認定的不放", !t.some((x) => /黑白|連映|沒認定/.test(x)), t);
+ok("drop 的不放", !pool({ core, years, countries, ratings, posters, drop: { tt1000001: "x" } }).some((f) => f.id === "tt1000001"));
+all.find((f) => f.id === "tt1000010").g = [27];
+const g = groups(all, "2025-01-05"), inAny = (id) => Object.values(g).some((l) => l.some((f) => f.id === id));
+ok("恐怖片、演唱會不放；人工核對的經典片不看類別", !inAny("tt1000004") && !inAny("tt1000005") && inAny("tt1000010"));
+ok("上映未滿 14 天不放、台灣片不到 5 萬票不進台灣那一組", !inAny("tt1000008") && !g.台.some((f) => f.id === "tt1000009"));
+ok("音樂劇情片、動畫可以", !genreOut([10402, 18]) && !genreOut([10402, 16]) && genreOut([99, 18]));
+const cert = (...c) => certOf({ release_dates: { results: [{ iso_3166_1: "US", release_dates: [{ certification: "R" }] }, { iso_3166_1: "TW", release_dates: c.map((certification) => ({ certification })) }] } });
+ok("分級：只看台灣；有一筆限制級就不放；R12 是輔12", cert("12+") === "12+" && cert("", "限制級") === "18" && cert("15+", "18+") === "18" && cert("R") === "18" && cert("R12") === "R12" && cert("", "") === "");
+ok("查不到分級：人工核對過才放，限制級核對過也不放", !certOk("", false) && certOk("", true) && certOk("6+", false) && !certOk("18", true));
+// 一輪 20 部、同系列不同輪
+const many = Array.from({ length: 120 }, (_, i) => ({ id: "tt2" + String(i).padStart(6, "0"), t: String.fromCharCode(0x4e00 + i * 7) + String.fromCharCode(0x5000 + i * 5) + "片", y: 2015, rel: "2016-01-01", v: 1e5 - i, g: [18], p: "/a.jpg", land: "美國", tk: 4e5, c: i < 4 ? 77 : 0 }));
+const out = order({ core, films: many, today: "2025-01-05", rounds: 5 }), ser = out.map((f, i) => (f.s ? Math.floor(i / ROUND) : -1)).filter((x) => x >= 0);
+ok("不重複、同一個系列一輪只有一部", new Set(out.map((f) => f.i)).size === out.length && ser.length === 4 && new Set(ser).size === 4, ser);
+// 人工核對的清單本身
+const x = JSON.parse(fs.readFileSync(new URL("../tools/deck-classics.json", import.meta.url), "utf8"));
+ok("經典片清單：編號不重複、格式對、片名鍵不重複", x.films.every((f) => /^tt\d{6,10}$/.test(f.id) && f.tm > 0 && f.y > 1920 && f.t) && new Set(x.films.map((f) => f.id)).size === x.films.length && new Set(x.films.map((f) => core.communityKey(f.t))).size === x.films.length);
+process.exit(bad ? 1 : 0);

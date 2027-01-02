@@ -170,6 +170,11 @@ export async function lists(ctx, op, b) {
       if (!ctx.canSee(sql, uid, u)) return json({ error: "private" }, 403);
     } else if (!uid) return need();
     const self = !!u && u.uid === uid;
+    // 「加入片單」的面板：只要每一份的名稱、部數、這部片在不在裡面
+    if (b.has && self) {
+      const [f] = filmsIn(ctx, [b.has], []);
+      return json({ ok: true, list: all(sql, "SELECT * FROM lists WHERE uid = ? ORDER BY up DESC", uid).map((r) => ({ code: r.code, t: r.t, nf: r.nf, ...(r.priv ? { priv: 1 } : {}), ...(f && filmsNow(ctx, filmsOf(r)).some((x) => sameFilm(x, f)) ? { on: 1 } : {}) })) });
+    }
     return json({ ok: true, self: !b.name || self, max: LIST_MAX, user: u ? ctx.userOut(u) : null, list: u ? listCards(ctx, u.uid, self) : [], ...(b.all && self ? { all: all(sql, "SELECT * FROM lists WHERE uid = ? ORDER BY up DESC", uid).map((r) => ({ t: r.t, x: r.x, films: filmsNow(ctx, filmsOf(r)) })) } : {}) });
   }
   // 挑進片單的片裡，哪幾部是自己設成「只有自己看得到」的（編輯時要提醒「會出現在片單」）
@@ -178,7 +183,7 @@ export async function lists(ctx, op, b) {
     const ks = (Array.isArray(b.films) ? b.films.slice(0, LIST_FILMS) : []).filter((f) => f && ctx.okKey(f.k));
     return json({ ok: true, pv: ks.filter((f) => one(sql, "SELECT 1 AS x FROM entries WHERE uid = ? AND k = ? AND priv = 1", uid, ctx.keyNow(sql, f.k, /^(tt|tm)\d/.test(f.i || "") ? f.i : ""))).map((f) => f.k) });
   }
-  if (["list-get", "list-save", "list-del", "list-like", "list-report"].indexOf(op) < 0) return null;
+  if (["list-get", "list-save", "list-add", "list-del", "list-like", "list-report"].indexOf(op) < 0) return null;
   const code = String(b.code || ""), r = CODE.test(code) ? one(sql, "SELECT * FROM lists WHERE code = ?", code) : null, owner = r ? userOf(sql, r.uid) : null;
   const show = (x) => {
     const mine = x.uid === uid, o = mine && me ? me : owner, films = filmsNow(ctx, filmsOf(x));
@@ -225,6 +230,19 @@ export async function lists(ctx, op, b) {
     if (!r) return gone();
     dropList(sql, r);
     return json({ ok: true });
+  }
+  // 一部片放進／拿出某一份：不用把整份送回來，兩台同時改也不會互相蓋掉。最後一部也拿得掉（留一份空的，不偷偷刪片單）
+  if (op === "list-add") {
+    if (!r) return gone();
+    const [f] = filmsIn(ctx, [b.film], []);
+    if (!f) return json({ error: "bad request" }, 400);
+    const old = filmsOf(r), same = (x) => sameFilm({ ...x, k: ctx.keyNow(sql, x.k, x.i) }, f), had = old.some(same);
+    if (had === !!b.on) return json({ ok: true, on: had, nf: r.nf });
+    if (b.on && old.length >= LIST_FILMS) return json({ error: "too many films" }, 422);
+    if (!ctx.quotaOk(sql, uid)) return json({ error: "too many" }, 429);
+    const next = b.on ? [...old, f] : old.filter((x) => !same(x)), nf = filmsNow(ctx, next).length;
+    sql.exec("UPDATE lists SET films = ?, nf = ?, up = ? WHERE id = ?", JSON.stringify(next), nf, Date.now(), r.id);
+    return json({ ok: true, on: !!b.on, nf });
   }
   // list-save：沒有代號 = 新增
   const line = (v) => ctx.cleanTitle(String(v || "").normalize("NFC"));

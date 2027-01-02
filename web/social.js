@@ -37,6 +37,7 @@ const COLORS = ["blue", "green", "orange", "red", "purple", "pink", "teal", "gra
 const RESERVED = /^(admin|administrator|root|system|official|moderator|片刻|站長|管理員|官方|客服|匿名)$/i;
 const NAME_RE = /^[\p{L}\p{N}_]{2,16}$/u;
 const RENAME_EVERY = 14 * 86400e3;
+const QUICK_DAY = 500; // 快速紀錄：一個帳號一天最多新增幾部
 const WRITES_MAX = 150, WRITES_WINDOW = 600e3; // 一個帳號 10 分鐘最多 150 次寫入（擋程式灌資料，一般人碰不到）
 const okKey = (m) => typeof m === "string" && m.length >= 1 && m.length <= 120;
 const okDate = (d) => d === "" || (typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && Date.parse(d) < Date.now() + 86400e3 && d >= "1900-01-01");
@@ -202,6 +203,7 @@ function schemaAll(sql) {
   // 動態上對「只有分數、沒發文」的紀錄按的讚（有貼文的讚就是那則貼文的推，存在評分伺服器）。uid = 那筆紀錄是誰的、by = 誰按的
   sql.exec("CREATE TABLE IF NOT EXISTS entry_likes (uid TEXT NOT NULL, k TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, k, by))");
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entry_likes') WHERE name = 'v'").toArray().length) sql.exec("ALTER TABLE entry_likes ADD COLUMN v INTEGER NOT NULL DEFAULT 1"); // v：1 推、-1 噓
+  sql.exec("CREATE TABLE IF NOT EXISTS quick_day (uid TEXT PRIMARY KEY, day INTEGER NOT NULL, n INTEGER NOT NULL)"); // 快速紀錄今天新增了幾部
   sql.exec("CREATE TABLE IF NOT EXISTS write_quota (uid TEXT PRIMARY KEY, start INTEGER NOT NULL, n INTEGER NOT NULL)");
   // 找場次的短連結（/s/代號）：只存查詢條件和勾的場次（nowlink 的參數），不存是誰分享的；同一份條件只給一個代號
   sql.exec("CREATE TABLE IF NOT EXISTS now_links (id TEXT PRIMARY KEY, q TEXT NOT NULL UNIQUE, at INTEGER NOT NULL)");
@@ -1003,6 +1005,7 @@ export function wipeRows(sql, uid) {
   meetWipe(sql, uid);
   listsWipe(sql, uid);
   sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);
+  sql.exec("DELETE FROM quick_day WHERE uid = ?", uid);
   sql.exec("DELETE FROM gifts WHERE uid = ?", uid);
   sql.exec("DELETE FROM year_tops WHERE uid = ?", uid);
   sql.exec("DELETE FROM year_grids WHERE uid = ?", uid);
@@ -2297,6 +2300,44 @@ export async function social(hub, path, b, ip = "") {
       }
       out.push(note ? "note:" + note : "ok");
     }
+    return json({ ok: true, list: out });
+  }
+  // 快速紀錄（規則在 docs/rules/record.md）：一批最多 15 部，整批算一次寫入；每個帳號一天最多新增 QUICK_DAY 部。
+  // 只新增、只改「單純」的那種紀錄（只標看過、沒有日期地點片友貼文特典，分數是這一頁自己剛給的或還沒有）；其他的回 have，不動。
+  // 同一批重送結果一樣。不發動態、不推播
+  if (op === "quick-set") {
+    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 15);
+    if (!rate || !items.length) return json({ error: "bad request" }, 400);
+    if (!quotaOk(sql, uid)) return json({ error: "too many" }, 429);
+    const day = Math.floor((Date.now() + 8 * 3600e3) / 864e5), used = () => (one(sql, "SELECT n FROM quick_day WHERE uid = ? AND day = ?", uid, day) || { n: 0 }).n;
+    const rowOf = (k) => one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", uid, k);
+    const out = []; let dirty = false;
+    for (const it of items) {
+      const title = cleanTitle(it && it.title), s = Number(it && it.s) || 0, seen = !!(it && it.seen);
+      if (!it || !okKey(it.m) || isTv(it.m) || !title || !Number.isInteger(s) || s < 0 || s > 10 || (s && !seen)) { out.push({ r: "bad" }); continue; }
+      const fid = okFid(it.fid, it.m), k = keyNow(sql, it.m, it.fid), old = rowOf(k), was = (Array.isArray(it.was) ? it.was : []).map(Number);
+      const now = (r) => { const e = rowOf(k); return { r, seen: e ? 1 : 0, s: e ? e.s : 0 }; };
+      if (!old && !seen) { out.push({ r: "ok", seen: 0, s: 0 }); continue; }
+      if (old) {
+        const plain = old.seen === "?" && !old.x && !old.loc && !old.wth && !old.more && !old.how && !one(sql, "SELECT 1 AS x FROM gifts WHERE uid = ? AND k = ? LIMIT 1", uid, k);
+        if (!plain || (old.s && old.s !== s && was.indexOf(old.s) < 0)) { out.push(now("have")); continue; }
+      } else {
+        if (used() >= QUICK_DAY) { out.push({ r: "full", seen: 0, s: 0 }); continue; }
+        sql.exec("INSERT INTO quick_day (uid, day, n) VALUES (?, ?, 1) ON CONFLICT(uid) DO UPDATE SET n = CASE WHEN day = excluded.day THEN n + 1 ELSE 1 END, day = excluded.day", uid, day);
+        // 先寫好「只有自己看得到」才送分數；時間排到三個月前，一次記很多部才不會洗掉追蹤者的動態
+        upsertEntry(sql, uid, k, title, { seen: "?", at: Date.now() - 90 * 864e5, priv: b.priv ? 1 : 0, fid });
+      }
+      if (old && b.priv && !old.priv) sql.exec("UPDATE entries SET priv = 1 WHERE uid = ? AND k = ?", uid, k); // 只會變得更隱私，不會把原本藏起來的變公開
+      try {
+        const had = old ? old.s : 0;
+        if (s !== had) { const r = await rate.vote(k, udev(uid), s, fid); if (r && r.error) { out.push(now("fail")); continue; } }
+        if (rowOf(k)) upsertEntry(sql, uid, k, title, { s, ...(seen ? {} : { seen: "" }), fid });
+        if (!s && had) actDrop(sql, uid, k);
+        dirty = true;
+      } catch (_) { out.push(now("fail")); continue; }
+      out.push(now("ok"));
+    }
+    if (dirty) { badgeDirty(sql, uid); hub.bump("act-seen"); }
     return json({ ok: true, list: out });
   }
   // 用過的大頭貼（最近 AVATAR_KEEP 張，含現在用的）：編輯個人檔案時可以點來換回，不用重新上傳
