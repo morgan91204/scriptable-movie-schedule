@@ -785,7 +785,26 @@ export class PushHub {
     }
     return { out, users };
   }
-  /** 資料流程每小時算一次「電影編號盤點」頁上等管理員處理的項目（tools/todo.mjs），這裡只管通知：
+  /** 「確認電影」的兩份清單，所有管理員共用：later = 先放著的（只有代號），done = 認定過是哪一部的（復原用：原本的類別和海報）。只記是哪一件，不記是誰按的、也沒有片友的資料。
+   *  later＋on：放著／拿回來；add：記一筆認定過的（同時從 later 拿掉）；drop：復原後拿掉那一筆 */
+  async auditMark(b) {
+    const okC = (c) => typeof c === "string" && /^(none|merge|split|combo)\|/.test(c) && c.length <= 260;
+    const m = (await this.state.storage.get("audit-mark")) || { later: [], done: [] };
+    if (okC(b.later)) {
+      m.later = m.later.filter((c) => c !== b.later);
+      if (b.on) m.later = [b.later, ...m.later].slice(0, 300);
+    } else if (b.add && okC(b.add.c)) {
+      const x = b.add, txt = (v, n) => String(v || "").slice(0, n);
+      if (!x.k || String(x.k).length > 120) return json({ error: "bad request" }, 400);
+      const g = (Array.isArray(x.g) ? x.g : []).map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < 1e5).slice(0, 12);
+      m.later = m.later.filter((c) => c !== x.c);
+      m.done = [{ c: x.c, k: String(x.k), t: txt(x.t, 120), name: txt(x.name, 120), ...(/^(tt|tm)\d{1,12}$/.test(x.i) ? { i: x.i } : {}), g, p: /^\/[\w.-]{5,60}$|^-$/.test(String(x.p || "")) ? String(x.p) : "", at: Date.now() }, ...m.done.filter((d) => d.c !== x.c)].slice(0, 100);
+    } else if (okC(b.drop)) m.done = m.done.filter((d) => d.c !== b.drop);
+    else return json({ error: "bad request" }, 400);
+    await this.state.storage.put("audit-mark", m);
+    return json({ ok: true, marks: m });
+  }
+  /** 資料流程每小時算一次「確認電影」頁上等管理員處理的項目（tools/todo.mjs），這裡只管通知：
    *  沒看過的項目才通知；一天最多一則、夜間不發（留到早上跟後來的併成一則）；第一次只記下來不通知。項目不在了 30 天後忘掉 */
   async todo(items) {
     const now = Date.now(), DAY = 86400e3;
@@ -804,14 +823,15 @@ export class PushHub {
     const fresh = [];
     for (const it of items) { if (!seen[it]) fresh.push(it); seen[it] = now; }
     for (const k of Object.keys(seen)) if (now - seen[k] > 30 * DAY) delete seen[k];
-    let queue = st ? Array.from(new Set([...wait, ...fresh])).filter((it) => items.indexOf(it) >= 0).slice(0, 500) : []; // 等通知的；已經處理掉的不用再提
+    const mk = await this.state.storage.get("audit-mark"), later = new Set((mk && mk.later) || []), off = (it) => later.has(it.startsWith("split|") ? it.replace(/\|[^|]*$/, "") : it); // 先放著的不通知（split 的代號多一個編號）
+    let queue = st ? Array.from(new Set([...wait, ...fresh])).filter((it) => items.indexOf(it) >= 0 && !off(it)).slice(0, 500) : []; // 等通知的；已經處理掉的不用再提
     const tw = new Date(now + 8 * 3600e3), day = tw.toISOString().slice(0, 10);
     let sent = 0;
     if (queue.length && !isNight(tw.getUTCHours()) && (!st || st.day !== day)) {
       const n = (re) => queue.filter((x) => re.test(x)).length;
-      const parts = [[n(/^combo\|/), "個連映場待指定"], [n(/^merge\|/), "部可以合併"], [n(/^split\|/), "部可以分開"], [n(/^none\|/), "部還沒有編號"], [n(/^tmdb\|/), "筆 TMDB 資料快到期"], [n(/^show\|/), "場特別場回報待審"]].filter((x) => x[0]).map((x) => x[0] + " " + x[1]);
+      const parts = [[n(/^combo\|/), "個連映場要選片"], [n(/^merge\|/), "組可能是同一部"], [n(/^split\|/), "部同名的要分開"], [n(/^none\|/), "部認不出是哪一部"], [n(/^tmdb\|/), "筆 TMDB 資料快到期"], [n(/^show\|/), "場特別場回報待審"]].filter((x) => x[0]).map((x) => x[0] + " " + x[1]);
       const sh = n(/^show\|/), only = sh === queue.length; // 只有特別場回報 → 直接開那一頁；兩種都有 → 管理員專區
-      await this.adminPush({ title: only ? "有新的特別場回報" : sh ? "管理員專區有新的待處理項目" : "電影編號盤點有新的待處理項目", body: parts.join("、"), url: only ? "/?tab=adminshows" : sh ? "/?tab=admin" : "/?tab=adminaudit", tag: "admin-todo" });
+      await this.adminPush({ title: only ? "有新的特別場回報" : sh ? "管理員專區有新的待處理項目" : "有新的電影要確認", body: parts.join("、"), url: only ? "/?tab=adminshows" : sh ? "/?tab=admin" : "/?tab=adminaudit", tag: "admin-todo" });
       sent = queue.length; queue = [];
       await this.state.storage.put("todo", { seen, wait: queue, day });
     } else await this.state.storage.put("todo", { seen, wait: queue, day: st ? st.day || "" : "" });
@@ -877,7 +897,7 @@ export class PushHub {
     if (path === "/mac/index") { await this.macSave(true); return json(idx); } // 資料流程每小時來拿一次：還沒存的順便存（沒有新的就不寫）
     // 資料流程每小時問一次 /mac/audit，auditRows 每次都把片單、特典、每個帳號的同步資料掃過一遍
     //    （帳號多了以後一次十幾萬列，算在每天的讀取額度裡）。算好的結果留 6 小時，期間直接給同一份；超過約 1 MB 就不存。
-    //    管理員的盤點頁（film-audit）不走這裡，照舊每次現算。
+    //    管理員的「確認電影」（film-audit）不走這裡，照舊每次現算。
     if (path === "/mac/audit") {
       const AUDIT_KEEP = 6 * 3600e3, AUDIT_MAX = 500000; // 存的是字串，一個字最多佔 2 bytes：50 萬字 ≈ 1 MB（單一筆的上限是 2 MB）
       const hit = await this.state.storage.get("auditmem");
@@ -1110,7 +1130,7 @@ export class PushHub {
       const text = JSON.stringify(b.data || {});
       if (text.length > 100000) return json({ error: "too large" }, 413);
       const data = JSON.parse(text);
-      // 管理員「電影編號盤點」補上的編號（fid-apply）只寫在伺服器這一份；裝置上那一份沒有，同步上來時不可以蓋掉：
+      // 管理員「確認電影」補上的編號（fid-apply）只寫在伺服器這一份；裝置上那一份沒有，同步上來時不可以蓋掉：
       // 同一個片名鍵、裝置那筆沒有正式編號（沒有或暫時的 k:）的，沿用伺服器上已經有的正式編號
       const old = await this.state.storage.get(ukey), cur = (old && Number(old.at)) || 0;
       // 附了依據的版本、伺服器上已經有更新的：退回最新那一份，由裝置合併後再傳。沒附的是舊版 App，照舊收下
@@ -1359,8 +1379,9 @@ export class PushHub {
       if (path === "/sync/users" && b.body && b.body.op === "film-audit") {
         // 盤點有使用者資料的片：片單、特典（社群資料表）加上每個帳號同步資料裡的收藏電影。只回片名和筆數
         const { out, users } = await this.auditRows();
-        return json({ ok: true, users, list: Object.values(out), merges: mergeLogList(this.state.storage.sql), late: (await this.state.storage.get("tmdb-late")) || [] });
+        return json({ ok: true, users, list: Object.values(out), marks: (await this.state.storage.get("audit-mark")) || { later: [], done: [] }, merges: mergeLogList(this.state.storage.sql), late: (await this.state.storage.get("tmdb-late")) || [] });
       }
+      if (path === "/sync/users" && b.body && b.body.op === "audit-mark") return this.auditMark(b.body);
       if (path === "/sync/users") return socialAdmin(this, b.body || {});
       // 用 QR Code 登入的電腦只能看名單：能加人的話，12 小時的期限就擋不住了
       if (path === "/sync/admins" && sess.qr && (b.body || {}).op !== "list") return json({ error: "這台是用 QR Code 登入的，要改名單請用手機操作" }, 403);
@@ -1385,7 +1406,7 @@ export class PushHub {
         if (result && result.more) filmNames(this.state.storage.sql, [].concat(result.more.votes || [], result.more.notes || [])); // 用量的明細：片名鍵換成看得懂的片名
         // 管理員改了「這部片是哪一部」（IMDb 認定）或指定了連映內容：馬上請資料流程重跑一次，評分、海報幾分鐘內就換過來，不用等下一個整點
         const bd = b.body || {};
-        if (result && !result.error && (((bd.op === "genre-apply" || bd.op === "ident-set") && bd.im) || (bd.op === "combo-set" && Array.isArray(bd.cb))) && this.env.GH_DISPATCH_TOKEN) {
+        if (result && !result.error && (((bd.op === "genre-apply" && bd.im) || bd.op === "ident-set") || (bd.op === "combo-set" && Array.isArray(bd.cb))) && this.env.GH_DISPATCH_TOKEN) {
           await this.startFlow("meta.yml");
           if (ratingsWant(bd)) await this.ratingsSoon().catch(() => {}); // 歷年電影：簡介、演職員、TMDB 評分在另一條流程
         }

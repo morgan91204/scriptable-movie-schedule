@@ -10,7 +10,7 @@ const adm = (steps = [], over = false) => ({ inn: true, go: async (p, d) => {
   for (const t of steps) { const has = new RegExp(`^${t.replace("#", "")}(（.*|公開|不公開)?$`); await p.locator(t[0] === "#" ? "#root .chip" : "#root .item.tap,#root .us-day").filter({ has: p.locator(t[0] === "#" ? ":scope" : ".title,b", { hasText: has }) }).or(p.locator("#root .chip", { hasText: has })).first().click(); await settle(p, 600); }
 } });
 export const ADMIN = {
-  admin: adm(), adminQueue: adm(["全部回報與審核"]), adminLists: adm(["全部回報與審核", "被檢舉的片單"]), adminAcc: adm(["帳號"]), adminAcc1: adm(["帳號", "小企鵝"]), adminAccRep: adm(["被檢舉的帳號", "大頭"]), adminUse: adm(["用量"]), adminUseOver: adm(["用量"], true), adminUseFeat: adm(["用量", "#功能"]), adminUseRec: adm(["用量", "#紀錄"]), adminUseSys: adm(["用量", "#系統"]),
+  admin: adm(), adminQueue: adm(["全部回報與審核"]), adminLists: adm(["全部回報與審核", "被檢舉的片單"]), adminAudit: adm(["確認電影"]), adminAsk: adm(["確認電影", "romyandmicheleshighschoolreunion"]), adminAuditStat: adm(["確認電影", "統計和明細"]), adminAcc: adm(["帳號"]), adminAcc1: adm(["帳號", "小企鵝"]), adminAccRep: adm(["被檢舉的帳號", "大頭"]), adminUse: adm(["用量"]), adminUseOver: adm(["用量"], true), adminUseFeat: adm(["用量", "#功能"]), adminUseRec: adm(["用量", "#紀錄"]), adminUseSys: adm(["用量", "#系統"]),
   adminTheme: adm(["徽章主題活動"]), adminTheme2: adm(["徽章主題活動", "歷史不忘"]), adminTheme3: adm(["徽章主題活動", "跨性別現身日"]), adminTheme4: adm(["徽章主題活動", "她的名字"]),
   adminRank: adm(["用量", "#紀錄", "全部排行"]), adminSubs: adm(["用量", "#系統", "開了通知的裝置"]), adminApp: adm(["手機 App"]), adminMore: adm(["用量", "#紀錄", "看過"]), adminData: adm(["用量", "#系統", "看過的紀錄"]), adminVotes: adm(["用量", "#系統", "評分總人次"]), adminQuota: adm(["用量", "#系統", "資料庫讀取"]), adminJoin: adm(["用量", "邀請明細", "成功加入"]),
 };
