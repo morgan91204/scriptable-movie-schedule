@@ -665,11 +665,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fg+.fg{margin-top:var(--gap-m)}
 .fg-h{display:flex;align-items:center;justify-content:space-between;min-height:var(--h-m);font-size:var(--t-foot)}
 .fg-h b{font-weight:600;color:var(--fg2)}.fg-h button{display:flex;align-items:center;min-height:var(--h-tap);color:var(--accent);font-size:var(--t-foot)}
-.fg .hint{margin:0 0 var(--gap-s);padding:0}.fg .field{margin:0 0 var(--gap-s);background-color:var(--chip)}
+.fg .hint{margin:0 0 var(--gap-s);padding:0}
 .fg-g .fs-c{min-width:0;padding:0 var(--gap-xs)}.fg-g .fs-c b{max-width:100%;font-size:var(--t-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fg-g.two,.fs2 .fg-g{grid-template-columns:repeat(2,1fr)}.fg-g.two .fs-c b{font-size:var(--t-foot)}
 .sh.fl.kb{max-height:none}
-.sh.kb .fg:last-child{min-height:70vh}
 .fg-rate{padding-bottom:var(--gap-s);border-bottom:1px solid var(--line)}.fg-rate .fs-c{height:var(--h-tap)}.fg-rate .hint{margin:var(--gap-s) 0 0;padding:0}
 .fs-c.on{background:var(--accent-bg);color:#fff}
 .fs-c.on small{color:#fff}
@@ -1020,6 +1019,21 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rp-foot{position:sticky;bottom:0;z-index:4;margin:var(--gap-m) calc(-1 * var(--gut)) 0;padding:8px var(--gut) calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .rp-foot .btn{margin-top:0;display:flex;align-items:center;justify-content:center}
 .rp-foot.off .btn{background:var(--chip);color:var(--fg2)}
+/* 確認電影（管理員）：一頁一個問題，下面固定三顆按鈕 */
+.au-top{padding:var(--inset)}.au-top b{display:block;font-size:var(--t-h3);line-height:1.35}.au-top p{margin:var(--gap-xs) 0 0;font-size:var(--t-sub);line-height:1.5;color:var(--fg2)}
+.au-deck{display:flex;margin-bottom:var(--gap-m)}.au-deck img{width:64px;height:96px;object-fit:cover;border-radius:var(--r-md);margin-right:-20px;box-shadow:0 0 0 2px var(--card);background:var(--chip)}
+.au-q,.au-sub,.au-card{overflow-wrap:anywhere}
+.au-q{margin:0 var(--inset) var(--gap-xs);font-size:var(--t-h3);line-height:1.35;font-weight:700}.au-sub{margin:0 var(--inset) var(--gap-m);font-size:var(--t-sub);line-height:1.5;color:var(--fg2)}
+.au-card{padding:var(--inset)}.au-card h2{margin:0 0 var(--gap-xs);font-size:var(--t-body);line-height:1.35;font-weight:600}.au-card p{margin:0 0 var(--gap-xs);font-size:var(--t-sub2);line-height:1.45;color:var(--fg2)}.au-card p.au-ok{color:var(--green-t)}
+.au-film{display:flex;gap:var(--inset)}.au-film>div{flex:1;min-width:0}.au-film>img,.au-film>.au-none{flex:none;width:112px;height:168px;object-fit:cover;border-radius:var(--r-md)}
+.au-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap-note)}.au-pair img,.au-pair .au-none{width:100%;max-width:130px;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r-md);margin-bottom:var(--gap-s)}.au-pair img{display:block}
+.au-none{display:flex;align-items:center;justify-content:center;background:var(--chip);color:var(--fg2);font-size:var(--t-foot)}
+.au-res{margin-top:var(--gap-note);padding-top:var(--gap-note);border-top:1px solid var(--line);font-size:var(--t-sub);line-height:1.5}.au-res small{display:block;font-size:var(--t-foot);color:var(--fg2)}.au-res button{display:inline;color:var(--accent);font-size:var(--t-sub);padding:6px 0;margin:-6px 0}
+.au-foot{position:sticky;bottom:0;z-index:4;margin:var(--gap-m) calc(-1 * var(--gut)) 0;padding:12px var(--gut) calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:grid;gap:var(--gap-s)}
+.au-foot .btn{margin:0;display:flex;align-items:center;justify-content:center;padding:12px 8px}.au-foot .btn.secondary{color:var(--fg);font-size:var(--t-call)}
+.au-two{display:flex;gap:var(--gap-s)}.au-two .btn{flex:1 1 0;min-width:0}
+.au-foot.bare{position:static;border:0;padding:0 var(--gut)}
+.au-said{display:flex;align-items:center;gap:var(--gap-note);min-height:var(--h-tap);padding:0 var(--inset);border-radius:var(--r-box);background:var(--chip);font-size:var(--t-sub);line-height:1.4}.au-said span{flex:1;min-width:0;padding:8px 0}.au-said button{flex:none;min-height:var(--h-tap);font-weight:600;color:var(--accent)}
 .rp-done{display:flex;flex-direction:column;align-items:center;gap:var(--gap-s);padding:48px var(--inset) 24px;text-align:center}
 .rp-done-ico{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent-bg);color:#fff}
 .rp-done-ico svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -3346,12 +3360,8 @@ function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh')
   if(!kb){if(s.style.top){s.style.top='';s.style.bottom='';s.style.height='';}return;}
   var gap='env(safe-area-inset-top,0px) - 8px';
   s.style.height='max(180px,calc('+Math.round(vv.height)+'px - '+gap+'))';s.style.bottom='auto';s.style.top='calc('+Math.round(vv.offsetTop)+'px + env(safe-area-inset-top,0px) + 8px)';
-  if(!was)fgTop();
   // 剛叫出鍵盤：正在回覆的那一則留言捲到看得到的地方
   var t=!was&&s.querySelector('.fc.to'),o=t&&s.querySelector('.sh-body');if(o){var r=t.getBoundingClientRect(),q=o.getBoundingClientRect();if(r.bottom>q.bottom-8)o.scrollTop+=Math.min(r.bottom-q.bottom+8,r.top-q.top-8);else if(r.top<q.top)o.scrollTop+=r.top-q.top-8;}}
-// 篩選面板裡搜尋發行商：點了（和鍵盤剛升起時）把這一組捲到面板最上面，找到的才不會被鍵盤蓋住
-function fgTop(){var a=document.activeElement,g=a&&a.tagName==='INPUT'&&a.closest('.sh .fg'),b=g&&g.closest('.sh-body');if(b)b.scrollTop+=g.getBoundingClientRect().top-b.getBoundingClientRect().top-8;}
-document.addEventListener('focusin',function(){setTimeout(fgTop,80);});
 (function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',sheetFit);vv.addEventListener('scroll',sheetFit);
   document.addEventListener('focusin',function(){setTimeout(sheetFit,60);setTimeout(sheetFit,350);});document.addEventListener('focusout',function(){setTimeout(sheetFit,120);setTimeout(sheetFit,450);});})();
 // 底部面板（.sh）可以拉：往下拉收起來；標了 data-full 的（留言）往上拉變滿版，滿版再往下拉回原本的高度，拉得夠低才收。

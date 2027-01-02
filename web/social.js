@@ -3042,7 +3042,8 @@ export function mergePlan(sql, from, to) {
   return { uids, both: both.length, gifts: all(sql, "SELECT id FROM gifts WHERE k = ?", from).map((g) => g.id) };
 }
 export function mergeLogAdd(sql, from, to, fid, data) {
-  if (!(data.uids.length + data.both + data.gifts.length + data.favs.length + data.devs.length + data.notes.length)) return;
+  // 沒搬到資料的第一次也記：之後寫的會被轉址帶過去，要留著紀錄才能復原（「再搬一次」沒搬到的不用再記）
+  if (!(data.uids.length + data.both + data.gifts.length + data.favs.length + data.devs.length + data.notes.length) && one(sql, "SELECT 1 AS x FROM move_log WHERE k_from = ? AND k_to = ?", from, to)) return;
   sql.exec("INSERT INTO move_log (k_from, k_to, fid, data, at) VALUES (?, ?, ?, ?, ?)", from, to, fid || "", JSON.stringify(data), Date.now());
 }
 /** 某一次合併（from → to）留下的紀錄，幾次的合在一起；沒有紀錄回 null（這個功能上線前合併的） */
