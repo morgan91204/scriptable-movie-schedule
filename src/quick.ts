@@ -102,3 +102,6 @@ export interface QuickApi {
   score: (n: number) => void; unseen: () => void; go: (i: number) => void; retry: () => void; next: () => void;
   msg: () => { text: string; bad?: boolean; act?: "retry" | "mine"; label?: string } | null;
 }
+
+/** 滑片時標題列寫什麼：[片名, 年份]。App 和 web/quick.ts 同一份 */
+export const quickHead = (s: QuickState): [string, string] => { const f = s.films[s.i]; return f ? [f.t, `${f.y}${s.priv ? "・只有自己看得到" : ""}`] : ["快速紀錄", ""]; };

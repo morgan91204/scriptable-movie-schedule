@@ -26,13 +26,16 @@ const start = async ({ set = {}, go = true, keep = "", url } = {}) => {
   if (go) { await tab(p, "個人頁"); await p.locator(".ls-none .btn").click(); await p.locator(".qd-st .btn").waitFor(); }
   return p;
 };
-const wait = (p, ms = 500) => p.waitForTimeout(ms), K = (p, k) => p.locator(`.qd-acts .q-${k}`).click(), on = (p, k) => p.locator(`.qd-acts .q-${k}`).getAttribute("aria-pressed").then((x) => x === "true"), name = (p) => p.locator(".qd-sl.now h2").innerText(), num = (p) => p.locator(".bar-right").innerText();
+const wait = (p, ms = 500) => p.waitForTimeout(ms), K = (p, k) => p.locator(`.qd-acts .q-${k}`).click(), on = (p, k) => p.locator(`.qd-acts .q-${k}`).getAttribute("aria-pressed").then((x) => x === "true"), name = (p) => p.locator(".qd-pg .bar-title .t").innerText(), num = (p) => p.locator(".bar-right").innerText();
 const begin = async (p) => { await p.locator(".qd-st .btn").click(); await p.locator(".qd-sl.now").waitFor(); await wait(p, 1800); }, next = async (p) => { await p.keyboard.press("ArrowRight"); await wait(p, 700); }, last = (p) => p.S.sent.at(-1)?.items ?? [], sets = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("movie-schedule:settings")));
 const runs = [];
 runs.push((async () => { // 記、改、先問
   const p = await start(); ok("開始頁", (await p.locator(".qd-st").innerText()).includes("這 20 部，有你看過的嗎？")); await begin(p);
   ok("第一部", (await name(p)) === FILMS[0].t && (await num(p)) === "1 / 20", await num(p));
+  await p.evaluate(() => { window.__top = document.querySelector(".qd-sl.now .qd-po").getBoundingClientRect().top; });
   await K(p, "seen"); ok("看過：點了跳出分數", (await on(p, "seen")) && (await p.locator(".qd-rp .cm-num").count()) === 10);
+  ok("分數在下面那一列換成 1～10，海報不動、不被蓋住", await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), a = r(".qd-sl.now .qd-po"); return !document.querySelector(".qd-acts").offsetParent && r(".qd-rp").top >= a.bottom && Math.abs(a.top - window.__top) < 1; }));
+  await p.locator(".qd-cl").click(); ok("收起分數：四顆按鈕回來，看過還在", (await p.locator(".qd-acts").isVisible()) && (await on(p, "seen"))); await K(p, "seen");
   await p.locator('.qd-rp [data-s="8"]').click(); await wait(p, 700); ok("給分後收起、顯示 8 分", (await p.locator(".qd-acts .q-seen b").innerText()) === "8 分" && !(await p.locator(".qd-rp").count()));
   await wait(p, 1500); ok("停手後送出一次：看過、8 分、公開", p.S.sent.length === 1 && !p.S.sent[0].priv && last(p)[0].seen && last(p)[0].s === 8 && last(p)[0].fid === FILMS[0].i && last(p)[0].title === FILMS[0].t, p.S.sent);
   await K(p, "watch"); await p.locator(".dlg").waitFor(); ok("有分數時按待看先問", (await p.locator(".dlg").innerText()).includes("8 分也會拿掉")); await p.getByText("先不要", { exact: true }).click(); await wait(p); ok("先不要：什麼都沒變", (await on(p, "seen")) && !(await on(p, "watch")));
