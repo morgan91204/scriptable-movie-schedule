@@ -3646,7 +3646,7 @@ class App {
       { id: "grids", icon: "🎞", label: "年度 16 格", to: "", all: "填了片的每一格一列「年度 16 格」：哪一年、題目" },
       { id: "badges", icon: "🏅", label: "徽章", to: "", all: "每一枚一列「徽章」：哪一枚、哪一天拿到，每月限定的也列" },
       { id: "watch", icon: "🔖", label: "待看清單", to: "另外一個檔（imdbID、tmdbID、Title、Year 欄）：在 Letterboxd 新增片單或 Watchlist 頁用「Import」上傳", all: "每部一列「待看」，日期欄寫加進來的那一天" },
-      { id: "lists", icon: "📋", label: "片單", to: "一份一個檔：在 Letterboxd 新增片單時用「Import」上傳，名稱和介紹要自己填", all: "每一份的每一部一列「片單」：片單名稱、介紹、第幾部" },
+      { id: "lists", icon: "📇", label: "片單", to: "一份一個檔：在 Letterboxd 新增片單時用「Import」上傳，名稱和介紹要自己填", all: "每一份的每一部一列「片單」：片單名稱、介紹、第幾部" },
     ];
     // 給 Letterboxd 時：匯得過去的排在一起（照上面的順序），Letterboxd 沒有的另外一區接在後面。之後新增項目照這個規則自動排
     const shown = lbx ? FIELDS.filter((f) => f.to) : FIELDS;
@@ -3681,7 +3681,7 @@ class App {
             <Button label={e ? "重新產生" : "產生匯出檔"} kind={e ? "secondary" : "primary"} onTap={async () => { try { await this.exportBuild(); } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); } }} />
           </div>
         </Section>
-        {e && e.ls ? <Section title="片單的檔案">{e.ls.map((l) => <Item full icon="📋" title={l.t} right={`${l.n} 部`} link={!app && l.url ? { href: l.url, download: l.name } : undefined} onTap={() => (app ? send(l.csv, l.name) : undefined)} />)}</Section> : null}
+        {e && e.ls ? <Section title="片單的檔案">{e.ls.map((l) => <Item full icon="📇" title={l.t} right={`${l.n} 部`} link={!app && l.url ? { href: l.url, download: l.name } : undefined} onTap={() => (app ? send(l.csv, l.name) : undefined)} />)}</Section> : null}
         {e && lbx ? (
           <Section title="怎麼匯進 Letterboxd">
             <ol class="lb-steps">
