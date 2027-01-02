@@ -27,7 +27,7 @@ const list = async () => (await call("stub-list")).list.map((y) => [y.id, y.done
 eq("等著畫：不算待處理，照片還在", [(await call("stub-done", { id: 1, to: 2 })).st, (await call("stub-list", { count: 1 })).open, gone("p1"), await list()], [200, 1, 0, [[2, 0, "p2"], [1, 2, "p1"]]]);
 eq("亂給的狀態不收", [(await call("stub-done", { id: 2, to: 0 })).st, (await call("stub-done", { id: 2, to: "2" })).st], [400, 400]);
 eq("畫好了：照片刪掉", [(await call("stub-done", { id: 1, to: 1 })).st, gone("p1"), await list()], [200, 1, [[2, 0, "p2"], [1, 1, ""]]]);
-await call("stub-done", { id: 1, to: 2 }); eq("處理完的不能再放回等著畫", (await list())[1], [1, 1, ""]);
+eq("處理完的、不存在的不能放回等著畫，會說原因", [await call("stub-done", { id: 1, to: 2 }).then((y) => [y.st, y.error]), (await call("stub-done", { id: 99, to: 2 })).st, (await list())[1]], [[409, "這則已經處理過了"], 409, [1, 1, ""]]);
 eq("舊版 App 沒帶狀態：照舊是處理完", [(await call("stub-done", { id: 2 })).st, gone("p2"), (await call("stub-list", { count: 1 })).open], [200, 1, 0]);
 up("p3"); await call("stub-report", { cinema: "乙影城", paper: "card", dir: "v", color: "#F3DE8A", url: "p3" }); await call("stub-done", { id: 3, to: 2 });
 sql.exec("UPDATE uploads SET at = ? WHERE url = 'p3'", Date.now() - 31 * DAY); await call("stub-list"); eq("等著畫的照片滿 30 天照樣刪，那一則留著", [gone("p3"), (await list()).find((y) => y[0] === 3)], [1, [3, 2, ""]]);

@@ -13,7 +13,7 @@ await c.addInitScript(() => {
 await c.route((x) => x.hostname !== "localhost" || x.pathname.startsWith("/api/"), (r) => {
   const u = r.request().url(); if (!/\/api\//.test(u)) return r.abort();
   let q = {}; try { q = r.request().postDataJSON() || {}; } catch (_) {}
-  if (/stub-done$/.test(u)) { if (down) return r.fulfill({ status: 500, json: { error: "x" } }); sent.push([q.id, q.to]); const x = list.find((y) => y.id === q.id); x.done = q.to; if (q.to === 1) x.url = ""; return r.fulfill({ json: { ok: true } }); }
+  if (/stub-done$/.test(u)) { if (down) return r.fulfill({ status: 500, json: { error: "x" } }); const x = list.find((y) => y.id === q.id); if (q.to === 2 && x.done === 1) return r.fulfill({ status: 409, json: { error: "這則已經處理過了" } }); sent.push([q.id, q.to]); x.done = q.to; if (q.to === 1) x.url = ""; return r.fulfill({ json: { ok: true } }); }
   if (/stub-list$/.test(u)) return r.fulfill({ json: { ok: true, open: list.filter((x) => !x.done).length, list } });
   return r.fulfill({ json: { ok: true, list: [], flagged: {}, recent: [], flows: [], user: { name: "測試", color: "blue" }, counts: {}, admin: true } });
 });
@@ -36,5 +36,8 @@ await p.locator("#root .item", { hasText: "等著畫的" }).click(); const row =
 ok("等著畫的寫照片剩幾天", /照片剩 27 天/.test(await row("新月豪華影城").innerText()) && (await p.locator("#root .up-row").count()) === 2);
 await p.locator(".dlg").waitFor({ state: "detached" }); await row("新月豪華影城").getByText("畫好了").click(); await yes(); await row("新月豪華影城").waitFor({ state: "detached" }); ok("畫好了送出", String(sent[3]) === "4,1", sent);
 await p.locator("#root .bar .back").click(); await p.locator("#root .item", { hasText: "處理過的" }).click(); await p.locator("#root .item", { hasText: "新月豪華影城" }).waitFor(); ok("處理過的列得出來", (await p.locator("#root .item").count()) === 4, await text());
+// 另一台裝置先處理掉了：說原因、重讀
+list.push({ ...list[2], id: 9, cinema: "全美戲院", done: 0 }); await p.goto(url + "?tab=admin&r=1"); await p.locator("#root .item", { hasText: "全部回報與審核" }).click(); await p.locator("#root .item", { hasText: "票根樣式回報" }).last().click(); await at("全美戲院");
+list.find((x) => x.id === 9).done = 1; const n0 = sent.length; await go.click(); await p.getByText("都處理完了").waitFor(); ok("別台先處理了：重讀，不說已放進等著畫", sent.length === n0);
 ok("沒有程式錯誤", !errs.length, errs);
 await b.close(); console.log(bad ? `${bad} 項沒過` : "全部通過"); process.exit(bad ? 1 : 0);

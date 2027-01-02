@@ -14211,7 +14211,7 @@ class App {
       if (to === 2) this.tkWait = [{ ...x, done: 2 }, ...this.tkWait]; else this.tkOld = [{ ...x, done: 1, url: "" }, ...this.tkOld];
       this.toTop = true;
       await this.ui.toast(say);
-    } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    } catch (e) { const why = String((e as Error)?.message || e); if (/已經處理過/.test(why)) this.tkQ = null; /* 另一台裝置先處理了：重讀 */ await this.ui.toast(why); }
     finally { this.tkBusy = false; }
   }
   /** 這間影城現在的紀念票長什麼樣（用一場示範的場次畫） */
@@ -14261,7 +14261,7 @@ class App {
     const ask = this.tkWait.find((x) => x.id === this.tkAsk);
     return (
       <Page title="等著畫的" subtitle="票根樣式回報" onBack={() => { this.tkAsk = 0; this.back(); }}>
-        <Section hint={this.tkWait.length ? "照片滿 30 天會自動刪，要留著照著畫的請先存下來。" : undefined}>
+        <Section hint={this.tkWait.length ? "照片滿 30 天會自動刪，還沒畫好的先開原圖存下來。" : undefined}>
           {this.tkWait.length ? this.tkWait.map((x) => (
             <div class="item up-row">
               {x.url ? <img class="up-th" src={x.url} alt="" loading="lazy" /> : null}
@@ -14271,7 +14271,7 @@ class App {
                 {x.note ? <span>{esc(`「${x.note}」`)}</span> : null}
                 <span>{x.url ? `照片剩 ${stubLeft(x, Date.now())} 天` : "沒有照片"}</span>
                 <span class="up-act">
-                  {x.url ? <button type="button" onTap={() => this.go(() => this.photoView([x.url], 0, true))}>看大圖</button> : null}
+                  {x.url ? <button type="button" onTap={() => Safari.open(x.url)}>開原圖</button> : null}
                   <button type="button" onTap={() => { this.tkAsk = x.id; }}>畫好了</button>
                 </span>
               </div>

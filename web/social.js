@@ -2580,7 +2580,9 @@ export async function social(hub, path, b, ip = "") {
     if (!isAdmin) return json({ error: "forbidden" }, 403);
     if (op === "stub-done") {
       if (b.to !== undefined && b.to !== 1 && b.to !== 2) return json({ error: "bad request" }, 400);
-      sql.exec("UPDATE stub_reports SET done = ? WHERE id = ? AND done != 1", b.to || 1, Number(b.id) || 0); // 處理完的照片已經刪了，不能再放回去等著畫
+      const id = Number(b.id) || 0, was = one(sql, "SELECT done FROM stub_reports WHERE id = ?", id);
+      if (b.to === 2 && (!was || was.done === 1)) return json({ error: "這則已經處理過了" }, 409); // 照片已經刪了，不能再放回去等著畫（另一台裝置先處理了）
+      sql.exec("UPDATE stub_reports SET done = ? WHERE id = ?", b.to || 1, id);
       await stubSweep(hub, sql).catch(() => 0);
       return json({ ok: true });
     }
