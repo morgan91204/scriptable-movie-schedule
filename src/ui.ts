@@ -2200,12 +2200,13 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .lb-haveline{display:flex;align-items:center;gap:var(--gap-s);font-size:var(--t-foot);color:var(--fg2)}
 .lb-havex{margin-top:5px;font-size:var(--t-sub2);line-height:1.45;color:var(--fg2);overflow-wrap:anywhere}
 .lb-seg{display:flex;margin-top:9px;padding:2px;border-radius:var(--r-ctl);background:var(--chip)}
-.lb-seg button{flex:1 1 0;min-width:0;padding:6px 4px;border-radius:var(--r-md);font-size:var(--t-foot);color:var(--fg2);white-space:nowrap}
+.lb-seg button{flex:1 1 0;min-width:0;text-align:center;padding:6px 4px;border-radius:var(--r-md);font-size:var(--t-foot);color:var(--fg2);white-space:nowrap}
 .lb-seg button.on{background:var(--card);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .lb-edit{margin-top:8px}
 .lb-edit textarea{display:block;width:100%;box-sizing:border-box;min-height:120px;margin:0}
 .lb-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .lb-opts .cm-tag{padding:4px 10px;font-size:var(--t-foot)}
+.lb-films{margin-top:var(--gap-s)}.lb-films button{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--h-tap);padding:6px 0;border-top:1px solid var(--line);font-size:var(--t-sub)}.lb-films button.off span{opacity:.45}.lb-films span{flex:1;min-width:0;overflow-wrap:anywhere}.lb-films small{display:block;font-size:var(--t-cap);color:var(--fg2)}
 .lb-bar{display:flex;flex-wrap:wrap;gap:6px;padding:12px var(--inset) 2px}
 .nb{display:flex;align-items:center;gap:10px;margin:var(--gap-s) 0 0;padding:11px var(--inset);border-radius:var(--r-card);background:rgba(var(--accent-rgb),.14)}
 .nb-top{margin-top:12px}
@@ -3332,7 +3333,7 @@ document.addEventListener('focusout',function(e){var el=e.target;if(!waits(el)||
 document.addEventListener('input',function(e){if(waits(e.target)&&isLive(e.target)&&document.activeElement===e.target&&e.target.__orig!==undefined){e.target.__n=(e.target.__n||0)+1;return;}if(isLive(e.target)&&!composing)liveGo(e.target);if(e.target&&e.target.tagName==='TEXTAREA')growArea(e.target);});
 // 選檔案（data-file）：把選的檔案讀進記憶體放在 window.__files，再通知 App（檔案只留在這一頁裡，不會上傳）
 document.addEventListener('change',function(e){var el=e.target;if(!el||el.type!=='file'||!el.getAttribute||!el.getAttribute('data-file'))return;
-  var id=el.getAttribute('data-file'),fs=[].slice.call(el.files||[],0,8);if(!fs.length)return;
+  var id=el.getAttribute('data-file'),fs=[].slice.call(el.files||[],0,60);if(!fs.length)return;
   Promise.all(fs.map(function(f){return f.arrayBuffer().then(function(b){return{name:f.name,data:b};});})).then(function(list){window.__files=list;
     var n=0,t=setInterval(function(){if(window.__pending){clearInterval(t);send(id);}else if(++n>60)clearInterval(t);},100);});});
 function copyAttrs(from,to){var i,a=to.attributes;for(i=a.length-1;i>=0;i--)to.removeAttribute(a[i].name);a=from.attributes;for(i=0;i<a.length;i++)to.setAttribute(a[i].name,a[i].value);}

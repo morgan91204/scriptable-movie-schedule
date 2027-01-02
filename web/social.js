@@ -868,7 +868,7 @@ async function genreFind(env, sql, token, q, en, year) {
 /** 問 TMDB：一部片的台灣片名和 IMDb 編號。先找同一年的，找不到再放寬到前後一年。查過的記在 lbx_map，一個月內不重查 */
 async function lbxMatch(env, sql, token, name, year) {
   if (!name) return null;
-  const k = name.toLowerCase() + "|" + year;
+  const k = "2|" + name.toLowerCase() + "|" + year; // 2 = 比對規則的版本（2027-01-02 起）：改了規則就加一，舊的結果不再用
   const hit = sql.exec("SELECT zh, imdb, y, at FROM lbx_map WHERE k = ?", k).toArray()[0];
   if (hit && Date.now() - hit.at < 30 * 864e5) return hit.zh ? { zh: hit.zh, imdb: hit.imdb, y: hit.y } : null;
   const base = env.TMDB_BASE || "https://api.themoviedb.org/3";
@@ -878,13 +878,19 @@ async function lbxMatch(env, sql, token, name, year) {
     if (!r.ok) throw new Error("tmdb " + r.status);
     return r.json();
   };
-  const q = "/search/movie?language=zh-TW&include_adult=false&query=" + encodeURIComponent(name);
+  // Letterboxd 的片名就是 TMDB 的英文片名：用英文查才比得到同名的（用中文查，結果的片名是中文，會對到別部片）
+  const q = "/search/movie?language=en-US&include_adult=false&query=" + encodeURIComponent(name);
   const y = /^\d{4}$/.test(year) ? Number(year) : 0;
   const yearOf = (m) => Number(String(m.release_date || "").slice(0, 4)) || 0;
-  let found = y ? ((await get(q + "&primary_release_year=" + y)).results || []) : [];
-  if (!found.length) found = ((await get(q)).results || []).filter((m) => !y || Math.abs(yearOf(m) - y) <= 1);
-  const same = (t) => String(t || "").toLowerCase() === name.toLowerCase();
-  const pick = found.find((m) => same(m.original_title) || same(m.title)) || found[0];
+  const norm = (t) => String(t || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, "and").replace(/[^\p{L}\p{N}]+/gu, "");
+  const near = (m) => !y || Math.abs(yearOf(m) - y) <= 1, same = (m) => norm(m.title) === norm(name) || norm(m.original_title) === norm(name);
+  let found = y ? ((await get(q + "&primary_release_year=" + y)).results || []) : [], hits = found.filter(same);
+  if (!hits.length) { const more = ((await get(q)).results || []).filter(near); hits = more.filter(same); if (!found.length) found = more; }
+  // 寧缺勿錯：同名同年有好幾部時，投票人數明顯多的那部才算；沒有同名的，只有一個結果、年份又一樣才算
+  const gap = (m) => (y ? Math.abs(yearOf(m) - y) : 0), votes = (m) => Number(m.vote_count) || 0;
+  hits.sort((a, b) => gap(a) - gap(b) || votes(b) - votes(a));
+  const [h, h2] = hits;
+  const pick = h ? (h2 && gap(h2) === gap(h) && votes(h) < 20 + votes(h2) * 5 ? null : h) : found.length === 1 && y && yearOf(found[0]) === y ? found[0] : null;
   let out = null;
   if (pick) {
     const d = await get("/movie/" + pick.id + "?language=zh-TW");
