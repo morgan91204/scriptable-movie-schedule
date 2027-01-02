@@ -1,4 +1,4 @@
-// 現正上映的三排（分類／搜尋＋篩選／排序＋方向＋幫我挑一部）：各種寬度、文字倍率放得下；排序、篩選面板、發行商搜尋、選單頁的返回和完成；歷年電影的「更多篩選」同一張面板。
+// 現正上映的三排（分類／搜尋＋篩選／排序＋方向＋幫我挑一部）：各種寬度、文字倍率放得下；排序、篩選面板、選單頁的搜尋、返回和完成；歷年電影的「更多篩選」同一張面板。
 // 用法：./build.sh 之後 node test/now-head.mjs [截圖資料夾]。資料讀正式網站的
 import { launch, demo, open, settle, tab } from "../tools/promo-shots.mjs";
 import fs from "node:fs";
@@ -33,10 +33,11 @@ const use = async () => {
   const a = await has("動畫"); await cell("動畫").click(); ok("選動畫：剩下的部數跟格子寫的一樣", await until(p, (n) => (document.querySelector(".sh-hd b") || {}).textContent === `篩選｜${n} 部`, a), [a, await s.locator(".sh-hd b").innerText()]);
   const j = await has("日本"); await cell("日本").click(); ok("再選日本：也一樣", await until(p, (n) => document.querySelector(".sh-hd b").textContent === `篩選｜${n} 部`, j), [j, await s.locator(".sh-hd b").innerText()]);
   ok("0 部的不能點", await s.locator(".fs-c:disabled").evaluateAll((l) => l.every((e) => /^.*\n?0 部$/s.test(e.innerText)) && l.length > 0));
-  // 搜尋發行商
-  const q = s.locator(".fg .field"); await q.click(); await q.pressSequentially("影", { delay: 60 }); await p.waitForTimeout(700);
-  const hits = await s.locator(".fg").last().locator(".fs-c b").allInnerTexts(); ok("搜尋發行商：列出符合的、游標還在", hits.length > 0 && hits.every((t) => t.includes("影")) && await q.evaluate((e) => e === document.activeElement && e.value === "影"), hits);
-  await q.fill("沒有這一家"); await p.waitForTimeout(600); ok("找不到的寫清楚", (await s.locator(".fg").last().innerText()).includes("找不到相符的發行商")); await q.fill(""); await p.waitForTimeout(500);
+  // 面板裡不放搜尋欄，發行商在「全部 N 個」那一頁搜尋
+  ok("面板裡沒有搜尋欄", !(await s.locator("input").count()));
+  await s.locator(".fg-h button").last().click(); await p.locator(".bar-save").waitFor(); const q = p.locator("#root .content .field").last(); await q.click(); await q.pressSequentially("影", { delay: 60 }); await p.waitForTimeout(700);
+  const hits = await p.locator("#root .group").last().locator(".item").allInnerTexts(); ok("選單頁搜尋發行商：列出符合的", hits.length > 0 && hits.every((t) => t.includes("影")), hits); if (out) await p.screenshot({ path: `${out}/all.png` });
+  await p.locator("#root .back").last().click(); await p.locator(".sh .fg").first().waitFor();
   // 選單頁：返回回到面板、完成回清單
   await s.locator(".fg-h button").last().click(); await p.locator(".bar-save").waitFor(); await p.locator("#root .back").last().click(); await p.locator(".sh .fg").first().waitFor(); ok("選單頁按返回：回到面板，選的還在", (await p.locator(".sh-hd b").last().innerText()) === `篩選｜${j} 部`);
   await sheet(p).locator(".fg-h button").nth(1).click(); await p.locator(".bar-save").waitFor(); const it = p.locator("#root .group .item", { hasText: "美國" }).first(); await it.click(); await p.waitForTimeout(500); const n = num(await sub(p)); await p.locator(".bar-save").click(); await p.locator(".srow .flt").waitFor(); await p.waitForTimeout(500);

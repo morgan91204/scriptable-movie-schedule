@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-1015
+// @movie-schedule-app 電影行程 v2027.01.02-1034
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1011,11 +1011,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fg+.fg{margin-top:var(--gap-m)}
 .fg-h{display:flex;align-items:center;justify-content:space-between;min-height:var(--h-m);font-size:var(--t-foot)}
 .fg-h b{font-weight:600;color:var(--fg2)}.fg-h button{display:flex;align-items:center;min-height:var(--h-tap);color:var(--accent);font-size:var(--t-foot)}
-.fg .hint{margin:0 0 var(--gap-s);padding:0}.fg .field{margin:0 0 var(--gap-s);background-color:var(--chip)}
+.fg .hint{margin:0 0 var(--gap-s);padding:0}
 .fg-g .fs-c{min-width:0;padding:0 var(--gap-xs)}.fg-g .fs-c b{max-width:100%;font-size:var(--t-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fg-g.two,.fs2 .fg-g{grid-template-columns:repeat(2,1fr)}.fg-g.two .fs-c b{font-size:var(--t-foot)}
 .sh.fl.kb{max-height:none}
-.sh.kb .fg:last-child{min-height:70vh}
 .fg-rate{padding-bottom:var(--gap-s);border-bottom:1px solid var(--line)}.fg-rate .fs-c{height:var(--h-tap)}.fg-rate .hint{margin:var(--gap-s) 0 0;padding:0}
 .fs-c.on{background:var(--accent-bg);color:#fff}
 .fs-c.on small{color:#fff}
@@ -3692,12 +3691,8 @@ function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh')
   if(!kb){if(s.style.top){s.style.top='';s.style.bottom='';s.style.height='';}return;}
   var gap='env(safe-area-inset-top,0px) - 8px';
   s.style.height='max(180px,calc('+Math.round(vv.height)+'px - '+gap+'))';s.style.bottom='auto';s.style.top='calc('+Math.round(vv.offsetTop)+'px + env(safe-area-inset-top,0px) + 8px)';
-  if(!was)fgTop();
   // 剛叫出鍵盤：正在回覆的那一則留言捲到看得到的地方
   var t=!was&&s.querySelector('.fc.to'),o=t&&s.querySelector('.sh-body');if(o){var r=t.getBoundingClientRect(),q=o.getBoundingClientRect();if(r.bottom>q.bottom-8)o.scrollTop+=Math.min(r.bottom-q.bottom+8,r.top-q.top-8);else if(r.top<q.top)o.scrollTop+=r.top-q.top-8;}}
-// 篩選面板裡搜尋發行商：點了（和鍵盤剛升起時）把這一組捲到面板最上面，找到的才不會被鍵盤蓋住
-function fgTop(){var a=document.activeElement,g=a&&a.tagName==='INPUT'&&a.closest('.sh .fg'),b=g&&g.closest('.sh-body');if(b)b.scrollTop+=g.getBoundingClientRect().top-b.getBoundingClientRect().top-8;}
-document.addEventListener('focusin',function(){setTimeout(fgTop,80);});
 (function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',sheetFit);vv.addEventListener('scroll',sheetFit);
   document.addEventListener('focusin',function(){setTimeout(sheetFit,60);setTimeout(sheetFit,350);});document.addEventListener('focusout',function(){setTimeout(sheetFit,120);setTimeout(sheetFit,450);});})();
 // 底部面板（.sh）可以拉：往下拉收起來；標了 data-full 的（留言）往上拉變滿版，滿版再往下拉回原本的高度，拉得夠低才收。
@@ -4103,7 +4098,7 @@ var CHANGELOG = [
     date: "2027/01/02",
     items: [
       { kind: "better", text: "「現正上映」上面的按鈕從五排變三排，一打開就看得到更多部片：類別、出品國別、發行商收進「篩選」，排序收成一顆。原本的「所有電影」改叫「放映影城」" },
-      { kind: "new", text: "篩選時每個選項都寫剩下幾部，發行商可以直接搜尋；「歷年電影」的「更多篩選」也一樣" },
+      { kind: "new", text: "篩選時每個選項都寫剩下幾部，點「全部」可以搜尋；「歷年電影」的「更多篩選」也一樣" },
       { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，隔天起換成「下週新片」，一打開就看得到接下來要上映的。這星期剛上映的在「現正上映」找" }
     ]
   },
