@@ -893,7 +893,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .gw-langs::-webkit-scrollbar{display:none}
 .gw-l{flex:none;padding:7px 12px;border-radius:var(--r-full);background:var(--chip);color:var(--fg);font-size:var(--t-sub2);white-space:nowrap}
 .gw-l i{font-style:normal;margin-left:5px;font-size:var(--t-cap);color:var(--fg2);font-variant-numeric:tabular-nums}
-.gw-l.on{background:var(--accent-bg);color:#fff;font-weight:600}.gw-l.on i{color:rgba(255,255,255,.85)}
+.gw-l.on{background:var(--accent-bg);color:#fff;font-weight:600}.gw-l.on i{color:rgba(255,255,255,.92)}
 .gw-tip{padding:8px var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
 .gw-tm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:4px var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
 .gw-tm button{padding:5px 0;font-size:var(--t-foot);font-weight:600;color:var(--accent)}

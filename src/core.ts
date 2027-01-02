@@ -8545,6 +8545,15 @@ export function overWriteKey(title: string, release?: string): string {
   if (!y) return k;
   return overSubNear(k, y) || (o && o.ry && Math.abs(y - o.ry) > 1 ? `${k}|${y}` : k);
 }
+/** 管理員只換海報時要寫到哪個鍵：跟 overWriteKey 一樣，但只換海報不會記上映年，所以還有同名的別部片、這個片名又還沒有任何認定時，另外記在這一年底下，別部片才不會跟著換。
+ *  id = 這部片的 IMDb 編號；要先等 loadFilmIndex */
+export function posterWriteKey(title: string, release: string | undefined, id: string): string {
+  const k = overWriteKey(title, release), y = overYear(release);
+  if (!y || k !== communityKey(filmTitle(title)) || identOverNow[k] || overNow[k] || posterOverNow[k]) return k;
+  return ((filmIxNow && filmIxNow.by[k]) || []).some((x) => x.fid !== id && !!x.year && Math.abs(x.year - y) > 1) ? `${k}|${y}` : k;
+}
+/** 管理員現在指定的海報（TMDB 路徑；"-" = 指定不顯示；空的 = 沒有指定，用自動找到的） */
+export const posterSetNow = (title: string, release?: string): string => posterOverNow[overKeyOf(title, release)] || "";
 /** 片名鍵上的那筆管理員認定適不適用這部片（同名、上映年差超過一年的是另一部片，不適用；另外有那一年自己的認定時也不適用）。
  *  認定時有記上映年（ry）、這次也知道上映年才比；任一邊不知道就照舊適用 */
 export function overApplies(title: string, release?: string): boolean {
@@ -8573,8 +8582,8 @@ async function identOver(title: string, release?: string): Promise<IdentOver | n
 }
 /** 管理員剛套用了一部片的類別（和海報）：這台先記下來（清單、篩選、海報馬上跟著變），也清掉這部片記著的統計。
  *  poster：undefined = 海報不動；字串 = 換成這張（TMDB 路徑），空字串 = 拿掉覆蓋 */
-export function noteGenreOver(title: string, codes: number[] | null, poster?: string, ident?: IdentOver | null, release?: string): void {
-  const k = overWriteKey(title, release);
+export function noteGenreOver(title: string, codes: number[] | null, poster?: string, ident?: IdentOver | null, release?: string, key?: string /* 伺服器寫在哪個鍵（posterWriteKey）；沒給就照 overWriteKey */): void {
+  const k = key || overWriteKey(title, release);
   const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {}, fw: {} } as OverAll);
   const job = prev.then((o) => {
     const n: OverAll = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw, cb: o.cb, ev: o.ev };
