@@ -2305,6 +2305,8 @@ export async function social(hub, path, b, ip = "") {
   // 快速紀錄（規則在 docs/rules/record.md）：一批最多 15 部，整批算一次寫入；每個帳號一天最多新增 QUICK_DAY 部。
   // 只新增、只改「單純」的那種紀錄（只標看過、沒有日期地點片友貼文特典，分數是這一頁自己剛給的或還沒有）；其他的回 have，不動。
   // 同一批重送結果一樣。不發動態、不推播
+  // quick-have：這個帳號記過哪些電影（只有鍵和編號），選片時拿掉
+  if (op === "quick-have") return json({ ok: true, list: all(sql, "SELECT k, fid FROM entries WHERE uid = ?" + FILMS + " ORDER BY at DESC LIMIT 5000", uid).map((r) => [r.k, r.fid || ""]) });
   if (op === "quick-set") {
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 15);
     if (!rate || !items.length) return json({ error: "bad request" }, 400);

@@ -1030,12 +1030,12 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-talk svg{flex:none}
 .hero-talk .bub.alt{display:none}
 .hero-talk .tk-s{display:none}
-@media(max-width:389px){.hero-talk.zero .tk-l{display:none}.hero-talk.zero .tk-s{display:inline}}
+@media(max-width:429px){.hero-talk.zero .tk-l{display:none}.hero-talk.zero .tk-s{display:inline}.trailer:has(~.list) .lg{display:none}.trailer:has(~.list) .sm{display:inline}.fs2 .hero-acts:has(.list){flex-wrap:wrap}.fs2 .hero-acts:has(.list) .hero-talk{flex:1 0 auto}}
 .hero-faces{display:flex;flex:none}
 .hero-faces .av{width:22px;height:22px;font-size:11px;margin-left:-7px;box-shadow:0 0 0 2px var(--bg)}
 .hero-faces .av:first-child{margin-left:0}
 .trailer .sm{display:none;width:auto;height:auto;margin:0;font-size:inherit;letter-spacing:0;box-shadow:none}
-@media(max-width:359px){.trailer .lg,.hero-faces{display:none}.trailer .sm{display:inline}.hero-talk .bub.alt{display:block}}
+@media(max-width:359px){.hero-acts:has(.list){gap:var(--gap-xs)}.hero-acts:has(.list) .hero-talk{padding:0 var(--gap-xs)}.hero-acts:has(.list) .hero-talk.zero svg{display:none}.trailer .lg,.hero-faces{display:none}.trailer .sm{display:inline}.hero-talk .bub.alt{display:block}}
 /* 討論區按鈕（有貼文時）：框不夠寬就照順序收起頭像（三位 → 兩位 → 一位，換成圖示）→ 「討論區」三個字（圖示留著，寬度之間不會一下有圖示一下沒有），則數一定完整留在框裡。
    之前內容比框寬時是往兩邊凸出去（頭像蓋到分享鍵、則數超出右邊對齊線）。數字是框的內容寬度（不含左右內距）；不支援的舊瀏覽器照上面的寫法 */
 .hero-talk{container-type:inline-size}
@@ -2696,6 +2696,50 @@ button.item{width:100%;text-align:left}
 .cm-star{font-size:var(--t-h1);line-height:1;padding:2px 3px;color:var(--line)}
 @media(prefers-color-scheme:dark){.cm-star{color:#48484a}}
 .cm-star.on{color:#ff9f0a}
+/* 快速紀錄（規則在 docs/rules/record.md；滑的那一塊由 web/quick.ts 畫）。四種記號：看過綠、收藏紅、待看主題色、片單紫，按了以後圖示變實心、字變粗，不只靠顏色 */
+:root{--q-seen:#1f9d45;--q-star:#e0a100;--q-list:#7a4fd0}@media(prefers-color-scheme:dark){:root{--q-seen:#30d158;--q-list:#b79cff}}
+.qd-as,.qd-acts{display:grid;grid-template-columns:repeat(4,1fr);width:100%;margin:0;padding:0;list-style:none}
+.qd-a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--gap-xs);min-width:0;color:var(--fg2);font-size:var(--t-sub);text-align:center}
+.qd-a b{font-weight:400;line-height:1.3;white-space:nowrap}.qd-a small{font-size:min(var(--t-cap2),3.9vw);line-height:1.3;color:var(--fg2)}
+.qd-ic{position:relative;display:block;width:30px;height:30px}.qd-ic .lu{display:block}.qd-ic .on,.qd-ic .stf{position:absolute;inset:0;opacity:0}
+.qd-a.q-seen .on{color:var(--q-seen)}.qd-a.q-fav .on{color:#ff2d55}.qd-a.q-watch .on{color:var(--accent)}.qd-a.q-list .on{color:var(--q-list)}.qd-ic .stf{color:var(--q-star)}.qd-a.q-seen .on circle{fill:var(--bg);stroke:none}
+.qd-a[aria-pressed=true]{color:var(--fg)}.qd-a[aria-pressed=true] b{font-weight:600}.qd-a[aria-pressed=true] .on,.qd-as .on{opacity:1}.qd-a[aria-pressed=true] .lu:first-child,.qd-as .lu:first-child{opacity:0}
+.qd-a.rated .on{opacity:0!important}.qd-a.rated .stf{opacity:1}
+.qd-a.pop .qd-ic{animation:qd-pop .38s var(--ease)}@keyframes qd-pop{0%{transform:scale(.6)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+/* 開始：四個圖示第一次一個接一個亮，亮完就停 */
+.qd-as b{color:var(--fg);font-weight:600}.qd-as.play .on{animation:qd-on .01s linear both}.qd-as.play .lu:first-child{animation:qd-on .01s linear reverse both}.qd-as.play .qd-ic{animation:qd-pop .38s var(--ease) both}@keyframes qd-on{from{opacity:0}to{opacity:1}}
+.qd-as.play .qd-a:nth-child(1) *{animation-delay:.5s}.qd-as.play .qd-a:nth-child(2) *{animation-delay:1.15s}.qd-as.play .qd-a:nth-child(3) *{animation-delay:1.8s}.qd-as.play .qd-a:nth-child(4) *{animation-delay:2.45s}
+.qd-st>.content{display:flex;flex-direction:column;justify-content:center;width:100%;max-width:520px;margin:0 auto;padding:var(--gap-m) var(--gut) calc(env(safe-area-inset-bottom) + 20px)}
+.qd-st .ls-fan>i{box-shadow:0 0 0 2px var(--bg)}.qd-st h2{margin:24px 0 var(--gap-xs);font-size:var(--t-h2);line-height:1.3}.qd-p{margin:0;font-size:var(--t-sub);line-height:1.5;color:var(--fg2)}
+.qd-st .qd-as{margin:24px 0}.qd-who{margin-bottom:var(--gap-m)}.qd-who>b{display:block;margin-bottom:var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2)}.qd-who p{min-height:3em;margin:var(--gap-s) 0 0;font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}
+@media(max-height:620px){.qd-st .ls-fan{width:56%}.qd-st h2{margin-top:12px}.qd-st .qd-as{margin:12px 0}}
+/* 一部一部：海報大小＝螢幕扣掉標題列、片名兩行、按鈕；多的空間分到海報上面和按鈕下面，片名和按鈕不分開 */
+.qd-pg{height:100vh;height:100dvh;min-height:calc(430px*var(--fb));overflow:hidden;--qW:min(100vw,var(--page));--qbarh:calc(env(safe-area-inset-top) + max(53px,17px + 24px*var(--fs)));--qtt:calc(10px + 2.5*var(--t-h3) + 1.5*var(--t-sub));--qrow:calc(104px*var(--fb));--qroom:calc(max(100dvh,430px*var(--fb)) - var(--qbarh) - var(--qtt) - var(--qrow) - env(safe-area-inset-bottom) - 24px);--qw:min(calc(100vw - 80px),calc(var(--qroom)*2/3),360px);--qfree:max(0px,calc(var(--qroom) - var(--qw)*1.5))}
+.qd-pg>.content{display:flex;flex-direction:column;min-height:0;padding:0}.qd-pg .bar-right{font-size:var(--t-sub);font-variant-numeric:tabular-nums}
+#qk{flex:1;min-height:0;display:flex;flex-direction:column}
+.qd-mid{position:relative;flex:1;min-height:0;width:var(--qW);margin:0 auto}
+.qd-strip{display:flex;gap:var(--gap-note);height:100%;padding:0 calc((var(--qW) - var(--qw))/2);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;outline:none}.qd-strip::-webkit-scrollbar{display:none}
+.qd-sl{flex:none;width:var(--qw);scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;justify-content:flex-end}
+.qd-po{flex:none;display:block;width:100%;aspect-ratio:2/3;border-radius:var(--r-box);overflow:hidden;background:var(--chip);transition:opacity .25s}.qd-sl:not(.now) .qd-po{opacity:.5}.qd-po img{display:block;width:100%;height:100%;object-fit:cover}
+.qd-tt{flex:none;height:var(--qtt);padding-top:10px;transition:opacity .2s}.qd-sl:not(.now) .qd-tt{opacity:0}.qd-sl h2{margin:0;font-size:var(--t-h3);font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance}.qd-sl h2.long{font-size:calc(var(--t-h3)*.85)}.qd-tt span{display:flex;align-items:center;font-size:var(--t-sub);line-height:1.4;color:var(--fg2);white-space:nowrap}.qd-tt .lu{margin-right:3px}
+.qd-nv{display:none;position:absolute;top:calc(100% - var(--qtt) - var(--qw)*.75 - 22px);width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:var(--sh-1);align-items:center;justify-content:center}.qd-nv.l{left:4px}.qd-nv.r{right:4px}.qd-nv[disabled]{visibility:hidden}.qd-nv .cv::before{width:10px;height:10px;border-width:2.2px}
+@media(hover:hover) and (pointer:fine){.qd-nv{display:flex}}
+@media(min-width:760px){.qd-nv{display:flex}.qd-nv.l{left:var(--gut)}.qd-nv.r{right:var(--gut)}.qd-strip{-webkit-mask:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent)}}
+#qk.fin .qd-sl:not(.end){opacity:0}.qd-strip.nudge{animation:qd-nudge 1s .5s ease-in-out}@keyframes qd-nudge{0%,100%{transform:none}45%{transform:translateX(-36px)}}
+.qd-foot{flex:none;width:100%;max-width:432px;min-height:var(--qrow);margin:0 auto;padding:0 var(--gut);box-sizing:content-box;padding-bottom:calc(env(safe-area-inset-bottom) + 12px + var(--qfree)*.5)}.qd-foot{width:calc(100% - 2*var(--gut));max-width:400px}
+.qd-acts .qd-a{min-height:calc(72px*var(--fb));border-radius:var(--r-box)}.qd-acts .qd-a:active{opacity:.7}
+#qk.fin .qd-acts,#qk:not(.fin) .qd-two{display:none}.qd-two{display:flex;gap:var(--gap-s);padding-top:10px}.qd-two .btn{flex:1;margin:0;padding:14px 6px;white-space:nowrap}
+.qd-msg{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;min-height:calc(28px*var(--fb));font-size:var(--t-foot);color:var(--fg2)}.qd-msg.bad{color:var(--red-t)}.qd-msg button{min-height:calc(28px*var(--fb));padding:0 var(--gap-xs);color:var(--accent);font-weight:600;white-space:nowrap}
+.qd-rp{position:absolute;z-index:4;left:50%;bottom:calc(var(--qtt) + 8px);transform:translateX(-50%);width:min(calc(100vw - 24px),400px);padding:10px 10px var(--gap-xs);border-radius:var(--r-card);background:var(--card);box-shadow:var(--sh-menu);animation:qd-in .18s ease-out}.qd-rp .cm-pick{margin:0}@keyframes qd-in{from{opacity:0}}
+.qd-rh{display:flex;align-items:center;justify-content:space-between;min-height:var(--h-m);font-size:var(--t-cap);color:var(--fg2)}.qd-rh button{min-height:var(--h-m);color:var(--accent);font-size:var(--t-sub);font-weight:600;white-space:nowrap}
+.qd-sl.end{width:min(calc(var(--qW) - 32px),400px);margin-left:20px;overflow-y:auto;justify-content:flex-start;padding:var(--gap-m) 0;scrollbar-width:none}.qd-sl.end>*{flex:none}.qd-sl.end>:first-child{margin-top:auto}.qd-sl.end>:last-child{margin-bottom:auto}.qd-sl.end>p{margin:var(--gap-xs) 0 auto;font-size:var(--t-sub);color:var(--fg2)}.qd-sl.end h2{display:block;font-size:var(--t-h2)}
+.qd-sum{display:flex;flex-wrap:wrap;gap:var(--gap-xs) var(--gap-m);margin:var(--gap-s) 0 var(--gap-m);font-size:var(--t-sub);color:var(--fg2)}.qd-sum span{display:flex;align-items:center;gap:var(--gap-xs)}.qd-sum b{color:var(--fg)}.qd-sum .q-seen .lu{color:var(--q-seen)}.qd-sum .q-seen circle{fill:var(--bg);stroke:none}.qd-sum .q-fav .lu{color:#ff2d55}.qd-sum .q-star .lu{color:var(--q-star)}.qd-sum .q-watch .lu{color:var(--accent)}.qd-sum .q-list .lu{color:var(--q-list)}
+.qd-got{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--gap-note) var(--gap-s)}.qd-got button{min-width:0;text-align:center;font-size:var(--t-cap);color:var(--fg2)}.qd-got img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r-sm);background:var(--chip);margin-bottom:var(--gap-xs)}.qd-got em{display:flex;align-items:center;justify-content:center;gap:var(--gap-xs);min-height:18px;font-style:normal;white-space:nowrap}.qd-got .lu{color:#ff2d55}
+.fs2 .qd-pg{--qrow:calc(136px*var(--fb))}.fs2 .qd-tt{width:calc((var(--qW) + var(--qw))/2 - 16px)}.fs2 .qd-tt span{font-size:min(var(--t-sub),5.2vw)}.fs2 .qd-sl h2.long{font-size:calc(var(--t-h3)*.68);-webkit-line-clamp:3}.fs2 .qd-sl:not(.now) .qd-tt{visibility:hidden}.fs2 .qd-got{grid-template-columns:repeat(3,1fr)}
+@media(max-height:500px){.qd-pg{min-height:500px;--qroom:calc(500px - var(--qbarh) - var(--qtt) - var(--qrow) - 24px)}}
+@media(prefers-reduced-motion:reduce){.qd-pg *,.qd-st *{animation:none!important;transition:none!important}}
+/* 加入片單：建立新的那幾格 */
+.la-new{display:grid;gap:var(--gap-note);margin-top:var(--gap-note)}.la-new .field{margin:0;background:var(--chip)}.la-new .btn,.la-new .seg{margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cm-star:active{transform:scale(.9)}
 .item.long{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -3059,7 +3103,7 @@ window.__badge=function(o){if(document.querySelector('.bx-un'))return false;
   function reset(){var c=content(),e=el;el=null;if(c){c.style.transition='transform'+EASE;c.style.transform='';setTimeout(function(){if(!c.style.transform)c.style.transition='';},340);}
     if(e){e.style.transition='height'+EASE+',opacity .18s ease';e.style.height='0px';e.style.opacity='0';setTimeout(function(){e.remove();},340);}}
   // 可以左右滑的列（日期、排序、片單橫排…）上開始的不算下拉：之前手指只要往下偏 1px 就被當成下拉、把左右滑整個取消，那幾列很難滑
-  var HS='.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.fsug-row,.nq-days,.cmp-fmt',x0=0,dir=0; // dir：0 還沒決定、1 是下拉、-1 是橫滑（這次不再判斷）
+  var HS='.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.qd-strip,.fsug-row,.nq-days,.cmp-fmt',x0=0,dir=0; // dir：0 還沒決定、1 是下拉、-1 是橫滑（這次不再判斷）
   document.addEventListener('touchstart',function(e){var t=e.target;if(busy||e.touches.length!==1||window.scrollY>0||!root(t)||(t&&t.closest&&t.closest(HS))){y0=-1;return;}y0=e.touches[0].clientY;x0=e.touches[0].clientX;pull=0;dir=0;},{passive:true});
   document.addEventListener('touchmove',function(e){if(y0<0||busy)return;var dy=e.touches[0].clientY-y0,dx=Math.abs(e.touches[0].clientX-x0);
     if(dir<0)return;
@@ -3276,7 +3320,10 @@ function morph(o,n){var oc=o.firstChild,nc=n.firstChild,on,nn;
   while(nc){nn=nc.nextSibling;
     if(!oc)o.appendChild(nc);
     else{on=oc.nextSibling;
-      if(oc.nodeType===1&&nc.nodeType===1&&oc.tagName===nc.tagName){
+      // 有 data-own 的那一塊自己畫（快速紀錄，web/quick.ts）：裡面不比對
+      if(oc.nodeType===1&&nc.nodeType===1&&oc.hasAttribute('data-own')&&nc.hasAttribute('data-own'))syncAttrs(nc,oc);
+      else if(oc.nodeType===1&&nc.nodeType===1&&(oc.hasAttribute('data-own')||nc.hasAttribute('data-own')))o.replaceChild(nc,oc);
+      else if(oc.nodeType===1&&nc.nodeType===1&&oc.tagName===nc.tagName){
         // 輸入框、文字框：新畫面要放的字跟上一次畫的不一樣（例如點了草稿放回表單）才換掉；一樣就留著使用者正在打的字
         var tg=oc.tagName,ov=tg==='INPUT'?oc.getAttribute('value'):tg==='TEXTAREA'?oc.defaultValue:null,nv=tg==='INPUT'?nc.getAttribute('value'):tg==='TEXTAREA'?nc.defaultValue:null;
         syncAttrs(nc,oc);morph(oc,nc);
@@ -3515,7 +3562,7 @@ var sw=null;
 function swReset(now){sw=null;var c=document.querySelector('.content');if(c){c.style.transition=now?'none':'transform .15s';c.style.transform='';}}
 document.addEventListener('touchstart',function(e){var t=e.touches[0];
   if(peel){if(!peel.done){sw=null;peelFree(false);}return;} // 滑到一半多放一根手指：彈回去
-  var strip=e.target.closest&&e.target.closest('.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.fsug-row,.nq-days,.cmp-fmt'); // 在可左右滑的那一排上、而且還能往回捲：那是捲那一排，不是返回
+  var strip=e.target.closest&&e.target.closest('.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.qd-strip,.fsug-row,.nq-days,.cmp-fmt'); // 在可左右滑的那一排上、而且還能往回捲：那是捲那一排，不是返回
   sw=(e.touches.length===1&&t.clientX<32&&document.querySelector('.back')&&!document.querySelector(COVER)&&!(strip&&strip.scrollLeft>0))?{x:t.clientX,y:t.clientY,t:Date.now(),p:peelable()}:null;},{passive:true});
 function swMove(e){if(!sw)return;var t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
   if(sw.p){if(!peel){if(Math.abs(dy)>10&&Math.abs(dy)>=dx){sw=null;return;}if(dx<6||dx<=Math.abs(dy))return;if(!peelable()){sw.p=false;return;}peelOn();peel.px=t.clientX;sw.x=t.clientX;dx=0;}

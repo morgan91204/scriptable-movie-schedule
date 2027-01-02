@@ -39,6 +39,7 @@ export interface Pick {
 export interface Settings {
   diarySort?: string; // 片單、貼文清單的排法（DIARY_SORTS 的 id）
   giftSort?: string; // 特典收藏的排法（GIFT_SORTS 的 id）
+  listAddTourSeen?: number; // 電影頁「加入片單」的示範看過了
   listTourSeen?: number; // 個人頁「今年、片單」的示範看過了
   meetTourSeen?: number; // 揪人看的示範看過了
   meetFilmTourSeen?: number; // 電影頁分享選單「揪人看」的示範看過了
@@ -46,6 +47,7 @@ export interface Settings {
   festTourSeen?: number; // 看過「影展桂冠」的示範了（每台裝置一次）
   streamTourSeen?: number; // 看過「哪裡可以線上看」的示範了（每台裝置一次）
   abroadTourSeen?: number; // 看過「國外影展」那一行的示範了（每台裝置一次）
+  quickSeen?: number; // 用過快速紀錄了（開始頁的圖示只在第一次輪流亮；每台裝置一次）
   watchTourSeen?: number; // 看過「收藏和待看的差別」的示範了，或自己按過待看（每台裝置一次）
   filtTourSeen?: number; // 看過現正上映「篩選」的示範，或自己打開過（每台裝置一次）
   pickNowTourSeen?: number; // 現正上映、「現在可以看」結果頁的「幫我挑一部」示範（兩邊只示範一次）
@@ -211,7 +213,7 @@ export const notifyFavs = (s: Settings): { key: string; title: string; fid?: str
 export interface FavPerson { id: number; name: string; orig?: string; img?: string; at: number }
 /** 收藏、待看的一部影集：id = TMDB 影集編號；t 片名、p 海報路徑、y 首播年、a 動畫，都是加入當下的（顯示用） */
 export interface FavShow { id: number; t: string; p?: string; y?: number; a?: number; at: number }
-export interface FavMovie { key: string; title: string; en?: string; poster?: string; fest?: { id: string; film: string; name: string }; fid?: string; y?: number /* 這個編號的出品年 */; at: number }
+export interface FavMovie { key: string; title: string; en?: string; poster?: string; fest?: { id: string; film: string; name: string }; fid?: string; y?: number /* 這個編號的出品年 */; pv?: 1 /* 快速紀錄選「只有自己看得到」那一輪收藏的：不放到公開的個人頁 */; at: number }
 
 export type MapsApp = "apple" | "google";
 export const MAPS_LABEL: Record<MapsApp, string> = { apple: "Apple 地圖", google: "Google 地圖" };
@@ -2353,6 +2355,7 @@ const readExtras = (): Record<string, MovieExtras & { at: number }> => {
 export const META_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/meta.json";
 export const META_APP_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/meta-app.json";
 export const CAST_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/cast-now.json";
+const QUICK_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/deck.json"; // 快速紀錄要滑的電影（tools/deck.mjs），打開那一頁才讀
 const META_CACHE = "meta-app.json"; // 手機上的名稱。以前存在 meta2.json（內容是完整那一份）：新的存好了才丟，更新後剛好沒有網路也還有資料
 export interface MetaEntry {
   p?: string; // 海報網址
@@ -5301,7 +5304,9 @@ export const favJoin = (...lists: (FavMovie[] | undefined)[]): FavMovie[] => {
   for (const f of lists.flatMap((l) => l || [])) {
     const id = favFid(f);
     // 只併代號一樣的（或只差〔年份〕、編號相同的）；片名不同的「特別場」各留各的，存好的收藏不可以因為合併變少
-    if (!out.some((o) => (o.key === f.key ? !favApart(o, f) : !o.fest && !f.fest && bare(o) === bare(f) && !!id && favFid(o) === id))) out.push(f);
+    const i = out.findIndex((o) => (o.key === f.key ? !favApart(o, f) : !o.fest && !f.fest && bare(o) === bare(f) && !!id && favFid(o) === id));
+    if (i < 0) out.push(f);
+    else if (f.pv && !out[i].pv && out[i].at === f.at) out[i] = { ...out[i], pv: 1 }; // 同一次收藏、另一台記著「不公開」：留著那個記號
   }
   const seen: Record<string, boolean> = {};
   return favSplit(out).filter((f) => (seen[f.key] ? false : (seen[f.key] = true)));
@@ -5334,6 +5339,8 @@ export function listFilmInfo(f: ListFilm): { y: number; release?: string; ok: bo
   if (f.y) return { y: f.y, release: `${f.y}-01-01`, ok: true };
   return { y: 0, ok: new Set(same.map((x) => x.fid)).size < 2 };
 }
+/** 快速紀錄的電影；讀不到回 null */
+export const loadQuickDeck = (): Promise<{ updated: number; films: { t: string; y: number; i: string; p: string; s?: string }[] } | null> => loadServed<{ updated: number; films: { t: string; y: number; i: string; p: string; s?: string }[] }>("deck", QUICK_URL, 24 * 30, (d) => Array.isArray(d.films) && d.films.length > 0).catch(() => null);
 /** 挑進片單時記成哪一部：跟評分、收藏同一套認定（dataKey、電影編號）；沒有編號的才記上映年 */
 export async function listFilmOf(title: string, release?: string | null, fid?: string): Promise<ListFilm> {
   await dataReady();
@@ -5357,12 +5364,13 @@ export const favUniq = (list?: FavMovie[]): FavMovie[] => {
   return out;
 };
 export const isFavMovie = (s: Settings, m: string | FavLike): boolean => { favFix(s); return (s.favMovies || []).some(favSame(typeof m === "string" ? { title: m } : m)); };
+export const FAV_MAX = 200;
 /** 收藏／取消收藏（直接改 s，呼叫的人負責存檔）；回傳現在是不是收藏中 */
-export function toggleFavMovie(s: Settings, m: FavLike & { en?: string; poster?: string }): boolean {
+export function toggleFavMovie(s: Settings, m: FavLike & { en?: string; poster?: string }, pv = false): boolean {
   favFix(s);
   const list = s.favMovies || [];
   if (list.some(favSame(m))) { s.favMovies = favDrop(list, m); return false; }
-  s.favMovies = favSplit([favNew(m), ...list]).slice(0, 200);
+  s.favMovies = favSplit([{ ...favNew(m), ...(pv ? { pv: 1 as const } : {}) }, ...list]).slice(0, FAV_MAX);
   return true;
 }
 const favNew = (m: FavLike & { en?: string; poster?: string }): FavMovie => {
@@ -5372,7 +5380,7 @@ const favNew = (m: FavLike & { en?: string; poster?: string }): FavMovie => {
 // ───────────────────────── 待看清單 ─────────────────────────
 export const WATCH_MAX = 300;
 /** 同步到帳號的那一份：只留片名鍵、片名、影展、電影編號、加入時間（設定整包有大小上限，海報另外找得回來） */
-export const watchSlim = (f: FavMovie): FavMovie => ({ key: f.key, title: f.title, ...(f.fest ? { fest: f.fest } : {}), ...(f.fid ? { fid: f.fid } : {}), ...(f.y ? { y: f.y } : {}), at: f.at });
+export const watchSlim = (f: FavMovie): FavMovie => ({ key: f.key, title: f.title, ...(f.fest ? { fest: f.fest } : {}), ...(f.fid ? { fid: f.fid } : {}), ...(f.y ? { y: f.y } : {}), ...(f.pv ? { pv: 1 as const } : {}), at: f.at });
 export const isWatch = (s: Settings, m: string | FavLike): boolean => (s.watch || []).some(favSame(typeof m === "string" ? { title: m } : m));
 /** 加進待看／拿掉（直接改 s，呼叫的人負責存檔）；回傳現在是不是在待看裡 */
 export function toggleWatch(s: Settings, m: FavLike & { en?: string; poster?: string }): boolean {
@@ -7191,7 +7199,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "tvtab" | "tvopen" | "tvstream" | "tvstreamgo" | "tvshare" | "tvtour" | "tvfind" | "wfilt" | "stream" | "streamgo" | "pick" | "pickgo" | "pkfilm" | "pknow" | "pknowgo" | "textsize" | "mcard" | "mshare" | "lopen" | "lshare" | "lsave" | "llink" | "yrlist" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "bvideo" | "bvshare" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin" | "ncpush" | "nccard" | "nclist" | "ntev" | "ntfav" | "ntppl" | "ntweek" | "ntfest" | "ntsoc" | "monthnews" | "monthbox" | "monthfilm" | "monthpost" | "railfilm" | "railnext" | "railpop" | "railall" | "pkall" | "recsave" | "lnew" | "llike" | "addrcopy" | "evrep" | "threads"): void {
+export function useEvent(e: "tvtab" | "tvopen" | "tvstream" | "tvstreamgo" | "tvshare" | "tvtour" | "tvfind" | "wfilt" | "stream" | "streamgo" | "pick" | "pickgo" | "pkfilm" | "pknow" | "pknowgo" | "textsize" | "mcard" | "mshare" | "lopen" | "ladd" | "quick" | "quickend" | "lshare" | "lsave" | "llink" | "yrlist" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "bvideo" | "bvshare" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin" | "ncpush" | "nccard" | "nclist" | "ntev" | "ntfav" | "ntppl" | "ntweek" | "ntfest" | "ntsoc" | "monthnews" | "monthbox" | "monthfilm" | "monthpost" | "railfilm" | "railnext" | "railpop" | "railall" | "pkall" | "recsave" | "lnew" | "llike" | "addrcopy" | "evrep" | "threads"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {
@@ -7378,6 +7386,8 @@ export function forgetMyVotes(): void {
   for (const k of Object.keys(notesMem)) delete notesMem[k];
 }
 const communityMem: Record<string, Community & { at: number }> = {};
+/** 這部片的分數剛用快速紀錄改過：手機上記的不算，下次打開那部片重新問 */
+export function voteForget(k: string): void { const all = readMyVotes(); if (all[k]) { delete all[k]; cacheSet("my-votes10b.json", JSON.stringify(all)); } delete communityMem[k]; }
 /** 已經讀過的片刻評分（畫面重畫時用，不用再等網路） */
 export function communityCached(title: string): Community | null {
   return communityMem[dataKey(title)] || null;

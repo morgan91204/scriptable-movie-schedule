@@ -43,6 +43,7 @@ await call(B, "follow", { name: "阿哲", on: true });
 eq("追蹤者的動態：排在真的最近的紀錄後面，也不通知", [((await call(B, "feed")).list || []).map((x) => x.k).slice(0, 3).filter((k) => /批|己/.test(k)), db.prepare("SELECT COUNT(*) AS c FROM activity WHERE k != ''").get().c], [[], 0]);
 db.prepare("UPDATE quick_day SET n = 500 WHERE uid = ?").run(ua); db.prepare("DELETE FROM write_quota").run();
 eq("一天新增滿了：新的不收，已經有的照樣能改", await set([it("滿"), it("己", { s: 9, was: [8] })]), [["full", 0, 0], ["ok", 1, 9]]);
+eq("記過哪些：給鍵和編號，不含影集", await call(A, "quick-have").then((r) => [r.list.some((x) => x[0] === "甲片") || r.list.length > 3, r.list.every((x) => x.length === 2 && !/^tv:/.test(x[0]))]), [true, true]);
 eq("沒登入不行", (await call("x".repeat(64), "quick-set", { items: [it("甲")] })).st, 401);
 // 加入片單
 const F = (t, i) => ({ k: t, t, ...(i ? { i } : {}) });
