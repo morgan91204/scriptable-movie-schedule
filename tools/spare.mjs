@@ -102,6 +102,8 @@ async function main([dir, stPath]) {
   console.log(`備援場次：${Object.entries(spare).map(([id, s]) => `${id} ${Object.entries(s.schedules).map(([d, l]) => `${d.slice(5)} ${shows(l)} 場`).join("、")}${s.notice ? "（有用到開眼）" : ""}`).join("；") || "不需要"}`);
   const cinemas = countToday(core, await core.loadCinemas(), data), zero = Object.values(cinemas).filter((x) => !x.n).map((x) => x.name);
   console.log(`今天 0 場的影城 ${zero.length}／${Object.keys(cinemas).length}：${zero.join("、") || "沒有"}`);
+  // 場次通斷線太久，沿用的近期檔裡已經沒有今天：不是真的 0 場，不回報（不然管理員會收到幾十間 0 場）
+  if (!Object.values(data.near?.days || {}).some((ds) => ds[core.todayTPE()])) return console.log("0 場的影城：場次通的近期檔沒有今天，這次不回報");
   const key = process.env.MAC_KEY || "";
   if (!key || !data.near || Object.keys(cinemas).length < 60) return console.log("0 場的影城：沒有金鑰或資料不齊，這次不回報");
   const r = await fetch(`${process.env.MAC_API || "https://movietimetw.com/api/mac"}/zero`, { method: "POST", headers: { authorization: `Bearer ${key}`, "user-agent": "data-fetch", "content-type": "application/json" }, body: JSON.stringify({ day: core.todayTPE(), cinemas }), signal: AbortSignal.timeout(30000) });

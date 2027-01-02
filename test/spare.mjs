@@ -49,6 +49,18 @@ return R('<html><body><h1>'+m[1]+'</h1><h2>'+m[2]+' 片單</h2>'+(empty?"":D.map
   }
 }
 
+// ── 場次通斷線太久：沿用的近期檔沒有今天，不可以當成每間都 0 場回報 ──
+{
+  const f = (n, x) => { const p = path.join(tmp, "z", n); fs.mkdirSync(path.dirname(p), { recursive: true }); if (x) fs.writeFileSync(p, JSON.stringify(x)); return p; };
+  f("stub.mjs"); fs.writeFileSync(f("stub.mjs"), `globalThis.fetch=async(u)=>{if(/\\/zero$/.test(String(u))){console.log("有回報");return new Response("{}");}throw new TypeError("fetch failed");};`);
+  f("list.json", { list: Array.from({ length: 64 }, (_, i) => ({ id: "t" + i, name: "測試" + i, city: "台北市", district: "中山區", address: "" })) });
+  const go = (d) => {
+    f("tw-near.json", { updated: now - 40 * H, days: { t0: { [d]: day(d, [F(A, "13:00")]) } } }); f("st.json", { updated: now, cinemas: {} });
+    return spawnSync(process.execPath, ["--import", f("stub.mjs"), new URL("../tools/spare.mjs", import.meta.url).pathname, path.join(tmp, "z"), f("st.json")], { encoding: "utf8", timeout: 60000, env: { ...process.env, TW_CINEMAS: f("list.json"), MAC_KEY: "k", HTTPS_PROXY: "http://127.0.0.1:9", https_proxy: "http://127.0.0.1:9" } }).stdout;
+  };
+  eq("斷線時用上一份影城清單：近期檔有今天才回報，只剩昨天的不回報", [D[0], base.addDays(D[0], -1)].map((d) => /有回報/.test(go(d))), [true, false]);
+}
+
 // ── App 看到什麼 ──
 const list = [[MI, "美麗華大直影城"], [VS, "台北京站威秀影城"], ...Array.from({ length: 64 }, (_, i) => ["century-t" + i, "測試" + i])].map(([id, name]) => ({ id, name, city: "台北市", district: "中山區", address: "", url: "https://x.invalid/" + id, source: "tw" }));
 /** near、far、official、at：美麗華那幾天的片單；其他影城固定有 A（今天、明天、後天） */

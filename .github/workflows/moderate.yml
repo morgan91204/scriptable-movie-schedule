@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
     inputs:
       op:
-        description: 動作：flagged 列出被檢舉的／hide 隱藏／restore 還原／delete 刪除／import 從備份匯回／ident-check 預覽電影編號／ident-apply 套用電影編號
+        description: 動作：flagged 列出被檢舉的／hide 隱藏／restore 還原／delete 刪除／import-check 看備份比現在多幾則貼文／import 從備份匯回（只在伺服器資料出事時用：片友自己刪掉的也會回來）／ident-check 預覽電影編號／ident-apply 套用電影編號
         type: choice
         default: flagged
-        options: [flagged, hide, restore, delete, import, ident-check, ident-apply]
+        options: [flagged, hide, restore, delete, import-check, import, ident-check, ident-apply]
       movie:
         description: 片名鍵（flagged 列出來的第一欄；import 時留空 = 全部的片）
         required: false
@@ -51,7 +51,7 @@ jobs:
           node tools/ident-set.mjs check "$IDENTS"
       # 要在設金鑰之前做：拿不到備份就停，不用動到評分伺服器。執行紀錄是公開的，這裡不印內容、不印片名
       - name: 取備份檔（只有 import 需要）
-        if: inputs.op == 'import'
+        if: startsWith(inputs.op, 'import')
         env:
           BACKUP: ${{ inputs.backup }}
           BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
@@ -70,7 +70,7 @@ jobs:
           node tools/notes-of-backup.mjs "$RUNNER_TEMP/movies.json" "$RUNNER_TEMP/notes.json"
           rm -rf "$RUNNER_TEMP/bk" "$RUNNER_TEMP/movies.json"
       - name: 產生這一次用的管理金鑰
-        if: inputs.op != 'ident-check'
+        if: ${{ !endsWith(inputs.op, '-check') }}
         working-directory: worker
         run: |
           KEY=$(openssl rand -hex 32)
@@ -91,6 +91,6 @@ jobs:
           NOTE_ID: ${{ inputs.id }}
         run: node tools/moderate.mjs "$OP" "$MOVIE" "$NOTE_ID" "$RUNNER_TEMP/notes.json"
       - name: 把金鑰換掉（不管上面成功或失敗都做）
-        if: always() && inputs.op != 'ident-check'
+        if: always() && !endsWith(inputs.op, '-check')
         working-directory: worker
         run: openssl rand -hex 32 | tr -d '\n' | npx wrangler@4 secret put ADMIN_KEY > /dev/null
