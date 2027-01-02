@@ -2,7 +2,7 @@
 // node tools/design-check.mjs [頁面,…|all] [寬度,…] [light|dark|both] [截圖資料夾]
 // 文字放大：DESIGN_FS=1.5 node tools/design-check.mjs …
 // 資料是正式網站的、帳號是虛構的示範帳號（tools/promo-shots.mjs），不會寫進正式網站。有要修的地方就結束碼 1。
-import { launch, demo, open, settle, tab, ready, manyWatch, SHOTS, LISTS, NONE } from "./promo-shots.mjs";
+import { launch, demo, open, settle, tab, ready, manyWatch, SHOTS, LISTS, QUICK, NONE } from "./promo-shots.mjs";
 import { measure } from "./textsize-measure.mjs";
 import { design } from "./design-measure.mjs";
 import { ADMIN } from "./admin-shots.mjs";
@@ -88,6 +88,7 @@ const PAGES = {
   meSoc1: { inn: true, data: (d) => cardOf(d, { ig: "b" }, {}), go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
   meSoc2: { inn: true, data: (d) => cardOf(d, { th: "a", ig: "b" }, {}), go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
   ...NONE, // 新帳號的空畫面
+  ...QUICK, // 快速紀錄、加入片單（promo-shots.mjs）
   ...LISTS, // 片單、今年（promo-shots.mjs）
   settings: { inn: true, go: setting }, textSize: { inn: true, go: async (p) => { await setting(p); await p.locator("#root .item", { hasText: "文字大小" }).first().click(); await p.locator(".tz").waitFor(); await settle(p, 500); } }, shareApp: { inn: true, go: async (p) => { await setting(p); await p.getByText("把片刻分享給朋友", { exact: true }).first().click(); await p.locator(".fixbar").waitFor(); await settle(p, 500); } }, log: { inn: true, go: async (p) => { await setting(p); await p.locator("#root .item", { hasText: "更新內容" }).first().click(); await p.locator(".cl-h").first().waitFor(); await settle(p, 400); } }, about: { inn: true, go: async (p) => { await setting(p); await p.getByText("關於片刻", { exact: true }).first().click(); await p.locator(".tmdb-cr").waitFor(); await settle(p, 900); } }, meet: SHOTS.meet, watch: SHOTS.watch,
   watchMany: { inn: true, set: many, go: SHOTS.watch.go }, watchAt: { inn: true, set: many, go: watchAt }, watchOn: { inn: true, set: many, go: async (p) => { await watchAt(p); await p.locator(".fs-row", { hasText: "Netflix" }).click(); await p.waitForTimeout(300); await p.locator(".sh-r").click(); await settle(p, 1500); } }, // 待看清單片很多：平常、選平台的面板、篩選後
@@ -121,7 +122,7 @@ async function one(n, w) { // 載入一次，淺色、深色各量一次（顏�
   try {
     // 首頁和程式本體換成本機這一份，其他（字型、圖、資料）用正式網站的
     const bb = { newContext: async (o) => { const c = await b.newContext(o); await c.route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js" || /^\/(badge-(ama|hist)\.webp|badge3d\.js|fonts\/hand)/.test(u.pathname)), (r) => { const u = new URL(r.request().url()).pathname, f = ROOT + (u === "/" ? "/index.html" : u); return r.fulfill({ body: u === "/app.js" ? fs.readFileSync(f, "utf8").replace("async syncStart(){", "async syncStart(){globalThis.__app=this;") /* 有的頁面要直接放示範資料（recGift） */ : fs.readFileSync(f), contentType: TYPE[path.extname(f)] }); }); return c; } };
-    pg = await open(bb, s.data ? s.data(d) : d, { site, url: s.url ? s.url(d) : "/", inn: s.inn, set: { ...(process.env.DESIGN_FS ? { textSize: Number(process.env.DESIGN_FS) } : {}), ...(typeof s.set === "function" ? s.set(d) : s.set || {}), textTourSeen: 1, qrTourSeen: 1, qrPcTourSeen: 1 }, scheme: schemes[0], scale: 1, w, h: w >= 768 ? 900 : 790 });
+    pg = await open(bb, s.data ? s.data(d) : d, { site, url: s.url ? s.url(d) : "/", inn: s.inn, set: { ...(process.env.DESIGN_FS ? { textSize: Number(process.env.DESIGN_FS) } : {}), ...(typeof s.set === "function" ? s.set(d) : s.set || {}), textTourSeen: 1, listAddTourSeen: 1, qrTourSeen: 1, qrPcTourSeen: 1 }, scheme: schemes[0], scale: 1, w, h: w >= 768 ? 900 : 790 });
     await s.go(pg, d); await settle(pg, 700); await ready(pg);
     const got = [];
     for (const s of schemes) {

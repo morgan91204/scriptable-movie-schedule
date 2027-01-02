@@ -171,6 +171,26 @@ const blank = (d) => {
 const noneOf = (go) => ({ inn: true, data: blank, set: { favorites: [], watch: [], favMovies: [] }, go: async (p) => { await tab(p, "個人頁"); await go(p); await p.locator(".ls-none").waitFor(); await settle(p, 1800); } });
 const numTo = (t) => noneOf((p) => p.locator(".pf-fol button,.pf-stat").filter({ hasText: t }).first().click()), rowTo = (t) => noneOf((p) => p.getByText(t, { exact: true }).first().click());
 export const NONE = { noneSeen: numTo("看過"), noneYear: numTo("今年"), nonePosts: numTo("貼文"), noneGifts: numTo("特典"), noneFans: numTo("粉絲"), noneFol: numTo("追蹤中"), noneWatch: rowTo("待看清單"), noneMeet: rowTo("揪人看"), noneWrap: rowTo("年度回顧") };
+/** 快速紀錄（規則在 docs/rules/record.md）：要滑的電影用 DECK 指的檔（tools/deck.mjs 在本機試跑的結果），沒給就讀正式的 */
+const qkOpen = async (p) => {
+  if (process.env.DECK) await p.context().route((u) => u.pathname.endsWith("/deck.json"), (r) => r.fulfill({ json: { ...JSON.parse(fs.readFileSync(process.env.DECK, "utf8")), updated: Date.now() } }));
+  await p.context().route((u) => u.pathname === "/api/social/quick-set", (r) => r.fulfill({ json: { ok: true, list: JSON.parse(r.request().postData()).items.map((x) => ({ r: "ok", seen: x.seen ? 1 : 0, s: x.s })) } }));
+  await p.context().route((u) => u.pathname === "/api/social/quick-have", (r) => r.fulfill({ json: { ok: true, list: [] } }));
+  await tab(p, "個人頁"); await p.locator(".ls-none .btn").click(); await p.locator(".qd-st .btn").waitFor();
+};
+const qkDeck = async (p) => { await qkOpen(p); await p.locator(".qd-st .btn").click(); await p.locator(".qd-sl.now").waitFor(); await p.waitForTimeout(1800); };
+const qkAt = (go) => async (p) => { await qkDeck(p); await go(p); await p.waitForTimeout(900); await settle(p, 600); }, qkK = (p, k) => p.locator(`.qd-acts .q-${k}`).click(), qkS = (p, n) => p.locator(`.qd-rp [data-s="${n}"]`).click();
+const qkNext = async (p) => { await p.evaluate(() => document.querySelector(".qd-nv.r").click()); await p.waitForTimeout(700); };
+const qkSome = async (p) => { await qkK(p, "seen"); await qkS(p, 8); await p.waitForTimeout(600); await qkK(p, "fav"); await qkNext(p); await qkK(p, "seen"); await qkNext(p); await qkK(p, "watch"); await qkNext(p); await qkK(p, "seen"); await qkS(p, 10); await p.waitForTimeout(600); };
+const QK = { inn: true, data: (d) => blank(d), set: { favorites: [], watch: [], favMovies: [] } };
+export const QUICK = {
+  meNone: { ...QK, go: async (p) => { await tab(p, "個人頁"); await p.locator(".pf-stat,.pf-fol").first().waitFor(); await settle(p, 1800); } }, picker: { ...QK, go: async (p) => { await tab(p, "個人頁"); await p.locator(".bar .bell[aria-label=新增紀錄]").click(); await p.locator("input.field.mag").waitFor(); await settle(p, 1200); } },
+  qkStart: { ...QK, go: async (p) => { await qkOpen(p); await settle(p, 3500); } }, qkDeck: { ...QK, go: qkAt(async () => {}) }, qkRate: { ...QK, go: qkAt((p) => qkK(p, "seen")) }, qkOn: { ...QK, go: qkAt(qkSome) },
+  qkEnd: { ...QK, go: qkAt(async (p) => { await qkSome(p); await p.evaluate(() => { const s = document.querySelector(".qd-strip"); s.scrollTo({ left: s.scrollWidth, behavior: "instant" }); }); }) }, qkEnd0: { ...QK, go: qkAt((p) => p.evaluate(() => { const s = document.querySelector(".qd-strip"); s.scrollTo({ left: s.scrollWidth, behavior: "instant" }); })) },
+  qkAsk: { ...QK, go: qkAt(async (p) => { await qkK(p, "seen"); await qkS(p, 8); await p.waitForTimeout(600); await qkK(p, "watch"); await p.locator(".dlg").waitFor(); }) },
+  qkList: { ...QK, go: qkAt(async (p) => { await qkK(p, "list"); await p.locator(".la-new").waitFor(); }) },
+  filmList: { inn: true, url: (d) => "/?m=" + encodeURIComponent(d.films[0]), go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 1500); await p.locator(".fav.list").click(); await p.locator(".sh .ck").first().waitFor(); await settle(p, 600); } },
+};
 /** 每一張畫面怎麼走到 */
 export const SHOTS = {
   home: { set: {}, inn: true, go: async (p) => { await p.locator(".fc,.item,.fav-c").first().waitFor(); } },

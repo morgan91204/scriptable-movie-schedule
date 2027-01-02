@@ -183,13 +183,14 @@ export function Page(props: {
   plain?: boolean; // 讀取中、出錯的畫面：上面不放「連不上網路」那一行
   noTabs?: boolean; // 輸入頁等不顯示分頁列
   ptr?: true | "root"; // 可以往下拉重新整理的頁（沒標的一律不能拉，使用者定的，2026-12-24）：只給呈現資料的頁。true＝有「返回」也能拉，只重讀這一頁（電影頁、影城頁、影人頁）；"root"＝當頁籤的第一頁時才能拉，整個重新整理
+  cls?: string; // 整頁另外的排法（快速紀錄）
   still?: boolean; // 完全不能下拉（邀請、會員的各頁）：沒有下拉重新整理，也沒有瀏覽器自己的下拉回彈
   ask?: boolean; // 現在按返回會先問（有還沒存的修改），或返回不是回到上一頁：iPhone App 的返回手勢不露出上一頁
   children?: Children;
 }): string {
   const back = props.onBack && canGoBack() ? props.onBack : undefined;
   return (
-    <div class={"page" + (tabBarProvider && !props.noTabs ? " with-tabs" : "")} data-ptr={props.ptr === true || (props.ptr === "root" && !back) ? "1" : undefined} data-still={props.still ? "1" : undefined} data-ask={props.ask ? "1" : undefined}>
+    <div class={"page" + (tabBarProvider && !props.noTabs ? " with-tabs" : "") + (props.cls ? " " + props.cls : "")} data-ptr={props.ptr === true || (props.ptr === "root" && !back) ? "1" : undefined} data-still={props.still ? "1" : undefined} data-ask={props.ask ? "1" : undefined}>
       <header class="bar">
         {back ? (
           props.backLabel ? (
@@ -504,7 +505,7 @@ export function FestRow(props: { name: string; day: string; onTap?: Handler }) {
   const body = <><span class="fr-n">{LAUREL}<b>{esc(props.name)}</b>{LAUREL}</span><span class="fr-d">{esc(props.day)}{props.onTap ? <i class="cv r" /> : null}</span></>;
   return props.onTap ? <button class="fr" onTap={props.onTap}>{body}</button> : <div class="fr">{body}</div>;
 }
-export function Hero(props: { tag?: string /* 片名後面的灰色標籤（影集、TV 動畫） */; go?: { label: string; onTap: Handler; dim?: boolean /* 查過、知道沒有：不用最醒目的顏色 */ } /* 主按鈕不是捲到場次區，而是直接做一件事（影集頁的「哪裡可以線上看」） */; what?: string /* 這是什麼（讀螢幕用）：預設「電影」 */; fest?: string /* 影展的桂冠（FestMark） */;  deck?: string[] /* 連映場：幾部片的海報疊放（第一部在最前面） */; mid?: string /* 放在評分徽章位置的一塊（連映內容） */; title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; watch?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number | null /* null = 還沒讀好：先不寫數字 */; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
+export function Hero(props: { tag?: string /* 片名後面的灰色標籤（影集、TV 動畫） */; go?: { label: string; onTap: Handler; dim?: boolean /* 查過、知道沒有：不用最醒目的顏色 */ } /* 主按鈕不是捲到場次區，而是直接做一件事（影集頁的「哪裡可以線上看」） */; what?: string /* 這是什麼（讀螢幕用）：預設「電影」 */; fest?: string /* 影展的桂冠（FestMark） */;  deck?: string[] /* 連映場：幾部片的海報疊放（第一部在最前面） */; mid?: string /* 放在評分徽章位置的一塊（連映內容） */; title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; watch?: { on: boolean; onTap: Handler }; onList?: Handler /* 加入片單 */; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number | null /* null = 還沒讀好：先不寫數字 */; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
   // 海報：本機快取（file://）讀不到就改用網址，網址也讀不到就拿掉，露出底下的預設海報
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
@@ -566,6 +567,7 @@ export function Hero(props: { tag?: string /* 片名後面的灰色標籤（影�
               {lucide(props.watch.on ? "bookmark!" : "bookmark", 18)}
             </button>
           ) : null}
+          {props.onList ? <button class="fav list" aria-label="加入片單" aria-haspopup="dialog" onTap={props.onList}>{lucide("film-list", 18)}</button> : null}
           {props.onShare ? (
             <button class="fav share" aria-label={`分享這部${props.what || "電影"}`} onTap={props.onShare}>
               {SHARE_ICON}

@@ -5,6 +5,7 @@ import { stubCard } from "./stub";
 import type { StubSpec } from "../src/stub";
 import { qrMatrix } from "./qr";
 import { withMotion } from "./motion";
+import { quickMount } from "./quick";
 
 const g = globalThis as any;
 
@@ -1690,6 +1691,7 @@ try {
 } catch (_) {}
 (window as unknown as { __restoreJob: unknown }).__restoreJob = restoreJob; // App 開機時看這個決定開回哪一頁
 (window as unknown as { __afterRender: () => void }).__afterRender = () => {
+  quickMount();
   const job = restoreJob;
   const r = routeNow();
   liveReady(!!r && r !== "~");

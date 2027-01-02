@@ -33,6 +33,7 @@
     ESLITE_AT: () => ESLITE_AT,
     EXTRA: () => EXTRA,
     FACE_ERR: () => FACE_ERR,
+    FAV_MAX: () => FAV_MAX,
     FEEDBACK_CATS: () => FEEDBACK_CATS,
     FEEDBACK_MAX: () => FEEDBACK_MAX,
     FEEDBACK_MORE: () => FEEDBACK_MORE,
@@ -389,6 +390,7 @@
     loadNotes: () => loadNotes,
     loadNotice: () => loadNotice,
     loadOverAll: () => loadOverAll,
+    loadQuickDeck: () => loadQuickDeck,
     loadRecentReleases: () => loadRecentReleases,
     loadSeats: () => loadSeats,
     loadSettings: () => loadSettings,
@@ -649,6 +651,7 @@
     useWebPing: () => useWebPing,
     versionKey: () => versionKey,
     viewingsOf: () => viewingsOf,
+    voteForget: () => voteForget,
     voteNote: () => voteNote,
     votesShort: () => votesShort,
     wallLang: () => wallLang,
@@ -3486,6 +3489,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var META_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/meta.json";
   var META_APP_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/meta-app.json";
   var CAST_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/cast-now.json";
+  var QUICK_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/deck.json";
   var META_CACHE = "meta-app.json";
   var metaOn = true;
   function setMetaEnabled(on) {
@@ -6404,7 +6408,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const out = [], bare = (f) => f.key.replace(SLOT, "");
     for (const f of lists.flatMap((l) => l || [])) {
       const id = favFid(f);
-      if (!out.some((o) => o.key === f.key ? !favApart(o, f) : !o.fest && !f.fest && bare(o) === bare(f) && !!id && favFid(o) === id)) out.push(f);
+      const i = out.findIndex((o) => o.key === f.key ? !favApart(o, f) : !o.fest && !f.fest && bare(o) === bare(f) && !!id && favFid(o) === id);
+      if (i < 0) out.push(f);
+      else if (f.pv && !out[i].pv && out[i].at === f.at) out[i] = { ...out[i], pv: 1 };
     }
     const seen = {};
     return favSplit(out).filter((f) => seen[f.key] ? false : seen[f.key] = true);
@@ -6431,6 +6437,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (f.y) return { y: f.y, release: `${f.y}-01-01`, ok: true };
     return { y: 0, ok: new Set(same.map((x) => x.fid)).size < 2 };
   }
+  var loadQuickDeck = () => loadServed("deck", QUICK_URL, 24 * 30, (d) => Array.isArray(d.films) && d.films.length > 0).catch(() => null);
   async function listFilmOf(title, release, fid) {
     await dataReady();
     const rel = release || releaseOf(title) || void 0, k = dataKey(title, rel);
@@ -6464,14 +6471,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     favFix(s);
     return (s.favMovies || []).some(favSame(typeof m === "string" ? { title: m } : m));
   };
-  function toggleFavMovie(s, m) {
+  var FAV_MAX = 200;
+  function toggleFavMovie(s, m, pv = false) {
     favFix(s);
     const list = s.favMovies || [];
     if (list.some(favSame(m))) {
       s.favMovies = favDrop(list, m);
       return false;
     }
-    s.favMovies = favSplit([favNew(m), ...list]).slice(0, 200);
+    s.favMovies = favSplit([{ ...favNew(m), ...pv ? { pv: 1 } : {} }, ...list]).slice(0, FAV_MAX);
     return true;
   }
   var favNew = (m) => {
@@ -6479,7 +6487,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return { key: favKeyOf({ ...m, key: void 0 }, id), title: m.title, ...m.en ? { en: m.en } : {}, ...m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}, ...m.fest ? { fest: m.fest } : {}, ...fid ? { fid } : {}, ...y ? { y } : {}, at: Date.now() };
   };
   var WATCH_MAX = 300;
-  var watchSlim = (f) => ({ key: f.key, title: f.title, ...f.fest ? { fest: f.fest } : {}, ...f.fid ? { fid: f.fid } : {}, ...f.y ? { y: f.y } : {}, at: f.at });
+  var watchSlim = (f) => ({ key: f.key, title: f.title, ...f.fest ? { fest: f.fest } : {}, ...f.fid ? { fid: f.fid } : {}, ...f.y ? { y: f.y } : {}, ...f.pv ? { pv: 1 } : {}, at: f.at });
   var isWatch = (s, m) => (s.watch || []).some(favSame(typeof m === "string" ? { title: m } : m));
   function toggleWatch(s, m) {
     const list = s.watch || [];
@@ -8227,6 +8235,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const k of Object.keys(notesMem)) delete notesMem[k];
   }
   var communityMem = {};
+  function voteForget(k) {
+    const all = readMyVotes();
+    if (all[k]) {
+      delete all[k];
+      cacheSet("my-votes10b.json", JSON.stringify(all));
+    }
+    delete communityMem[k];
+  }
   function communityCached(title) {
     return communityMem[dataKey(title)] || null;
   }
@@ -10036,7 +10052,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.02-1405",
+    version: "2027.01.02-1407",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
