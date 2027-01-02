@@ -3546,7 +3546,7 @@ class App {
     );
   }
   // ── 匯出我的資料（只有網頁版）：給 Letterboxd 的匯入檔，或一份完整備份。要帶哪些內容由使用者勾 ──
-  exp: { csv: string; url: string; name: string; n: number; matched: number; kind: "lbx" | "all"; w?: { csv: string; url: string; name: string; n: number } } | null = null;
+  exp: { csv: string; url: string; name: string; n: number; matched: number; kind: "lbx" | "all"; w?: { csv: string; url: string; name: string; n: number }; ls?: { t: string; csv: string; url: string; name: string; n: number }[] /* 片單：一份一個檔 */ } | null = null;
   expKind: "lbx" | "all" = "lbx";
   expPick: ExportPick = { s: true, seen: true, loc: true, w: true, x: true, gifts: true, tops: true, grids: true, watch: true, badges: true, lists: true };
   /** 把整份片單讀回來（一次 100 筆），對上 IMDb 編號和年份，做成 CSV */
@@ -3561,7 +3561,7 @@ class App {
     if (kind === "lbx") all.splice(0, all.length, ...all.filter((e) => !isTv(e.k))); // Letterboxd 沒有影集
     const watchShows = kind === "all" && pick.watch ? this.settings.watchShows || [] : [];
     const watchList = pick.watch ? this.settings.watch || [] : [];
-    const myLists = kind === "all" && pick.lists ? await social<{ all?: { t: string; x?: string; films: ListFilm[] }[] }>("lists", { all: 1 }).then((r) => r.all || []) : [];
+    const myLists = pick.lists ? await social<{ all?: { t: string; x?: string; films: ListFilm[] }[] }>("lists", { all: 1 }).then((r) => r.all || []) : [];
     if (!all.length && !watchList.length && !watchShows.length && !myLists.length) throw new Error("還沒有看過的片，沒有東西可以匯出。");
     // 年度總表：片名 → 可能有好幾個年份（同名的重拍、重映）；IMDb 編號 → 年份
     const years = await loadYearRatings().catch(() => null);
@@ -3591,7 +3591,14 @@ class App {
     let nMatched = 0;
     // 待看清單：跟片單一樣照電影編號、片名找 IMDb 編號和年份（不算進「帶有 IMDb 編號」的部數）
     const watchRows = (): ExportWatch[] => watchList.map((f) => { const m = known({ k: f.key, title: f.title, fid: f.fid, s: 0, x: "", seen: "", views: [] }); return { title: f.title, imdb: m ? m.imdb : "", year: m ? m.year : "", d: day(f.at), ...(m && m.tm ? { tm: m.tm } : {}) }; }).concat(watchShows.map((f) => { const b = showNow(f); return { title: b.t, imdb: "", year: b.y ? String(b.y) : "", d: day(f.at), tv: 1 }; }));
-    const listRows = (): ExportListRow[] => myLists.flatMap((l) => l.films.map((f, i) => { const m = known({ k: f.k, title: f.t, fid: f.i, s: 0, x: "", seen: "", views: [] }); return { list: l.t, x: l.x || "", n: i + 1, title: shownTitle(f.t), ...(isTv(f.k) ? { tv: 1 } : {}), imdb: m ? m.imdb : "", year: m ? m.year : f.y ? String(f.y) : "" }; }));
+    // 片單裡的一部：照存著的編號；只有 TMDB 編號的、或沒有編號但年份對不上的，不拿照片名找到的那一部（可能是同名的別部片）
+    const listFilm = (f: ListFilm): { imdb: string; year: string; tm?: number } => {
+      const m = known({ k: f.k, title: f.t, fid: f.i, s: 0, x: "", seen: "", views: [] }), y = f.y ? String(f.y) : "", tm = /^tm\d+$/.test(f.i || "") ? Number(f.i!.slice(2)) : 0;
+      if (tm) return m && m.tm === tm ? m : { imdb: "", year: y, tm };
+      if (!m || (!f.i && f.y && m.year && Math.abs(Number(m.year) - f.y) > 1)) return { imdb: "", year: y };
+      return { ...m, year: m.year || y };
+    };
+    const listRows = (): ExportListRow[] => myLists.flatMap((l) => l.films.map((f, i) => { const m = listFilm(f); return { list: l.t, x: l.x || "", n: i + 1, title: shownTitle(f.t), ...(isTv(f.k) ? { tv: 1 } : {}), imdb: m.imdb, year: m.year }; }));
     if (kind === "lbx") { csv = all.length ? letterboxdCsv(entries, known, pick) : ""; nMatched = matched(); }
     else {
       // 完整備份：每一則貼文都帶（片單上只記最新一則，其餘的要到那部片的討論區讀；讀不到的那部就只帶最新一則）
@@ -3614,10 +3621,16 @@ class App {
     }
     const G = globalThis as any;
     const blob = (text: string): string => { try { return G.URL.createObjectURL(new G.Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" })); } catch (_) { return ""; } };
-    try { if (this.exp && this.exp.url) G.URL.revokeObjectURL(this.exp.url); if (this.exp && this.exp.w && this.exp.w.url) G.URL.revokeObjectURL(this.exp.w.url); } catch (_) {}
+    try { if (this.exp && this.exp.url) G.URL.revokeObjectURL(this.exp.url); if (this.exp && this.exp.w && this.exp.w.url) G.URL.revokeObjectURL(this.exp.w.url); for (const l of (this.exp && this.exp.ls) || []) if (l.url) G.URL.revokeObjectURL(l.url); } catch (_) {}
     // 給 Letterboxd：待看清單是另外一個檔（Letterboxd 的片單匯入）
     const wCsv = kind === "lbx" && watchList.length ? letterboxdWatchCsv(watchRows()) : "";
-    this.exp = { csv, url: csv ? blob(csv) : "", name: `movietimetw-${kind === "lbx" ? "letterboxd" : "backup"}-${todayTPE()}.csv`, n: all.length, matched: nMatched, kind, ...(wCsv ? { w: { csv: wCsv, url: blob(wCsv), name: `movietimetw-watchlist-${todayTPE()}.csv`, n: watchList.length } } : {}) };
+    // 片單：一份一個檔（Letterboxd 一次匯進一份 List），照自己排的順序；影集不放，整份都是影集的就沒有檔
+    const ls = kind !== "lbx" ? [] : myLists.map((l) => ({ t: l.t, films: l.films.filter((f) => !isTv(f.k)) })).filter((l) => l.films.length).map((l, i) => {
+      const c = letterboxdWatchCsv(l.films.map((f) => { const m = listFilm(f); return { title: shownTitle(f.t), imdb: m.imdb, year: m.year, d: "", ...(m.tm ? { tm: m.tm } : {}) }; }));
+      return { t: l.t, csv: c, url: blob(c), name: `movietimetw-list-${i + 1}-${l.t.replace(/[\\/:*?"<>|.\s]+/g, "-").replace(/^-+|-+$/g, "") || "list"}.csv`, n: l.films.length };
+    });
+    if (!csv && !wCsv && !ls.length) throw new Error("片單裡只有影集，Letterboxd 沒有影集，沒有東西可以匯出。");
+    this.exp = { csv, url: csv ? blob(csv) : "", name: `movietimetw-${kind === "lbx" ? "letterboxd" : "backup"}-${todayTPE()}.csv`, n: all.length, matched: nMatched, kind, ...(wCsv ? { w: { csv: wCsv, url: blob(wCsv), name: `movietimetw-watchlist-${todayTPE()}.csv`, n: watchList.length } } : {}), ...(ls.length ? { ls } : {}) };
   }
   exportView(): string {
     const kind = this.expKind, pick = this.expPick, e = this.exp && this.exp.kind === kind ? this.exp : null, lbx = kind === "lbx";
@@ -3633,7 +3646,7 @@ class App {
       { id: "grids", icon: "🎞", label: "年度 16 格", to: "", all: "填了片的每一格一列「年度 16 格」：哪一年、題目" },
       { id: "badges", icon: "🏅", label: "徽章", to: "", all: "每一枚一列「徽章」：哪一枚、哪一天拿到，每月限定的也列" },
       { id: "watch", icon: "🔖", label: "待看清單", to: "另外一個檔（imdbID、tmdbID、Title、Year 欄）：在 Letterboxd 新增片單或 Watchlist 頁用「Import」上傳", all: "每部一列「待看」，日期欄寫加進來的那一天" },
-      { id: "lists", icon: "📋", label: "片單", to: "", all: "每一份的每一部一列「片單」：片單名稱、介紹、第幾部" },
+      { id: "lists", icon: "📋", label: "片單", to: "一份一個檔：在 Letterboxd 新增片單時用「Import」上傳，名稱和介紹要自己填", all: "每一份的每一部一列「片單」：片單名稱、介紹、第幾部" },
     ];
     // 給 Letterboxd 時：匯得過去的排在一起（照上面的順序），Letterboxd 沒有的另外一區接在後面。之後新增項目照這個規則自動排
     const shown = lbx ? FIELDS.filter((f) => f.to) : FIELDS;
@@ -3653,7 +3666,7 @@ class App {
         {lbx ? <Section title="Letterboxd 沒有的" hint="這幾樣和影集匯不過去，要留底請選「完整備份」。">{FIELDS.filter((f) => !f.to).map((f) => <Item icon={f.icon} title={f.label} muted chevron={false} />)}</Section> : null}
         <Section hint="會匯出你看過的每一部（含你設成只有自己看得到的）。檔案是在你的手機上做出來的，不會傳給別人。">
           <div class="nb-ask exp">
-            <b>{e ? `準備好了：看過 ${e.n} 部${e.w ? `・待看 ${e.w.n} 部` : ""}` : lbx ? "做成 Letterboxd 可以匯入的檔案" : "做成一份完整備份"}</b>
+            <b>{e ? `準備好了：看過 ${e.n} 部${e.w ? `・待看 ${e.w.n} 部` : ""}${e.ls ? `・片單 ${e.ls.length} 份` : ""}` : lbx ? "做成 Letterboxd 可以匯入的檔案" : "做成一份完整備份"}</b>
             <p>{e
               ? `其中 ${e.matched} 部帶有 IMDb 或 TMDB 編號${lbx ? "，Letterboxd 可以直接認出來；" : "；"}其餘 ${e.n - e.matched} 部只有中文片名${lbx ? "，匯入時可能要自己對一下" : ""}。`
               : lbx ? "一個 CSV 表格檔，到 Letterboxd 的匯入頁（letterboxd.com/import）上傳，就能把片刻的紀錄搬過去。" : "一個 CSV 表格檔，可以用試算表打開。貼文比較多的話要等一下。"}</p>
@@ -3668,6 +3681,7 @@ class App {
             <Button label={e ? "重新產生" : "產生匯出檔"} kind={e ? "secondary" : "primary"} onTap={async () => { try { await this.exportBuild(); } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); } }} />
           </div>
         </Section>
+        {e && e.ls ? <Section title="片單的檔案">{e.ls.map((l) => <Item full icon="📋" title={l.t} right={`${l.n} 部`} link={!app && l.url ? { href: l.url, download: l.name } : undefined} onTap={() => (app ? send(l.csv, l.name) : undefined)} />)}</Section> : null}
         {e && lbx ? (
           <Section title="怎麼匯進 Letterboxd">
             <ol class="lb-steps">

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-1034
+// @movie-schedule-app 電影行程 v2027.01.02-1056
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -4099,7 +4099,8 @@ var CHANGELOG = [
     items: [
       { kind: "better", text: "「現正上映」上面的按鈕從五排變三排，一打開就看得到更多部片：類別、出品國別、發行商收進「篩選」，排序收成一顆。原本的「所有電影」改叫「放映影城」" },
       { kind: "new", text: "篩選時每個選項都寫剩下幾部，點「全部」可以搜尋；「歷年電影」的「更多篩選」也一樣" },
-      { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，隔天起換成「下週新片」，一打開就看得到接下來要上映的。這星期剛上映的在「現正上映」找" }
+      { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，隔天起換成「下週新片」，一打開就看得到接下來要上映的。這星期剛上映的在「現正上映」找" },
+      { kind: "new", text: "片單可以匯出給 Letterboxd：設定的「匯出我的資料」選「給 Letterboxd」，一份片單一個檔" }
     ]
   },
   {

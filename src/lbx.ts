@@ -172,7 +172,7 @@ export function letterboxdCsv(entries: ExportEntry[], known: Known, pick: Export
 }
 /** 待看清單一部：片名、IMDb 編號和年份（查得到才有）、加進來的日期 */
 export interface ExportWatch { title: string; imdb: string; year: string; d: string; tm?: number; tv?: number }
-/** 給 Letterboxd 的待看清單檔（另外一個檔）：imdbID、tmdbID、Title、Year，Letterboxd 匯入片單時認得這幾欄 */
+/** 給 Letterboxd 的待看清單檔、片單檔（各自另外一個檔，照傳進來的順序）：imdbID、tmdbID、Title、Year，Letterboxd 匯入片單時認得這幾欄 */
 export function letterboxdWatchCsv(list: ExportWatch[]): string {
   return toCsv([["imdbID", "tmdbID", "Title", "Year"], ...list.map((w) => [w.imdb, w.tm ? String(w.tm) : "", w.title, w.year])]);
 }
