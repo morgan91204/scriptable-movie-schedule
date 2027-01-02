@@ -8429,8 +8429,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var WALL_LANGS = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }, { id: "bg", label: "橫式海報" }];
   var wallLang = (x) => x.b ? "bg" : x.l === "zh" ? x.r === "TW" ? "zh-TW" : "zh" : !x.l ? "none" : x.l === "en" || x.l === "ja" || x.l === "ko" ? x.l : "other";
-  async function giftWallInfo(imdb, fresh = false) {
-    const r = await socialCall("gift-wall", fresh ? { imdb, fresh: true } : { imdb });
+  async function giftWallInfo(imdb, fresh = false, tm = 0) {
+    const r = await socialCall("gift-wall", { imdb, ...fresh ? { fresh: true } : {}, ...tm ? { tm } : {} });
     if (r.status === 429) throw new Error("今天查圖的次數到上限了，可以先不配圖");
     if (r.status !== 200 || !r.data) throw new Error("海報暫時讀不到，可以先不配圖");
     return { list: r.data.list || [], tmdb: Number(r.data.tmdb) || 0 };
@@ -9396,8 +9396,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   function posterWriteKey(title, release, id) {
     const k = overWriteKey(title, release), y = overYear(release);
-    if (!y || k !== communityKey(filmTitle(title)) || identOverNow[k] || overNow[k] || posterOverNow[k]) return k;
-    return (filmIxNow && filmIxNow.by[k] || []).some((x) => x.fid !== id && !!x.year && Math.abs(x.year - y) > 1) ? `${k}|${y}` : k;
+    if (!y || k !== communityKey(filmTitle(title)) || identOverNow[k]) return { m: k };
+    const twin = (filmIxNow && filmIxNow.by[k] || []).some((x) => x.fid !== id && !!x.year && Math.abs(x.year - y) > 1);
+    return twin ? { m: `${k}|${y}`, ...overNow[k] && overNow[k].length ? { g: overNow[k] } : {} } : { m: k };
   }
   var posterSetNow = (title, release) => posterOverNow[overKeyOf(title, release)] || "";
   function overApplies(title, release) {
@@ -10060,7 +10061,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.02-2340",
+    version: "2027.01.02-2349",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -24,7 +24,7 @@
 - **TMDB 的資料不可以存超過 6 個月（條款 1.C；使用者定的，2026-12-28）：背景定期照原本的編號重查，使用者看不出差別。** 規則都在 `tools/tmdb-fresh.mjs`（測試 `test/tmdb-fresh.mjs`，試跑不寫檔 `tools/tmdb-try.mjs`），用在評分總表＋簡介（`ratings-years.mjs`）、海報（`posters.mjs`）、影展片用 TMDB 補的海報（`fest-poster.mjs`，在 `festival.mjs`）、片長（`streams.mjs`）、片庫（`web/social.js` 的 `filmFresh`，夜間）。
   - 查詢日跟更新分數的日期 `a` 分開記：`tmdb-at.json`、`posters-miss.json` 的 `tm`、`festival.json` 的 `tmdbPosters[].at`、`streams-at.json` 的 `rtAt`、`films.qa`。舊的先，每筆都在滿 150 天前輪到。App 會下載的檔（評分、簡介、海報、片長）一週集中查一批（`WEEK`；使用者定的，2026-12-28），免得天天變、手機一直重抓；沒查完的下一輪接著查。片庫在伺服器上，每天夜間查一點。
   - 片庫裡缺海報的新片（還沒上映、去年以後的、不知道年份的；使用者同意的，2026-12-28）不等定期重查：有人打開就照編號重查，一部片一天一次（`filmCatch`），原本沒有的 IMDb 編號一起補、片友紀錄上的 `tm…` 一起改記；手機存的那一份缺海報時一天再問一次（`catalogBare`）。測試 `test/film-catch.mjs`。
-  - 不用片名重猜；原海報還在 TMDB 就不換，唯一的例外是原本的不是台灣版、TMDB 現在的主海報是台灣版（標 zh-TW）就換過去（使用者同意的，2027-01-02；`checkPoster`，上映中的片在 `tools/meta.mjs` 的 `twPoster` 一天問一次）；新的是空白就留舊的、隔 3 天再試；管理員的認定（編號、年份）不動。
+  - 不用片名重猜；原海報還在 TMDB 就不換，唯一的例外是原本的不是台灣版、TMDB 現在的主海報是台灣版（標 zh-TW）就換過去（使用者同意的，2027-01-02；`checkPoster`，上映中的片在 `tools/meta.mjs` 的 `twPoster` 一天問一次，歷年海報表裡同一部在 `tools/posters.mjs` 跟著對一次：App 先看歷年海報表，只改一邊畫面不會換）；新的是空白就留舊的、隔 3 天再試；管理員的認定（編號、年份）不動。
   - 影展海報抄在每一年的影展檔裡：換掉、拿掉的先記在 `tmdbFresh.swap`，每一年的檔都換好才清掉。以前沒記編號的，要「存的那張海報就在那一部底下」才補記編號。測試 `test/fest-poster.mjs`。
   - 滿 150 天還沒成功的列在「確認電影」的「統計和明細」並通知管理員；滿 175 天拿掉 TMDB 內容，票房、IMDb 和爛番茄分數、片刻評分、貼文、編號都留著。
   - 每月片單的海報、片長、平台（`theme-<代號>-x.json`，`tools/month-extra.mjs`，在 `meta.yml`；2026-12-31）：一天照編號問一次，每部記查詢日 `d`。平台滿 3 天沒更新就不顯示，整筆滿 150 天拿掉。平台來自 JustWatch（TMDB）和 `streams-tw.json`，頁尾要標明。測試在 `test/month.mjs`。

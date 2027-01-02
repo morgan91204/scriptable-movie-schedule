@@ -3,7 +3,7 @@
 // 中文片名要「完全相同」才算，同名多部時照台灣上映日、國別、片長、年份挑，分不出來就空著（tools/find-film.mjs 的 findFilm）。查到的海報存成一份對照表（data 分支的 posters.json），
 // App 開年度排行時讀這一份，清單直接有海報。
 // 找到的記著，半年內照原本的編號重查一次（TMDB 的資料不可以存超過 6 個月，見 tools/tmdb-fresh.mjs；狀態放在 posters-miss.json 的 tm）；找不到的記在 posters-miss.json，30 天後才再試一次。
-// 用法：TMDB_TOKEN=… node tools/posters.mjs <上一份 posters.json> <上一份 posters-miss.json> <輸出 posters.json> <輸出 posters-miss.json>
+// 用法：TMDB_TOKEN=… node tools/posters.mjs <上一份 posters.json> <上一份 posters-miss.json> <輸出 posters.json> <輸出 posters-miss.json> [這一輪的 meta.json]
 import fs from "node:fs";
 import { buildSync } from "esbuild";
 import { moveKeys } from "./box-fix.mjs";
@@ -11,7 +11,7 @@ import { findFilm, hintFilm, hintOf } from "./find-film.mjs";
 import { loadKnown } from "./film-id.mjs";
 import { askFilm, BASE_DAY, checkPoster, freshRun, posterFilm, report, tidy, today, tmdbGet, WEEK } from "./tmdb-fresh.mjs";
 
-const [prevPath, prevMissPath, outPath = "posters.json", outMissPath = "posters-miss.json"] = process.argv.slice(2);
+const [prevPath, prevMissPath, outPath = "posters.json", outMissPath = "posters-miss.json", metaPath = ""] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
 if (!TOKEN) { console.log("沒有 TMDB 金鑰，略過年度排行海報"); process.exit(0); }
 const RULES_AT = Date.parse("2026-12-28T13:00:00Z"); // 加了別名比對
@@ -116,6 +116,15 @@ if (Object.keys(known.ratings).length > 1000) {
   });
   report("海報", tmSt, out); late = out.late;
 } else console.log("讀不到評分總表：海報這一輪不重查");
+// 還在上映的片：App 先看這張表、再看 meta.json，兩邊不同時馬上照同一個規則（checkPoster）看要不要換成台灣版，不等輪到定期重查
+{
+  const now2 = metaPath ? (read(metaPath, {}).movies || {}) : {}, get = tmdbGet(TOKEN);
+  for (const k of Object.keys(posters)) {
+    const i = k.lastIndexOf("|"), e = now2[k.slice(0, i)], r = known.ratings[k];
+    if (!posters[k] || !e || !e.twp || e.twp === posters[k] || !r || !r.id || !e.im || e.im.id !== r.id || !e.pe || e.pe.id !== r.id || !e.pe.tm) continue;
+    try { const d = await get(`/movie/${e.pe.tm}?language=zh-TW`), p = d ? await checkPoster(get, d, posters[k]) : ""; if (p && p !== posters[k]) { console.log(`海報換成現在的主海報：${k}（${posters[k]} → ${p}）`); posters[k] = p; } } catch (_) { failed++; }
+  }
+}
 for (const k of Object.keys(miss)) if (!seen.has(k)) delete miss[k]; // 已經不在排行上的清掉
 const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
 // 不放時間戳：內容沒變就不會產生新的提交

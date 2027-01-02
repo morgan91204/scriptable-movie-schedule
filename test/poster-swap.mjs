@@ -9,7 +9,7 @@ const film = (id, year, rd, p) => ({ seen: now, im: { id, name: id, year }, p: T
 const WALL = [{ p: "/tw.jpg", l: "zh", r: "TW" }, { p: "/cn.jpg", l: "zh", r: "CN" }, { p: "/wide.jpg", l: "", r: "", b: 1 }];
 /** 打開「修正資料」：電影頁的資料還在陸續補上、重畫時按下去可能落空，沒打開就再按一次 */
 const fix = async (p) => { const at = p.locator("#root .item", { hasText: /海報不是這部片|幫這部片補海報/ }); for (let i = 0; i < 5; i++) { await p.getByText("資料有誤？").first().click({ timeout: 9000 }).catch(async (e) => { if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT }); throw e; }); if (await at.waitFor({ timeout: 5000 }).then(() => true, () => false)) return; } throw new Error("「資料有誤？」打不開"); };
-async function run({ admin, title, rd, fail = false, old = {} }) {
+async function run({ admin, title, rd, fail = false, old = {}, over = {} }) {
   const posters = {}, sent = [], errs = [];
   const files = { "meta.json": { updated: now, movies: { [title]: film("tt0000001", Number(rd.slice(0, 4)), rd, "/cn.jpg") } }, "ratings-years.json": { ratings: old }, "boxoffice.json": { list: [] }, "boxoffice-years.json": { years: Object.fromEntries(Object.keys(old).map((k) => k.split("|")).map(([name, y]) => [y, [{ name, release: `${y}-05-01`, total: 1 }]])) }, "upcoming.json": { updated: now, list: [{ title, release: rd, rating: "", runtime: 155, approx: false, en: "", poster: "", intro: "", url: "" }] } };
   files["meta-app.json"] = files["meta.json"];
@@ -23,8 +23,8 @@ async function run({ admin, title, rd, fail = false, old = {} }) {
     const q = r.request(), u = decodeURIComponent(q.url()), h = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, j = (json, status = 200) => r.fulfill({ status, headers: h, json });
     let body = {}; try { body = q.postDataJSON() || {}; } catch (_) {}
     if (/image\.tmdb\.org/.test(u)) return r.fulfill({ headers: h, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="30"><rect width="20" height="30"/></svg>' });
-    if (/\/v2\/genre-over/.test(u)) return j({ over: {}, posters, idents: {} });
-    if (/sync\/admin$/.test(u)) { const x = body.body || {}; if (x.op === "poster-set") { sent.push(x); if (fail) return j({ error: "伺服器暫時沒有回應" }, 500); if (x.p) posters[x.m] = x.p; else delete posters[x.m]; } return j({ ok: true, result: { ok: true, list: [], pend: [], flagged: {} } }); }
+    if (/\/v2\/genre-over/.test(u)) return j({ over, posters, idents: {} });
+    if (/sync\/admin$/.test(u)) { const x = body.body || {}; if (/^(poster-set|genre-apply)$/.test(x.op)) { sent.push(x); if (fail) return j({ error: "伺服器暫時沒有回應" }, 500); if (x.p) posters[x.m] = x.p; else delete posters[x.m]; } return j({ ok: true, result: { ok: true, list: [], pend: [], flagged: {} } }); }
     if (/gift-wall$/.test(u)) return j({ ok: true, list: WALL, tmdb: 5 });
     if (/\/social\/me$/.test(u)) return j({ ok: true, user: { name: "測試", color: "blue", pub: 1 }, counts: {}, ...(admin ? { admin: true } : {}) });
     const f = (u.match(/([\w-]+\.json)(\?|$)/) || [])[1]; if (f && files[f]) return j(files[f]);
@@ -58,10 +58,10 @@ const broken = async () => {
   await p.locator("#root .bar-save").click(); await p.waitForTimeout(800); ok("再按一次有送出", x.sent.length === 2); await x.close();
 };
 const twin = async () => {
-  const x = await run({ admin: true, title: "測試片甲", rd: "2027-02-05", old: { "測試片甲|1999": { a: 20000, id: "tt0000009", y: 1999, g: [18] }, "測試片甲|2015": { a: 20000, id: "tt0000015", y: 2015, g: [18] } } }), { p } = x;
+  const x = await run({ admin: true, title: "測試片甲", rd: "2027-02-05", old: { "測試片甲|1999": { a: 20000, id: "tt0000009", y: 1999, g: [18] }, "測試片甲|2015": { a: 20000, id: "tt0000015", y: 2015, g: [18] } }, over: { 測試片甲: [35] } }), { p } = x;
   const y = (await p.locator("#root .content").innerText()).match(/1999|2015|2027/)[0]; // 打開的是哪一年的那一部
   await x.row.click(); await p.locator(".gw-i").first().click(); if (await p.locator(".ag-cmp").waitFor({ timeout: 2000 }).then(() => true, () => false)) await p.locator("#root .bar-save").click(); await p.waitForFunction(() => !document.querySelector(".ag-top,.ag-cmp"));
-  ok("還有同名的別部片：記在這一年底下", x.sent[0] && x.sent[0].m === `測試片甲|${y}`, [y, x.sent]);
+  ok("還有同名的別部片：記在這一年底下，原本的類別一起帶過去", x.sent[0] && x.sent[0].m === `測試片甲|${y}` && x.sent[0].p === "/tw.jpg" && String(x.sent[0].g) === "35", [y, x.sent]);
   await p.waitForFunction(() => [...document.querySelectorAll("#root img")].some((e) => /\/tw\.jpg/.test(e.src)), null, { timeout: 8000 }).catch(() => undefined);
   ok("這一部的海報有換", (await x.hero()).some((s) => /\/tw\.jpg/.test(s)), await x.hero()); await x.close();
 };

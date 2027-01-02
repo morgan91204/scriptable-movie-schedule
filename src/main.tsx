@@ -10160,13 +10160,19 @@ class App {
   /** 管理員換一部片的海報：列出這部片在 TMDB 的直式海報，點一張先跟現在的並排比較，按「換成這張」全站才換（使用者同意的，2027-01-02）。
    *  只能挑同一個電影編號底下的圖，不收網址。done = 換好之後要回到哪裡 */
   async adminPosterView(title: string, release: string, st: { imdb: string; wall: WallPoster[]; lang: string; err: string; cur: string; asked: boolean }, done: () => void): Promise<string> {
+    if (!release) release = releaseOf(title) || ""; // 跟讀海報時用同一個上映年，寫的和讀的才是同一筆
     if (!st.asked) {
-      await Promise.all([dataReady(), Promise.race([loadFilmIndex().catch(() => null), sleep(4000)])]); // 索引：看有沒有同名的別部片（posterWriteKey）
-      const io = identOverOf(title, release);
-      st.cur = await moviePoster(title, undefined, undefined, release || undefined).catch(() => "");
-      st.imdb = (io && io.id) || (await filmImdbId(filmTitle(title), release || undefined).catch(() => ""));
-      st.err = "";
-      if (st.imdb) { try { st.wall = (await giftWallInfo(st.imdb, true)).list.filter((x) => !x.b); } catch (_) { st.err = "TMDB 的海報暫時讀不到，請稍後再試。"; } }
+      await dataReady();
+      const io = identOverOf(title, release), [cur, tt, tmu] = await Promise.all([
+        moviePoster(title, undefined, undefined, release || undefined).catch(() => ""),
+        io && io.id ? io.id : filmImdbId(filmTitle(title), release || undefined).catch(() => ""),
+        tmdbMovieUrl(filmTitle(title), release || undefined).catch(() => ""),
+        Promise.race([loadFilmIndex().catch(() => null), sleep(4000)]), // 先讀，換的時候要看有沒有同名的別部片
+      ]);
+      const tm = Number((tmu.match(/\/movie\/(\d+)/) || [])[1]) || (catalogHit(title, release || undefined) || { tmdb: 0 }).tmdb || 0;
+      st.cur = cur; st.imdb = tt; st.err = "";
+      if (!tt && !tm) st.err = "現在查不到這部片是哪一部。重試還是不行，再用「海報不是這部片」選出來。";
+      else { try { st.wall = (await giftWallInfo(tt, true, tm)).list.filter((x) => !x.b); } catch (_) { st.err = "TMDB 的海報暫時讀不到，請稍後再試。"; } }
       st.asked = true;
     }
     const at = (/^https:\/\/image\.tmdb\.org\/t\/p\/\w+(\/[\w.-]+)$/.exec(st.cur) || [])[1] || "", show = this.wallShow(st, "zh-TW"), fixed = posterSetNow(title, release);
@@ -10174,11 +10180,17 @@ class App {
     const set = async (p: string, cmp = false) => { // p 空的 = 改回自動；cmp = 從並排比較那一頁按的：連那一頁一起關
       if (this.postBusy) return;
       this.postBusy = true; this.busyMark(true);
-      const key = p ? posterWriteKey(title, release || undefined, st.imdb) : overKeyOf(title, release || undefined);
-      try { await this.sync().admin({ op: "poster-set", m: key, p }); }
+      let to: { m: string; g?: number[] } = { m: overKeyOf(title, release || undefined) };
+      try {
+        if (p) {
+          if (!filmIndexReady()) { await Promise.race([loadFilmIndex(), sleep(15000)]).catch(() => null); if (!filmIndexReady()) throw new Error("電影資料還沒讀好，先沒有換，請再按一次"); } // 還分不出有沒有同名的別部片，不可以先寫
+          to = posterWriteKey(title, release || undefined, st.imdb);
+        }
+        await this.sync().admin(to.g ? { op: "genre-apply", m: to.m, g: to.g, p } : { op: "poster-set", m: to.m, p });
+      }
       catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return; }
       finally { this.postBusy = false; this.busyMark(false); }
-      noteGenreOver(title, null, p, undefined, release || undefined, key);
+      noteGenreOver(title, to.g || null, p, undefined, release || undefined, to.m);
       await this.ui.toast(p ? "海報換好了" : "已改回自動的海報");
       if (cmp) this.stack.pop();
       this.stack.pop();
@@ -10199,7 +10211,7 @@ class App {
               {show.map((x) => <button class={"gw-i" + (x.p === at ? " on" : "")} aria-pressed={x.p === at ? "true" : "false"} onTap={() => { if (x.p !== at) return st.cur ? this.go(() => this.adminGiftCmpView(big, x, () => set(x.p, true))) : set(x.p); }} aria-label="選這張海報"><img src={giftImg(x.p, "w342")} alt="" loading="lazy" /></button>).join("")}
             </div>
           </Section>
-        ) : <Note kind={st.err ? "warn" : undefined} text={st.err || (st.imdb ? "這部片在 TMDB 上還沒有海報。" : "還沒認出這部片是哪一部，先用「海報不是這部片」選出來。")} />}
+        ) : <Note kind={st.err ? "warn" : undefined} text={st.err || "TMDB 上找不到這部片的海報。"} />}
         {st.err ? <Button label="重試" onTap={() => { st.asked = false; }} /> : null}
         {fixed ? <Section><Item icon="↩️" title="改回自動的海報" chevron={false} onTap={() => set("")} /></Section> : null}
       </Page>
