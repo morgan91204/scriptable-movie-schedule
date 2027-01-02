@@ -69,5 +69,11 @@
 - **徽章不加後製效果（使用者定的，2026-12-31）**：泛光、景深、加濃色彩都試過（第五場、收音機、百合、兩面旗、暱稱旁小圖示），沒有比較好：細節被蓋掉、旗子的顏色跑掉。原型在 `docs/proposals/2027-01-fx/`，不要再提同一件事。
 - **外部的 3D、動畫工具（使用者同意的，2026-12-31）**：以後真的需要時可以自己選用，不用再問能不能用這些工具；大一點的功能照樣先提案。
   - 查過授權、可以商用的：Three.js（已經在用）、Postprocessing、Rapier（物理）、ZzFX（音效）、Anime.js、Camera Controls、EZ-Tree、Spark、WebGL Fluid Simulation、LittleJS（小遊戲）。清單上其他的，用之前先查授權。
+  - 2027-01-02 對照使用者給的 15 個 3D 工具清單，又查過授權、可以商用的：webgl-noise、three.quarks（粒子）、lil-gui、React Three Fiber、Drei、Tween.js、three-mesh-bvh、Howler.js（音效）、glTF Transform、stats.js、Playwright。
+    - 不用另外裝的：lil-gui、stats、Tween、噪聲（`ImprovedNoise`、`SimplexNoise`）`three` 套件裡就有（`three/addons/libs`、`three/addons/math`）；截圖用的 Playwright 已經在用。
+    - 有需要才裝的：three.quarks（拿到徽章時的粒子；要 three 0.182 以上，現在是 0.180，要先升級、重拍比對）、Rapier（東西要真的掉落、碰撞時）、Howler.js（要做音效時；先問使用者，收音機那枚定了沒有音效）、glTF Transform（改用外部模型檔時，現在模型全用程式做）。
+    - 用不到的：React Three Fiber、Drei（片刻不是用 React 寫的）、camera-controls（徽章自己有轉動手勢）、three-mesh-bvh（沒有要點選的大型場景）。
+    - **細紋、鏡頭外的樹影試過，沒有採用（協作者的判斷，使用者還沒看過定案）**：細紋淡的時候幾乎看不出來，加重就像敲過的金屬，琺瑯的光澤不見；樹影淡的像髒污，加重會蓋到圖案，每格算圖時間約兩倍（軟體算圖量的，不是手機）。
+    - 要調徽章的材質、比較前後時用 `docs/proposals/2027-01-tools/`（左右對照、滑桿、每秒幾格；`build.mjs` 產生頁面、`shot.mjs` 同機位截圖和量速度），不用改到正式的徽章程式。
   - LYGIA 的免費授權只限非商業用途，不用。Trystero 是片友之間直接連線，可能讓對方看到 IP，不用。
   - 用的時候：現有的做得到就不加；另外包一支、用到才下載，不進 `app.js`；先量大小和手機上順不順。
