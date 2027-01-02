@@ -356,7 +356,14 @@ async function refresh(m) {
   // 這種片的類別由管理員自己勾、片長用場次來源的：之前照別部片（或片名猜的）記下的不留
   if (io && io.nt) { delete e.g; e.gq = 1; if (e.rf === "TMDB") { delete e.rt; delete e.rf; delete e.rta; } }
   if (!(io && io.nt) && e.ipp) { if (e.p === e.ipp) { delete e.p; delete e.xa; } delete e.ipp; delete e.ipq; delete e.ipa2; }
-  if (!io && e.imo) { delete e.imo; delete e.ima; delete e.ab; } // 認定被拿掉了：回到自動確認
+  // 認定被拿掉了：照那一部記下的編號、類別、海報、片長、演職員、評分都不留，回到自動確認（只拿掉記號的話，認錯的編號會一直沿用）。
+  // 這次讀不到管理員的認定就先不動
+  if (!io && e.imo && known.overOk) {
+    const img = e.imp; for (const k of ["imo", "ima", "imn", "ab", "im", "imk", "imp", "g", "gq", "gk", "pe", "peq", "pev", "ra"]) delete e[k];
+    if (e.rf === "TMDB") { delete e.rt; delete e.rf; delete e.rta; }
+    if (img && e.p === img) { delete e.p; delete e.xa; }
+    e.r = {}; stat.adminOff = (stat.adminOff || 0) + 1;
+  }
   // 片名只多了放映格式的（「復仇者聯盟:末日崛起(INFINITY VISION)」）：跟去掉格式後那一筆是同一部，照它的認定，不另外用片名搜尋（那一筆換了認定也跟著換）
   const fmtT = core.stripFormatWords(core.filmTitle(m.title)); // 口述影像場也照原片的認定
   if (!io && fmtT !== m.title && (e.imk === "fmt" || !(e.im && e.im.id))) {

@@ -18,7 +18,7 @@ const world = async () => {
   const post = async (op, body) => {
     if (op === "stats") { const m = JSON.parse(body).m, v = votes.get(m) || 0; return { status: 200, body: JSON.stringify({ ok: true, n: v ? 1 : 0, avg: v, mine: v, dist: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((x) => (x === v ? 1 : 0)), tags: {}, myTags: tags.get(m) || [] }) }; }
     if (op === "tags") { const o = JSON.parse(body); tags.set(o.m, o.t); return { status: 200, body: JSON.stringify({ ok: true, n: 1, avg: 9, mine: votes.get(o.m) || 0, dist: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0], tags: {}, myTags: o.t }) }; }
-    if (op === "vote") { const o = JSON.parse(body); if (o.s) votes.set(o.m, o.s); else votes.delete(o.m); sent++; return { status: 200, body: JSON.stringify({ ok: true, n: 1, avg: o.s, my: o.s, mine: o.s, dist: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => (v === o.s ? 1 : 0)), tags: {}, myTags: [] }) }; } // 評分存在另一台伺服器：這裡用一張表代替
+    if (op === "vote") { const o = JSON.parse(body); if (o.s) votes.set(o.m, o.s); else votes.delete(o.m); sent++; if (o.s && !(await as(ME, "mine", {})).list.some((x) => x.k === o.m)) await as(ME, "entry", { m: o.m, title: o.title, seen: "?" }); /* 正式的伺服器評分時也會記進「看過」 */ return { status: 200, body: JSON.stringify({ ok: true, n: 1, avg: o.s, my: o.s, mine: o.s, dist: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => (v === o.s ? 1 : 0)), tags: {}, myTags: [] }) }; } // 評分存在另一台伺服器：這裡用一張表代替
     const r = await handleSocial(new Request(`${site}/api/social/${op}`, { method: "POST", body }), env, "/api/social/" + op); return { status: r.status, body: await r.text() };
   };
   const as = async (token, op, more) => JSON.parse((await post(op, JSON.stringify({ token, ...more }))).body);
@@ -39,6 +39,8 @@ const phone = async (W, msg) => {
   p.noEn = async () => !EN.test(await p.locator("#root").innerText().then(async (t) => t.replace(/[^\n]*(IMDb|TMDB|IMAX)[^\n]*/g, "") + (await p.locator(".toast").allInnerTexts()).join())); return p;
 };
 const day = (n) => new Date(Date.now() + 8 * 36e5 - n * 864e5).toISOString().slice(0, 10), save = (p) => p.locator(".bar-save").last();
+/** 畫面上的短日期：今年的不寫年份 */
+const md = (s) => `${s.slice(0, 4) === day(0).slice(0, 4) ? "" : s.slice(0, 4) + "/"}${+s.slice(5, 7)}/${+s.slice(8)}`;
 const cases = {
   揪人看建立: async (p, W, N) => {
     await p.run("app.meetDraft={shows:a,note:'',at:Date.now()};app.go(()=>app.meetFormView())", d.shows); const go = p.locator(".mt-go"); await go.waitFor();
@@ -63,7 +65,7 @@ const cases = {
     await p.locator("#root").getByText(T, { exact: true }).first().click(); const ask = p.locator(".cm-ask"); await ask.waitFor(); await settle(p, 1200); await ask.locator(".cm-num").nth(8).click();
     await p.locator(".page.rec").waitFor(); await settle(p, 800); eq(`${N}：分數帶好、還沒送出`, [await p.locator(".cm-num.on").innerText(), W.sent()], ["9", 0]);
     await p.locator(".back").last().click(); await p.locator(".dlg").getByText("繼續修改").click(); // 直接返回要先問
-    await p.locator(".cm-feel").getByText("催淚", { exact: true }).click(); await p.waitForTimeout(300); await p.locator(".lg-seen").getByText("今天", { exact: true }).click(); await p.waitForTimeout(300);
+    await p.locator(".lg-feelr").click(); await p.locator(".cm-feel").getByText("催淚", { exact: true }).click(); await p.waitForTimeout(300); await p.locator(".lg-seen").getByText("今天", { exact: true }).click(); await p.waitForTimeout(300);
     await p.set({ off: 1 }); await save(p).click(); const s = await p.said(/連不上/); eq(`${N}：斷線的訊息`, [/連不上網路/.test(s), EN.test(s)], [true, false]); await p.shot(N);
     await p.set({ lost: 1 }); await save(p).click(); await p.waitForTimeout(2500); await p.said(/連不上/);
     await p.set({}); await save(p).click(); await p.locator(".toast", { hasText: "已存好" }).waitFor(); await p.locator(".cm-log").waitFor(); await settle(p, 800);
@@ -85,6 +87,51 @@ const cases = {
     await p.set({ off: 1 }); await save(p).click(); eq(`${N}：斷線的訊息`, await p.said(/連不上/), "沒存成功（連不上網路），再按一次儲存。"); eq(`${N}：沒有英文`, await p.noEn(), true); await p.shot(N);
     await p.set({ lost: 1 }); await save(p).click(); await p.waitForTimeout(1500); await p.said(/連不上/);
     await p.set({}); await save(p).click(); await p.locator(".toast").first().waitFor(); const n = await vs(); eq(`${N}：再按一次成功，還是一次觀影`, n, [[1, day(1), ""]]);
+  },
+  // ── 新增紀錄精簡版（2027-01-02）──
+  特典日期: async (p, W, N) => { // 領取日期沒改過的跟著觀看日期；自己改過的不動；回應遺失再送不會變兩件
+    const gs = () => p.evaluate(() => window.__app.postDraft.gifts.map((g) => [g.b.d, g.sub])), pick = (t) => p.locator(".lg-day").getByText(t).click().then(() => p.waitForTimeout(300));
+    const gift = async (name, d) => { await p.locator(".lg-end .item.tap").filter({ hasText: /記特典|再記一件/ }).click(); await p.locator("[name=cinema]").waitFor(); await settle(p, 500); await p.locator("#root").getByText("其他", { exact: true }).first().click(); await p.waitForTimeout(300); if (d !== undefined) await p.locator("#root [name=d]").last().fill(d); await p.locator(".gw-moreb").click(); await p.locator("[name=name]").fill(name); await save(p).click(); await p.locator(".lg-end").waitFor(); await p.waitForTimeout(400); };
+    await p.run("app.openPost(a,{from:'watch'})", T); await p.locator(".lg-end").waitFor(); await settle(p, 500);
+    await gift("跟著"); eq(`${N}：還沒選日期，留空`, await gs(), [["", ""]]);
+    await pick("昨天"); eq(`${N}：之後選了也跟著`, await gs(), [[day(1), md(day(1))]]);
+    await gift("自己改", day(4)); await pick("今天"); eq(`${N}：自己改過的不動`, (await gs()).map((x) => x[0]), [day(0), day(4)]);
+    await pick("不記得"); eq(`${N}：不記得日期就留空`, (await gs()).map((x) => x[0]), ["", day(4)]); await pick("昨天");
+    await p.set({ lost: 1 }); await save(p).click(); await p.waitForTimeout(2500); await p.said(/連不上/); await p.set({}); await p.evaluate(() => { const f = window.fetch; let n = 0; window.fetch = async (u, o) => { const r = await f(u, o); if (/gift-add/.test(String((u && u.url) || u)) && !n++) throw new TypeError("Failed to fetch"); return r; }; }); // 第一件存進去了、但沒收到回應
+    for (let i = 0; i < 4 && (await p.locator(".page.rec").count()); i++) { await save(p).click(); await p.waitForTimeout(1800); }
+    eq(`${N}：兩件、日期對`, W.all("gifts").map((g) => g.d).sort(), [day(4), day(1)]); eq(`${N}：一次觀影`, (await W.mine()).map((e) => [e.vn || 1, e.seen]), [[1, day(1)]]);
+  },
+  特典日期失敗後: async (p, W, N) => {
+    const gd = () => p.evaluate(() => window.__app.postDraft.gifts.map((g) => g.b.d)), pick = (t) => p.locator(".lg-day").getByText(t).click().then(() => p.waitForTimeout(300));
+    const refuse = (re) => p.evaluate((re) => { const f = window.__f || (window.__f = window.fetch); window.fetch = re ? (u, o) => (new RegExp(re).test(String((u && u.url) || u)) ? Promise.reject(new TypeError("Failed to fetch")) : f(u, o)) : f; }, re);
+    const start = async (o) => { await p.run("app.openPost(a[0],a[1])", [T, o]); await p.locator(".lg-end").waitFor(); await settle(p, 500); };
+    const gift = async () => { await p.locator(".lg-end .item.tap").first().click(); await p.locator("[name=cinema]").waitFor(); await settle(p, 500); await p.locator("#root").getByText("其他", { exact: true }).first().click(); await p.waitForTimeout(300); await save(p).click(); await p.locator(".lg-end").waitFor(); await p.waitForTimeout(400); };
+    await start({ from: "watch" }); await gift(); await refuse("gift-add"); await save(p).click(); await p.said(/連不上/); await p.waitForTimeout(500); await refuse("");
+    await pick("昨天"); eq(`${N}：確定沒存進去的，之後選日期照樣跟著`, await gd(), [day(1)]);
+    await refuse("gift-add"); await save(p).click(); await p.said(/連不上/); await p.waitForTimeout(500); await refuse("");
+    await p.locator("textarea.lg-ta").fill("好看"); await p.locator(".back").last().click(); await p.locator(".dlg button").filter({ hasText: /草稿/ }).last().click(); await p.waitForTimeout(700);
+    await p.run("app.openDraft(app.postDrafts()[0])"); await p.locator(".lg-end").waitFor(); await settle(p, 500); eq(`${N}：觀影存好後存成草稿，日期還在`, await gd(), [day(1)]);
+    await p.locator("textarea.lg-ta").fill(""); await save(p).click(); await p.said(/已存好/); eq(`${N}：只有一件、日期對`, W.all("gifts").map((g) => g.d), [day(1)]); eq(`${N}：只有一次觀影`, (await W.mine()).map((e) => [e.vn || 1, e.seen]), [[1, day(1)]]);
+  },
+  只評分的提示: async (p, W, N) => {
+    await p.run("app.openPost(a,{from:'watch',s:8})", T); await p.locator(".lg-end").waitFor(); await settle(p, 500); await save(p).click();
+    const t = await p.said(/已存好/), e = await W.mine(); eq(`${N}`, [t, e.length, e[0].seen], ["已存好：8 分・記進看過（沒有日期）", 1, e[0].seen]); eq(`${N}：真的沒有日期`, /^\d{4}-/.test(e[0].seen || ""), false);
+  },
+  只記特典的提示: async (p, W, N) => {
+    await p.run("app.openPost(a,{from:'watch'})", T); await p.locator(".lg-end").waitFor(); await settle(p, 500); await p.locator(".lg-end .item.tap").first().click(); await p.locator("[name=cinema]").waitFor(); await settle(p, 500); await p.locator("#root").getByText("其他", { exact: true }).first().click(); await p.waitForTimeout(300); await p.locator("#root [name=d]").last().fill(day(2)); await save(p).click(); await p.locator(".lg-end").waitFor(); await p.waitForTimeout(400); await save(p).click();
+    const t = await p.said(/已存好/), e = await W.mine(); eq(`${N}`, [t, e[0].seen], [`已存好：特典 1 件・記進看過（${md(day(2))}）`, day(2)]);
+  },
+  第幾次那一句: async (p, W, N) => {
+    const A = day(1), a = md(A), nth = async () => (await p.locator(".lg-nth").count()) ? (await p.locator(".lg-nth").innerText()).replace(/\s+/g, "") : "", pick = (t) => p.locator(".lg-day").getByText(t).click().then(() => p.waitForTimeout(350));
+    const openRec = async () => { await p.run("app.openPost(a,{from:'watch'})", T); await p.locator(".lg-end").waitFor(); await settle(p, 500); };
+    await openRec(); await pick("昨天"); eq(`${N}：第一次看不寫`, await nth(), ""); await save(p).click(); await p.said(/已存好/); await p.waitForTimeout(600);
+    await openRec(); eq(`${N}：沒選日期不寫`, [await nth(), (await p.locator(".lg-mine").innerText()).trim()], ["", "我的紀錄・看過 1 次"]);
+    await pick("今天"); eq(`${N}：又看一次`, await nth(), "這次會記成第2次。不是新的一次？");
+    await p.getByText("不是新的一次？").click(); await p.locator(".lg-menu button").first().click(); await p.waitForTimeout(400); eq(`${N}：補舊的`, await nth(), `會補在${a}那一次上，沒改的照原本的。記成新的一次`);
+    await pick("今天"); eq(`${N}：補舊的又改日期`, await nth(), `會補在${a}那一次上，日期會改成${md(day(0))}。記成新的一次`);
+    await pick("不記得"); eq(`${N}：補舊的拿掉日期`, await nth(), `會補在${a}那一次上，日期會拿掉。記成新的一次`);
+    await p.locator(".back").last().click(); await p.locator(".dlg").getByText(/不存/).first().click(); await p.waitForTimeout(600); await openRec(); await pick("昨天"); eq(`${N}：同一天`, await nth(), `${a}已經記過了。選影城或片友，會補在那一次上。其實又看了一次？`);
+    eq(`${N}：沒有多存東西`, (await W.mine()).map((e) => [e.vn || 1, e.seen]), [[1, A]]);
   },
 };
 const only = process.env.CASE, jobs = Object.keys(cases).filter((k) => !only || k.includes(only)).flatMap((k) => ["Failed to fetch", "Load failed"].map((m) => async () => {

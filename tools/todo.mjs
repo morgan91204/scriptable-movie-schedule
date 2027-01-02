@@ -1,6 +1,6 @@
-// 待處理通知：把「電影編號盤點」頁上等管理員處理的項目算出來，交給網頁伺服器（web/push.js 的 todo），
+// 待處理通知：把「確認電影」頁上等管理員處理的項目算出來，交給網頁伺服器（web/push.js 的 todo），
 // 有新的才通知管理員（一天最多一則、夜間不發，都由伺服器決定）。這裡只算、不改任何資料。
-//   項目：連映場待指定（meta.json 的 cbTodo）、可以合併、可以分開、還沒有編號（規則在 src/core.ts 的 auditTodo，跟盤點頁同一套）
+//   項目：連映場待指定（meta.json 的 cbTodo）、可以合併、可以分開、還沒有編號（規則在 src/core.ts 的 auditPlan，頁面、紅點同一份）
 // 用法：node tools/todo.mjs <這次的 meta.json>      需要金鑰 MAC_KEY（跟 Mac Mini 那條路同一把）；沒有就略過
 //         TMDB 的資料快滿 6 個月還沒重查成功的（tmdb-at.json、posters-miss.json、festival.json 的 late）
 //   TODO_DRY=1：只列出項目，不回報（本機測試用）

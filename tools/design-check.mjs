@@ -55,6 +55,10 @@ const PAGES = {
   film: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2500); } }, cinema: SHOTS.cinema,
   // 評分卡（沒登入＝沒記過；登入的示範帳號記過）、新增紀錄、我的紀錄（收著、按了更改）
   card: { url: SHOTS.film.url, go: cardAt }, cardMine: { url: SHOTS.film.url, inn: true, go: cardAt }, recOut: { url: SHOTS.film.url, go: async (p) => { await cardAt(p); await p.locator(".cm-ask .cm-num").nth(7).click(); await p.locator(".page.rec").waitFor(); await settle(p, 1500); } },
+  // 新增紀錄：選了日期、補在舊的那一次、選了直的和橫的特典圖
+  recDay: { url: SHOTS.film.url, inn: true, go: async (p) => { await recAt(p); await p.locator(".lg-day").getByText("今天").click(); await settle(p, 500); await p.locator("textarea.lg-ta").fill("好看"); await settle(p, 300); } },
+  recPick: { url: SHOTS.film.url, inn: true, go: async (p) => { await recAt(p); await p.locator(".lg-day").getByText("今天").click(); await settle(p, 400); const same = p.getByText("其實又看了一次？"); if (await same.count()) { await same.click(); await settle(p, 400); } await p.getByText("不是新的一次？").click(); await p.locator(".lg-menu button").first().click(); await settle(p, 500); } },
+  recGift: { url: SHOTS.film.url, inn: true, go: async (p) => { await recAt(p); await p.evaluate(() => { const a = window.__app, im = (w, h) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><rect width='${w}' height='${h}' fill='#b5651d'/></svg>`), g = (label, src) => ({ b: { kind: "poster", d: "", cinema: "" }, label, sub: "台北信義威秀影城", src, auto: 1 }); a.postDraft.gifts = [g("A3 海報", im(200, 300)), g("海報", im(320, 180)), g("特典", "")]; }); await p.locator(".lg-day").getByText("今天").click(); await settle(p, 500); await p.locator(".lg-end").scrollIntoViewIfNeeded(); } },
   rec: { url: SHOTS.film.url, inn: true, go: recAt }, recNew: { url: (d) => "/?m=" + encodeURIComponent(d.films[2]), inn: true, go: recAt }, recMine: { url: SHOTS.film.url, inn: true, go: mineAt }, recScore: { url: SHOTS.film.url, inn: true, go: async (p) => { await mineAt(p); await p.locator(".sec-act").first().click(); await p.locator(".cm-num").first().waitFor(); await settle(p, 800); } },
   streams: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2000); await p.locator(".hero-stream").first().click(); await p.locator(".sh .sm-w").first().waitFor(); await settle(p, 800); } }, // 電影頁「哪裡可以線上看」的面板
   rates: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await p.locator(".ratings .rate").first().click(); await p.locator(".rs").first().waitFor(); await settle(p, 800); } }, // 電影頁「評分」的面板
@@ -117,7 +121,7 @@ async function one(n, w) { // 載入一次，淺色、深色各量一次（顏�
   const s = PAGES[n]; let pg;
   try {
     // 首頁和程式本體換成本機這一份，其他（字型、圖、資料）用正式網站的
-    const bb = { newContext: async (o) => { const c = await b.newContext(o); await c.route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js" || /^\/(badge-(ama|hist)\.webp|badge3d\.js|fonts\/hand)/.test(u.pathname)), (r) => { const u = new URL(r.request().url()).pathname, f = ROOT + (u === "/" ? "/index.html" : u); return r.fulfill({ body: fs.readFileSync(f), contentType: TYPE[path.extname(f)] }); }); return c; } };
+    const bb = { newContext: async (o) => { const c = await b.newContext(o); await c.route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js" || /^\/(badge-(ama|hist)\.webp|badge3d\.js|fonts\/hand)/.test(u.pathname)), (r) => { const u = new URL(r.request().url()).pathname, f = ROOT + (u === "/" ? "/index.html" : u); return r.fulfill({ body: u === "/app.js" ? fs.readFileSync(f, "utf8").replace("async syncStart(){", "async syncStart(){globalThis.__app=this;") /* 有的頁面要直接放示範資料（recGift） */ : fs.readFileSync(f), contentType: TYPE[path.extname(f)] }); }); return c; } };
     pg = await open(bb, s.data ? s.data(d) : d, { site, url: s.url ? s.url(d) : "/", inn: s.inn, set: { ...(process.env.DESIGN_FS ? { textSize: Number(process.env.DESIGN_FS) } : {}), ...(typeof s.set === "function" ? s.set(d) : s.set || {}), textTourSeen: 1, listAddTourSeen: 1, qrTourSeen: 1, qrPcTourSeen: 1 }, scheme: schemes[0], scale: 1, w, h: w >= 768 ? 900 : 790 });
     await s.go(pg, d); await settle(pg, 700); await ready(pg);
     const got = [];
@@ -128,7 +132,8 @@ async function one(n, w) { // 載入一次，淺色、深色各量一次（顏�
       await pg.screenshot({ path: `${out}/${n}-${w}-${s}.png` }); await pg.evaluate((y) => window.scrollTo(0, y), y);
       // 影集的鍵（tv:95717）不可以露在畫面上或讀螢幕的字裡：要顯示的都該換成片名
       const raw = await pg.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label"))].join("\n").match(/tv:\d+/g) || []);
-      got.push([s, { bad: [...(text.sw > 0 ? [`橫向超出 ${text.sw}px`] : []), ...text.o, ...r.bad, ...(raw.length ? [`畫面上露出影集的鍵：${[...new Set(raw)].join("、")}`] : [])], note: r.note, cw: r.w }]);
+      const broke = await pg.evaluate(() => (/出了點問題/.test((document.querySelector("#root .bar") || {}).textContent || "") ? [`這一頁壞了：${document.querySelector("#root .content").innerText.split("\n")[0]}`] : [])); // 錯誤頁的版面也很整齊，不可以算通過
+      got.push([s, { bad: [...broke, ...(text.sw > 0 ? [`橫向超出 ${text.sw}px`] : []), ...text.o, ...r.bad, ...(raw.length ? [`畫面上露出影集的鍵：${[...new Set(raw)].join("、")}`] : [])], note: r.note, cw: r.w }]);
     }
     return got;
   } catch (e) { return schemes.map((s) => [s, { bad: ["打不開：" + e.message.split("\n")[0].slice(0, 160)], note: [], err: 1 }]); } finally { await pg?.context().close().catch(() => 0); }

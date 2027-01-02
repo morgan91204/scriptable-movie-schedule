@@ -99,7 +99,7 @@ const r1 = await run({ seen: {}, wait: [], day: "" }, [s("14:00"), s("16:00")], 
 eq("只有特別場回報", r1.sent.map((x) => [x.title, x.body, x.url]), [["有新的特別場回報", "2 場特別場回報待審", "/?tab=adminshows"]]);
 eq("通知過的不再通知", (await run({ ...r1.kv.todo, day: "" }, [s("14:00")], [])).sent.length, 0);
 eq("跟盤點的併成一則", (await run({ seen: {}, wait: [], day: "" }, [s("14:00")], ["combo|x"])).sent.map((x) => [x.title, x.url]), [["管理員專區有新的待處理項目", "/?tab=admin"]]);
-eq("沒有特別場：照舊", (await run({ seen: {}, wait: [], day: "" }, [], ["combo|x"])).sent.map((x) => [x.title, x.url]), [["電影編號盤點有新的待處理項目", "/?tab=adminaudit"]]);
+eq("沒有特別場：照舊", (await run({ seen: {}, wait: [], day: "" }, [], ["combo|x"])).sent.map((x) => [x.title, x.url]), [["有新的電影要確認", "/?tab=adminaudit"]]);
 at("02");
 const r2 = await run({ seen: {}, wait: [], day: "" }, [s("14:00")], []);
 eq("夜間不發、留著", [r2.sent.length, r2.kv.todo.wait.length], [0, 1]);

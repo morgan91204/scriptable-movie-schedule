@@ -14,6 +14,9 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "new", text: "電影頁多了「加入片單」：打勾就放進去，也可以當場新增一份" },
       { kind: "new", text: "片單可以匯出給 Letterboxd：設定的「匯出我的資料」選「給 Letterboxd」，一份片單一個檔" },
       { kind: "better", text: "編輯片單：每部片前面多了移除的按鈕，不用再打開「⋯」找" },
+      { kind: "better", text: "「新增紀錄」變簡單了：拿掉多餘的說明，看完的感覺收成一行，選了日期才問在哪裡看、跟誰看" },
+      { kind: "better", text: "在「新增紀錄」記特典，領取日期會跟觀看日期同一天，也可以自己改；選好的海報照原本的形狀顯示，不再裁成方形" },
+      { kind: "better", text: "記特典選海報圖時，「背景圖」改叫「橫式海報」" },
     ],
   },
   {

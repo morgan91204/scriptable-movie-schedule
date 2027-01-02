@@ -129,5 +129,5 @@ export async function loadKnown(core, skip = []) {
     return "";
   }
   let soon; // 用到才建
-  return { identOf, byImdb, sources, releaseFix, ratings, soonOf: (title, im) => (soon ||= soonFinder(core, up))(title, im), hasUpcoming: !!(up && up.films && up.films.length) };
+  return { overOk: !!over /* false = 這次讀不到管理員的認定，不可以當成都拿掉了 */, identOf, byImdb, sources, releaseFix, ratings, soonOf: (title, im) => (soon ||= soonFinder(core, up))(title, im), hasUpcoming: !!(up && up.films && up.films.length) };
 }

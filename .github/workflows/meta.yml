@@ -317,7 +317,7 @@ jobs:
           git checkout -q -f "$GITHUB_SHA"
         env:
           OG_DATA_DIR: ${{ runner.temp }}
-      - name: 待處理通知（電影編號盤點有新的項目、連映場待指定：請網頁伺服器通知管理員；只算不改資料，見 tools/todo.mjs）
+      - name: 待處理通知（「確認電影」有新的項目：請網頁伺服器通知管理員；只算不改資料，見 tools/todo.mjs）
         if: always()
         env:
           MAC_KEY: ${{ secrets.MAC_KEY }}
