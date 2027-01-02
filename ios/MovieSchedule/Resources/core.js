@@ -8372,7 +8372,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const list = r.data.list.map(([name, logo, ...how]) => ({ name: STREAM_NAME[name] || name, logo, how, url: streamUrl(STREAM_NAME[name] || name, tm, title, ids) }));
     return { tm, list: tw ? [...list, ...streamsLocal(tw, tm)] : list, local: !!tw };
   }
-  var WALL_LANGS = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }, { id: "bg", label: "背景圖（橫的）" }];
+  var WALL_LANGS = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }, { id: "bg", label: "橫式海報" }];
   var wallLang = (x) => x.b ? "bg" : x.l === "zh" ? x.r === "TW" ? "zh-TW" : "zh" : !x.l ? "none" : x.l === "en" || x.l === "ja" || x.l === "ko" ? x.l : "other";
   async function giftWallInfo(imdb, fresh = false) {
     const r = await socialCall("gift-wall", fresh ? { imdb, fresh: true } : { imdb });
@@ -9989,7 +9989,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.02-1034",
+    version: "2027.01.02-1152",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

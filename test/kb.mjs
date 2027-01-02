@@ -24,9 +24,9 @@ for (const [name, boxed, w, h] of [["iPhone App", 1, 390, 844], ["iPhone App 窄
   const btn = p.locator("#root .cm-ask .cm-num").nth(7);
   if (!(await btn.count())) { ok(`${name}：找得到評分的十格`, false, (await p.locator("#root").innerText()).slice(0, 200)); continue; }
   await btn.click(); await p.waitForTimeout(1200);
-  const at = () => p.evaluate(() => { const q = (s) => { const e = document.querySelector("#root " + s), r = e && e.getBoundingClientRect(); return r && r.height ? [Math.round(r.top), Math.round(r.bottom)] : null; }; return { foc: document.activeElement?.tagName || "", see: Math.round(visualViewport.height), page: q(".page.nw"), bar: q(".bar"), ta: q("textarea.nw-ta"), foot: q(".nw-foot"), bot: q(".lg-bot") }; });
+  const at = () => p.evaluate(() => { const q = (s) => { const e = document.querySelector("#root " + s), r = e && e.getBoundingClientRect(); return r && r.height ? [Math.round(r.top), Math.round(r.bottom)] : null; }; return { foc: document.activeElement?.tagName || "", see: Math.round(visualViewport.height), page: q(".page.nw"), bar: q(".bar"), ta: q("textarea.nw-ta"), foot: q(".nw-foot") }; });
   ok(`${name}：${boxed ? "" : "不"}是只捲裡面的那一種`, (await p.evaluate(() => document.documentElement.classList.contains("boxed"))) === !!boxed);
-  let s = await at(); ok(`${name}：進來不跳鍵盤`, s.ta && s.foc !== "TEXTAREA" && s.see === h && s.bot, s);
+  let s = await at(); ok(`${name}：進來不跳鍵盤`, s.ta && s.foc !== "TEXTAREA" && s.see === h && !s.foot, s);
   await p.locator("textarea.nw-ta").click(); await p.waitForTimeout(900); s = await at();
   const fine = (x) => x.page[1] <= x.see + 1 && x.bar[0] >= 0 && x.foot && x.foot[1] <= x.see && x.ta[0] >= x.bar[1] && x.ta[0] + 60 <= x.foot[0];
   ok(`${name}：點進去打字，框和工具列都在鍵盤上面`, fine(s), s);
@@ -36,7 +36,7 @@ for (const [name, boxed, w, h] of [["iPhone App", 1, 390, 844], ["iPhone App 窄
   ok(`${name}：寫滿六行，最後一行還看得到`, s.foot[1] <= s.see && caret <= s.foot[0] + 2, { ...s, caret });
   if (shots) await p.screenshot({ path: `${shots}/kb-${w}-${boxed}-long.png` });
   await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(1100); s = await at();
-  ok(`${name}：鍵盤收起來就還原`, s.page[1] >= h - 1 && s.bot && !s.foot, s);
+  ok(`${name}：鍵盤收起來就還原`, s.page[1] >= h - 1 && !s.foot, s);
   ok(`${name}：沒有程式錯誤`, !errs.length, errs); await c.close();
 }
 await b.close(); console.log(bad ? `✗ ${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);

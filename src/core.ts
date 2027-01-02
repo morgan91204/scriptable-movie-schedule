@@ -7586,9 +7586,9 @@ export async function filmStreams(title: string, release?: string, fid = "" /* �
 }
 /** 這部片在 TMDB 上的海報（由伺服器代查）：記下特典時挑圖用 */
 /** 海報牆上的一張：p = TMDB 路徑，l = 海報上的文字是什麼語言（空的 = 沒有字），r = 哪個地區的版本 */
-export interface WallPoster { p: string; l: string; r?: string; b?: 1 /* 背景圖（橫的） */ }
+export interface WallPoster { p: string; l: string; r?: string; b?: 1 /* 橫式海報：TMDB 的背景圖 */ }
 /** 海報語言的分組（挑圖時的選單）：中文分「臺灣」和其他地區，其餘常見的各一組，剩下的歸「其他語言」 */
-export const WALL_LANGS: { id: string; label: string }[] = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }, { id: "bg", label: "背景圖（橫的）" }];
+export const WALL_LANGS: { id: string; label: string }[] = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }, { id: "bg", label: "橫式海報" }];
 export const wallLang = (x: WallPoster): string => (x.b ? "bg" : x.l === "zh" ? (x.r === "TW" ? "zh-TW" : "zh") : !x.l ? "none" : x.l === "en" || x.l === "ja" || x.l === "ko" ? x.l : "other");
 /** 這部片在 TMDB 上的海報清單，和它在 TMDB 的編號（0 = 不知道）。fresh = 剛去 TMDB 補了圖，請伺服器重抓 */
 export async function giftWallInfo(imdb: string, fresh = false): Promise<{ list: WallPoster[]; tmdb: number }> {
