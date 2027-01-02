@@ -2477,7 +2477,7 @@ button.item{width:100%;text-align:left}
 .lg-chips.lg-day{margin-top:0}
 .lg-nth{margin-top:var(--gap-note);font-size:var(--t-sub2);line-height:1.5;color:var(--fg)}
 .lg-day+.lg-row,.lg-nth+.lg-row{margin-top:var(--gap-note)}
-.lg-mine{display:block;margin-top:2px;font-size:var(--t-foot);line-height:1.4;text-align:left}.lg-mine .cv{display:inline-block;margin-left:var(--gap-xs)}
+.lg-link.lg-mine{display:block;margin-top:2px;font-size:var(--t-foot);line-height:1.4;text-align:left}.lg-mine .cv{display:inline-block;margin-left:var(--gap-xs)}
 .item.lg-feelr{border-top:1px solid var(--line)}.lg-feel>.item.lg-feelr{border-top:0}
 .item.lg-feelr[aria-expanded=true]{border-bottom:0;padding-bottom:4px}
 .lg-feelr .right{line-height:1.4}

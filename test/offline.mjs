@@ -101,6 +101,18 @@ const cases = {
     for (let i = 0; i < 4 && (await p.locator(".page.rec").count()); i++) { await save(p).click(); await p.waitForTimeout(1800); }
     eq(`${N}：兩件、日期對`, W.all("gifts").map((g) => g.d).sort(), [day(4), day(1)]); eq(`${N}：一次觀影`, (await W.mine()).map((e) => [e.vn || 1, e.seen]), [[1, day(1)]]);
   },
+  特典日期失敗後: async (p, W, N) => {
+    const gd = () => p.evaluate(() => window.__app.postDraft.gifts.map((g) => g.b.d)), pick = (t) => p.locator(".lg-day").getByText(t).click().then(() => p.waitForTimeout(300));
+    const refuse = (re) => p.evaluate((re) => { const f = window.__f || (window.__f = window.fetch); window.fetch = re ? (u, o) => (new RegExp(re).test(String((u && u.url) || u)) ? Promise.reject(new TypeError("Failed to fetch")) : f(u, o)) : f; }, re);
+    const start = async (o) => { await p.run("app.openPost(a[0],a[1])", [T, o]); await p.locator(".lg-end").waitFor(); await settle(p, 500); };
+    const gift = async () => { await p.locator(".lg-end .item.tap").first().click(); await p.locator("[name=cinema]").waitFor(); await settle(p, 500); await p.locator("#root").getByText("其他", { exact: true }).first().click(); await p.waitForTimeout(300); await save(p).click(); await p.locator(".lg-end").waitFor(); await p.waitForTimeout(400); };
+    await start({ from: "watch" }); await gift(); await refuse("gift-add"); await save(p).click(); await p.said(/連不上/); await p.waitForTimeout(500); await refuse("");
+    await pick("昨天"); eq(`${N}：確定沒存進去的，之後選日期照樣跟著`, await gd(), [day(1)]);
+    await refuse("gift-add"); await save(p).click(); await p.said(/連不上/); await p.waitForTimeout(500); await refuse("");
+    await p.locator("textarea.lg-ta").fill("好看"); await p.locator(".back").last().click(); await p.locator(".dlg button").filter({ hasText: /草稿/ }).last().click(); await p.waitForTimeout(700);
+    await p.run("app.openDraft(app.postDrafts()[0])"); await p.locator(".lg-end").waitFor(); await settle(p, 500); eq(`${N}：觀影存好後存成草稿，日期還在`, await gd(), [day(1)]);
+    await p.locator("textarea.lg-ta").fill(""); await save(p).click(); await p.said(/已存好/); eq(`${N}：只有一件、日期對`, W.all("gifts").map((g) => g.d), [day(1)]); eq(`${N}：只有一次觀影`, (await W.mine()).map((e) => [e.vn || 1, e.seen]), [[1, day(1)]]);
+  },
   只評分的提示: async (p, W, N) => {
     await p.run("app.openPost(a,{from:'watch',s:8})", T); await p.locator(".lg-end").waitFor(); await settle(p, 500); await save(p).click();
     const t = await p.said(/已存好/), e = await W.mine(); eq(`${N}`, [t, e.length, e[0].seen], ["已存好：8 分・記進看過（沒有日期）", 1, e[0].seen]); eq(`${N}：真的沒有日期`, /^\d{4}-/.test(e[0].seen || ""), false);

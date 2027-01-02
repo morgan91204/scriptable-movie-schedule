@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-1152
+// @movie-schedule-app 電影行程 v2027.01.02-1158
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2828,7 +2828,7 @@ button.item{width:100%;text-align:left}
 .lg-chips.lg-day{margin-top:0}
 .lg-nth{margin-top:var(--gap-note);font-size:var(--t-sub2);line-height:1.5;color:var(--fg)}
 .lg-day+.lg-row,.lg-nth+.lg-row{margin-top:var(--gap-note)}
-.lg-mine{display:block;margin-top:2px;font-size:var(--t-foot);line-height:1.4;text-align:left}.lg-mine .cv{display:inline-block;margin-left:var(--gap-xs)}
+.lg-link.lg-mine{display:block;margin-top:2px;font-size:var(--t-foot);line-height:1.4;text-align:left}.lg-mine .cv{display:inline-block;margin-left:var(--gap-xs)}
 .item.lg-feelr{border-top:1px solid var(--line)}.lg-feel>.item.lg-feelr{border-top:0}
 .item.lg-feelr[aria-expanded=true]{border-bottom:0;padding-bottom:4px}
 .lg-feelr .right{line-height:1.4}

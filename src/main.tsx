@@ -584,7 +584,7 @@ type SeenOne = { seen: string; loc: string; w: string[]; tm?: string };
 /** 場次時間：只有在影城看的那一次才有 */
 const tmOf = (x: { loc?: string; tm?: string }): string => (/^c\|/.test(x.loc || "") ? x.tm || "" : "");
 type SeenFix = { from: SeenOne; to?: SeenOne; nf: number; nt: number; label: string; tv?: string };
-type JoinGift = { b: Record<string, unknown>; label: string; sub: string; src: string; ids?: Gift["id"][]; ok?: 1; auto?: 1 /* 領取日期沒有自己改過：跟著觀看日期換 */ };
+type JoinGift = { b: Record<string, unknown>; label: string; sub: string; src: string; ids?: Gift["id"][]; ok?: 1; auto?: 1 /* 領取日期沒有自己改過：跟著觀看日期換 */; no?: 1 /* 送過，重讀確認一件都沒有存進去：可以再改 */ };
 /** 新增紀錄（和編輯貼文）正在寫的內容；存成草稿的也是這個格式（前面那幾個欄位跟舊草稿一樣） */
 interface PostDraft {
   title: string; release?: string;
@@ -5802,7 +5802,7 @@ class App {
   giftDays(d: PostDraft, e: DiaryEntry | null): void {
     if (d.ok && d.ok.v) return; // 觀影紀錄已經存好：日期定了，不再重算
     const seen = this.recAim(d, e).seen, day = /^\d{4}-/.test(seen) ? seen : "";
-    for (const g of d.gifts) if (g.auto && !g.ok && !g.ids && g.b.d !== day) { g.b = { ...g.b, d: day }; g.sub = this.giftWhen(g.b); }
+    for (const g of d.gifts) if (g.auto && !g.ok && (!g.ids || g.no) && g.b.d !== day) { g.b = { ...g.b, d: day }; g.sub = this.giftWhen(g.b); }
   }
   /** 記特典／編輯特典（使用者定的，2026-12）：類型（必選）→ 海報尺寸 → 領取日期 → 領取影城 → 配圖（選海報圖原地展開海報牆、上傳照片）→ 更多（名稱、影廳版本）。
    *  新增時可以一次選好幾張圖（同一場拿到好幾款），每張各記一件；編輯只能選一張。海報牆按了「選海報圖」才去讀 */
@@ -7414,7 +7414,7 @@ class App {
     const all = this.postDrafts().filter((x) => x.did !== d.did);
     const full = all.length >= POST_DRAFTS, ok = d.ok || {};
     const { ok: _ok, ...rest } = d;
-    const left: PostDraft = { ...rest, gifts: d.gifts.filter((g) => !g.ok), ...(ok.v ? { seen: "", loc: "", w: [], tm: "", tv: undefined, tryV: undefined, tryE: undefined } : {}), ...(ok.priv ? { priv: undefined } : {}), ...(ok.t ? { tg: undefined } : {}), did: d.did || "d" + Date.now().toString(36), at: Date.now() };
+    const left: PostDraft = { ...rest, gifts: d.gifts.filter((g) => !g.ok).map((g) => { const { auto, ...x } = g; return ok.v ? x : g; }) /* 觀影紀錄已經存好：日期定了，不再跟著換 */, ...(ok.v ? { seen: "", loc: "", w: [], tm: "", tv: undefined, tryV: undefined, tryE: undefined } : {}), ...(ok.priv ? { priv: undefined } : {}), ...(ok.t ? { tg: undefined } : {}), did: d.did || "d" + Date.now().toString(36), at: Date.now() };
     if (left.hold && !left.seen && !left.loc && !left.w.length) { left.mode = "note"; Object.assign(left, left.hold); } // 收著沒用到的那一組：照原本的樣子存回去
     delete left.hold;
     this.postDraftsSet([left, ...all].slice(0, POST_DRAFTS));
@@ -8098,7 +8098,10 @@ class App {
         const b = g.b as { imgs: string[]; kind: string; name: string; cinema: string; d: string };
         const hit = list.filter((y) => y.k === k && g.ids!.indexOf(y.id) < 0 && y.kind === b.kind && (y.name || "") === b.name.trim() && (y.cinema || "") === b.cinema.trim() && (y.d || "") === b.d);
         if (b.imgs.length ? b.imgs.every((p) => hit.some((y) => y.img === p)) : hit.some((y) => !y.img)) g.ok = 1;
-        else if (b.imgs.length) b.imgs = b.imgs.filter((p) => !hit.some((y) => y.img === p)); // 只存進去幾張：剩下的再送
+        else {
+          if (b.imgs.length) b.imgs = b.imgs.filter((p) => !hit.some((y) => y.img === p)); // 只存進去幾張：剩下的再送
+          if (!hit.length) g.no = 1;
+        }
       }
     }
     if (d.tryX && !d.sent) {
@@ -8168,6 +8171,7 @@ class App {
       for (const g of gifts) {
         at = "g";
         if (!g.ids) g.ids = (await this.myGifts()).filter((y) => y.k === k).map((y) => y.id).concat(added);
+        delete g.no;
         const r = await social<{ added?: boolean; gifts: Gift[] }>("gift-add", { ...g.b, m: k, title });
         g.ok = 1; added.push(...(r.gifts || []).map((y) => y.id));
         if (r.added) this.diaryMem = null;
