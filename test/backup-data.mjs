@@ -53,6 +53,17 @@ const W = (d) => [`backup/weekly-${d}-data`, `backup/weekly-${d}-img`];
   const r = repo({ img: false }), x = run(r);
   eq("真的沒有 img 分支：略過，算成功", [x.code, /沒有 img 分支，略過/.test(x.out), tags(r)], [0, true, ["backup/weekly-2027-01-04-data"]]);
 }
+{
+  // 以前的備份裡有 notes.json：只拿掉那一個檔，其他的內容、日期都不變；沒有的標籤不動
+  const r = repo({ tags: W("2026-12-21") }), T = "backup/weekly-2026-12-28-data";
+  git(r.work, "fetch", "-q", "origin", "data"); git(r.work, "checkout", "-q", "-B", "old", "FETCH_HEAD");
+  fs.writeFileSync(`${r.work}/notes.json`, "貼文"); git(r.work, "add", "-A"); git(r.work, "commit", "-q", "-m", "x", "--date=2026-12-28T03:00:00+08:00"); git(r.work, "push", "-q", "origin", `old:refs/tags/${T}`);
+  const old = git(r.far, "rev-parse", T), other = git(r.far, "rev-parse", W("2026-12-21")[0]), when = git(r.far, "log", "-1", "--format=%cI", T);
+  git(r.work, "checkout", "-q", "main");
+  const x = run(r), now = git(r.far, "rev-parse", T);
+  eq("舊備份裡的 notes.json：只少這一個檔，日期照舊，不接到含貼文的舊版本", [x.code, git(r.far, "diff", "--name-status", old, now), git(r.far, "log", "-1", "--format=%cI", T), git(r.far, "rev-list", "--count", T)], [0, "D\tnotes.json", when, "1"]);
+  eq("沒有 notes.json 的標籤不動；再跑一次不再重打", [git(r.far, "rev-parse", W("2026-12-21")[0]), run(r).code, git(r.far, "rev-parse", T)], [other, 0, now]);
+}
 // ── 停用的檔從 data 分支拿掉 ──
 {
   const r = repo({ img: false }), stage = path.join(tmp, "stage"), f = (n, s) => { const p = path.join(tmp, n); fs.writeFileSync(p, s); return p; };

@@ -53,6 +53,25 @@ prune() {
   done
 }
 
+# 留著的 data 備份裡還有片友貼文文字（notes.json，2027-01-02 起不放在公開的程式庫）的：同名標籤改指向「其他檔一模一樣、只少這個檔」的版本
+# （使用者同意的，2027-01-02）。沒有的不動
+scrub() {
+  local list old t new tree idx
+  list=$(git ls-remote --tags --refs origin 'refs/tags/backup/weekly-*-data') || { fail "讀不到備份標籤的清單，沒有檢查 notes.json"; return; }
+  while read -r old t; do
+    [ -n "$t" ] || continue
+    git fetch -q --depth 1 origin "$t" 2>/dev/null || { fail "${t#refs/tags/} 讀不到，沒有檢查 notes.json"; continue; }
+    git cat-file -e "$old:notes.json" 2>/dev/null || continue
+    idx=$(mktemp -u)
+    if GIT_INDEX_FILE="$idx" git read-tree "$old" && GIT_INDEX_FILE="$idx" git update-index --force-remove notes.json && tree=$(GIT_INDEX_FILE="$idx" git write-tree) \
+      && new=$(GIT_COMMITTER_DATE="$(git log -1 --format=%cI "$old")" GIT_AUTHOR_DATE="$(git log -1 --format=%aI "$old")" git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$tree" -m "更新資料") \
+      && [ -n "$new" ] && git push -q --force-with-lease="$t:$old" origin "$new:$t"; then echo "${t#refs/tags/} 拿掉 notes.json，其他檔不變"
+    else fail "${t#refs/tags/} 的 notes.json 沒拿掉"; fi
+    rm -f "$idx"
+  done <<< "$list"
+}
+
 for b in data img; do backup "$b"; done
 prune
+scrub
 exit "$bad"
