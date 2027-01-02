@@ -48,7 +48,7 @@ runs.push((async () => { // 記、改、先問
   await p.getByText("再來 20 部").click(); await wait(p, 900); ok("再來 20 部：換一批、從第一部", (await num(p)) === "1 / 20" && (await name(p)) === FILMS[20].t, [await num(p), await name(p)]);
   await K(p, "fav"); await wait(p, 300); await p.locator(".back").click(); await p.locator(".toast").waitFor(); ok("離開：記了 3 部", (await p.locator(".toast").innerText()).includes("記了 3 部"), await p.locator(".toast").innerText());
   const s = await sets(p); ok("收藏存好了、不是私人的", s.favMovies.length === 1 && s.favMovies[0].fid === FILMS[20].i && !s.favMovies[0].pv, s.favMovies); ok("待看沒有留下", !(s.watch || []).length, s.watch);
-  ok("回到個人頁", (await p.locator(".me-qs").count()) === 1); await p.context().close();
+  await p.locator(".me-qs").waitFor({ timeout: 5000 }).catch(() => 0); ok("回到個人頁", (await p.locator(".me-qs").count()) === 1); await p.context().close();
 })());
 runs.push((async () => { // 斷線、私人、別處記過、我的紀錄再回來
   const p = await start(); p.S.have[FILMS[2].t] = 1; await p.getByRole("tab", { name: "只有自己看得到" }).click(); await wait(p); ok("私人：說明跟著變", (await p.locator(".qd-who p").innerText()).includes("別人都看不到")); await begin(p);

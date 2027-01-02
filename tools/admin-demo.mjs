@@ -12,6 +12,15 @@ export function stubsDemo() {
     x(2, 9, { cinema: "天台影城", paper: "card", color: "#A3C9A4", url: pic(320, 480, "#A3C9A4"), done: 2 }), x(1, 40, { cinema: "哈拉影城", paper: "card", dir: "h", color: "#B9A3B8", year: 2025, done: 1 }),
   ];
 }
+/** 使用者上傳的照片的示範：照片是畫出來的色塊（寫明示範）。被檢舉兩張、要手動刪一張，其他是一般的 */
+export function uploadsDemo() {
+  const pic = (w, h, c, n) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="${c}"/><circle cx="${w * 0.62}" cy="${h * 0.4}" r="${w * 0.2}" fill="#ffffff55"/><text x="24" y="${h - 28}" font-size="30" fill="#fff">示範照片 ${n}</text></svg>`);
+  const x = (id, hours, name, c, more = {}) => ({ id, url: pic(more.w || 600, more.h || 800, c, id), del: "https://ibb.co/demo/" + id, gone: 0, rm: 0, wiped: 0, at: now - hours * H, name, used: 0, posted: 0, face: 0, kind: "", share: 0, rep: 0, ...more });
+  return [
+    x(6, 30, "", "#7d6b8a", { gone: 1, rm: 2, wiped: 1 }), x(12, 3, "電影兔", "#8a5a44", { used: 2, share: 1, rep: 2 }), x(11, 9, "大頭", "#3f6f8c", { kind: "post", posted: 1, rep: 1, w: 900, h: 600 }),
+    x(10, 12, "小美", "#5b7f5a", { used: 1, share: 1 }), x(9, 20, "阿哲", "#a8744f", { kind: "avatar", face: 1, w: 320, h: 320 }), x(8, 26, "夜貓子看片", "#4a4f78", { kind: "reply", posted: 1 }), x(7, 28, "小企鵝", "#9a5a6a", { kind: "post", posted: 1, w: 800, h: 600 }), x(5, 50, "蘇菲的電影票", "#6f6f6f", { gone: 1, rm: 1 }), x(4, 70, "阿凱", "#3c7a78", {}),
+  ];
+}
 /** 特別場回報的示範：從場次表（showtimes.json 的格式）挑三部，場次是真的、回報是假的。依序：兩種說法、一樣多票、不是特別場 */
 export function showsDemo(data, names = {}) {
   const key = (t) => t.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""), flat = (l) => { const x = l.replace(/\s+/g, "").toUpperCase(); return x === "一般場" ? "" : x; }, d = new Date(Date.now() + 32 * H).toISOString().slice(0, 10), pend = [], on = [], used = new Set();

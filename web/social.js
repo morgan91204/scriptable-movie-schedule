@@ -2681,7 +2681,7 @@ export async function social(hub, path, b, ip = "") {
     if (!isAdmin) return json({ error: "forbidden" }, 403);
     if (op === "upload-drop") {
       const row = one(sql, "SELECT * FROM uploads WHERE id = ?", Number(b.id) || 0);
-      if (!row) return json({ error: "not found" }, 404);
+      if (!row) return json({ error: "這張已經處理過了" }, 404);
       sql.exec("UPDATE gifts SET img = '' WHERE img = ?", row.url);
       sql.exec("DELETE FROM post_imgs WHERE url = ?", row.url);
       sql.exec("UPDATE users SET photo = '' WHERE photo = ?", row.url); // 大頭貼被拿掉：那個人退回底色＋表情符號
@@ -2695,7 +2695,7 @@ export async function social(hub, path, b, ip = "") {
       // 新圖接手舊圖的上傳者、片名、分享設定（照片還是算原本那個人的），舊圖拿掉並從 ImgBB 刪除
       const old = one(sql, "SELECT * FROM uploads WHERE id = ? AND gone = 0", Number(b.id) || 0);
       const neu = one(sql, "SELECT * FROM uploads WHERE url = ? AND uid = ? AND gone = 0", String(b.url || ""), uid);
-      if (!old || !neu || old.id === neu.id) return json({ error: "not found" }, 404);
+      if (!old || !neu || old.id === neu.id) return json({ error: "這張已經處理過了" }, 404);
       sql.exec("UPDATE gifts SET img = ? WHERE img = ?", neu.url, old.url);
       sql.exec("UPDATE OR REPLACE post_imgs SET url = ? WHERE url = ?", neu.url, old.url);
       sql.exec("UPDATE users SET photo = ? WHERE photo = ?", neu.url, old.url);
@@ -2709,7 +2709,7 @@ export async function social(hub, path, b, ip = "") {
       // 把「已拿掉」的照片從紀錄裡刪掉（只刪已經拿掉的；還在用的要先拿掉）。ImgBB 上還沒刪過的先試著刪一次，不管成不成功紀錄都刪。
       // 給 id = 刪那一筆；all = 全部已拿掉的（「要手動刪」的留著，處理完再刪），一次 4 筆，回傳還剩幾筆
       const rows = b.all ? all(sql, "SELECT id, del, rm FROM uploads WHERE gone = 1 AND rm != 2 LIMIT 4") : all(sql, "SELECT id, del, rm FROM uploads WHERE gone = 1 AND id = ?", Number(b.id) || 0);
-      if (!b.all && !rows.length) return json({ error: "not found" }, 404);
+      if (!b.all && !rows.length) return json({ error: "這張已經處理過了" }, 404);
       for (const r of rows) {
         if (r.rm !== 1) await imgbbRemove(hub.env, r.del);
         sql.exec("DELETE FROM uploads WHERE id = ?", r.id);
@@ -2722,7 +2722,7 @@ export async function social(hub, path, b, ip = "") {
     }
     if (op === "upload-keep") { // 看過了、沒問題：清掉這張的檢舉
       const row = one(sql, "SELECT url FROM uploads WHERE id = ?", Number(b.id) || 0);
-      if (!row) return json({ error: "not found" }, 404);
+      if (!row) return json({ error: "這張已經處理過了" }, 404);
       sql.exec("DELETE FROM upload_reports WHERE url = ?", row.url);
       return json({ ok: true });
     }
