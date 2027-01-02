@@ -3,7 +3,7 @@
 // 用法：先開一個伺服器放 web/public（預設 http://localhost:8123），再 node test/upload-ask.mjs [網址]
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
-const url = process.argv[2] || "http://localhost:8123/", b = await chromium.launch(); let bad = 0, LIST = [], removed = true, down = false;
+const url = process.argv[2] || "http://localhost:8123/", b = await chromium.launch(); let bad = 0, LIST = [], removed = true, down = false, slow = false;
 const ok = (n, v, more = "") => { if (!v) bad++; console.log(v ? "✓" : "✗", n, v ? "" : JSON.stringify(more)); };
 const at = Date.now() - 7 * 36e5, row = (id, name, x) => ({ id, url: `https://i.ibb.co/x/${id}.jpg`, del: `https://ibb.co/x/${id}`, gone: 0, rm: 0, wiped: 0, at, name, used: 0, posted: 0, face: 0, kind: "", share: 0, rep: 0, ...x });
 const c = await b.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 } }), sent = [];
@@ -13,7 +13,7 @@ await c.addInitScript(() => {
   localStorage.setItem("ms:sync-token", "0".repeat(64)); localStorage.setItem("ms:sync-name", "測試");
   window.open = (u) => { (window.opened ||= []).push(u); return {}; };
 });
-await c.route((x) => x.hostname !== "localhost" || x.pathname.startsWith("/api/"), (r) => {
+await c.route((x) => x.hostname !== "localhost" || x.pathname.startsWith("/api/"), async (r) => {
   const u = r.request().url();
   if (/ibb\.co/.test(u)) return r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#7a8fb8"/></svg>' });
   if (!/\/api\//.test(u)) return r.abort();
@@ -22,6 +22,8 @@ await c.route((x) => x.hostname !== "localhost" || x.pathname.startsWith("/api/"
   if (op && down && op !== "upload-list") return r.fulfill({ status: 500, json: { error: "x" } });
   if (op && !q.count) sent.push([op, q.id || 0]); // count = 背景問「有幾件待處理」，不算
   const x = LIST.find((y) => y.id === q.id);
+  if (op === "upload-swap" && slow) await new Promise((f) => setTimeout(f, 2000));
+  if (q.id && /^upload-(drop|keep|swap|forget)$/.test(op) && !x) return r.fulfill({ status: 404, json: { error: "這張已經處理過了" } });
   if (op === "upload-drop") Object.assign(x, { gone: 1, rm: removed ? 1 : 2, rep: 0 }); if (op === "upload-keep") x.rep = 0; if (op === "upload-rm-done") x.rm = 1;
   if (op === "upload-forget") LIST = LIST.filter((y) => (q.all ? !(y.gone && y.rm !== 2) : y.id !== q.id));
   const list = op === "upload-list" ? LIST.filter((y) => !q.kind || (y.kind || "gift") === q.kind) : [];
@@ -47,6 +49,9 @@ await foot("開刪除頁").click(); await p.locator(".gr-foot .btn:last-child", 
 await foot("刪好了").click(); await head("電影兔"); ok("刪好了送出", lastIs("upload-rm-done", 5), acts());
 removed = false; await foot("拿掉這張").click(); await btn("拿掉"); await head("ImgBB 上還沒刪掉"); ok("ImgBB 沒刪成功：接著處理同一張", /電影兔/.test(await text()) && /還有 1 張/.test(await sub()), await text()); removed = true;
 await foot("刪好了").click(); await p.getByText("都處理完了").waitFor(); ok("做完最後一張重讀一次", sent.at(-1)[0] === "upload-list", sent.at(-1));
+
+LIST = [row(21, "已刪", { rep: 1 }), row(20, "還在", { rep: 1 })]; await p.goto(url + "?tab=admin&r=1&nt=admin:upload-report"); await head("已刪"); LIST.shift();
+await foot("沒問題").click(); await head("還在"); ok("別台先處理掉了：重讀，不卡在同一張", !/已刪/.test(await text()) && /管理員專區|還有 1 張/.test(await sub()), await text());
 
 // ── 全部照片
 LIST = [row(5, "甲", { gone: 1, rm: 2 }), row(4, "乙", { kind: "avatar", face: 1 }), row(3, "丙", { gone: 1, rm: 1 }), row(2, "丁", { used: 2, share: 1 }), row(1, "戊", { kind: "post", posted: 1 }), row(8, "己", { kind: "reply", rep: 1 })];
@@ -74,5 +79,11 @@ await cell("己").click(); await item("沒問題").click(); await grid(); ok("�
   await all.click(); await btn("清掉"); await all.waitFor({ state: "detached" }); ok("清掉紀錄：確定才送", acts().length === n + 1 && acts()[n][0] === "upload-forget", acts().slice(n));
 }
 await p.locator("#root .chip", { hasText: "留言" }).click(); await cell("丁").waitFor({ state: "detached" }); ok("分類：只列留言", (await p.locator(".up-grid button").count()) === 1);
+{ // 換圖還在送的時候點了通知：做完不可以把那一頁關掉
+  LIST = [row(30, "慢", { used: 1 })]; slow = true; await p.goto(url + "?tab=admin&r=2&nt=admin:upload"); await cell("慢").click();
+  await p.locator("#root input[type=file]").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
+  await btn("換掉"); await p.waitForTimeout(600); await p.evaluate(() => window.__openPush("/?tab=admin", "admin:stub")); await p.waitForTimeout(3500);
+  ok("換圖途中點通知：不會關掉新開的那一頁", lastIs("upload-swap", 30) && /票根樣式回報/.test(await sub()), [acts().at(-1), await sub()]);
+}
 ok("沒有程式錯誤", !errs.length, errs);
 await b.close(); console.log(bad ? `✗ ${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);

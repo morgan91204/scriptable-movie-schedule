@@ -9833,11 +9833,16 @@ class App {
   }
   upOpen(): void { this.upQ = null; this.upAsk = null; this.upDel = 0; this.go(() => this.adminUploadsView(), "讀取中…"); }
   upOpenAll(): void { this.upAll = null; this.upAsk = null; this.adminUpKind = ""; this.go(() => this.adminUpAllView(), "讀取中…"); }
-  async upRun(job: () => Promise<string>): Promise<void> {
+  async upRun(job: () => Promise<string>, many = false): Promise<void> {
     if (this.upBusy) return;
     this.upBusy = true;
-    try { const t = await job(); this.adminTodo = null; this.upAll = null; await this.ui.toast(t); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-    finally { this.upBusy = false; }
+    try { const t = await job(); this.adminTodo = null; this.upAll = null; await this.ui.toast(t); }
+    catch (e) {
+      const m = String((e as Error)?.message || e), gone = /已經處理過/.test(m); // 別台裝置先處理掉了：重讀，不要卡在這一張
+      if (gone) this.upQ = null;
+      if (gone || many) this.upAll = null; // 一次清很多筆的可能已經清掉一部分
+      await this.ui.toast(m);
+    } finally { this.upBusy = false; }
   }
   upName(x: UpRow): string { return x.wiped ? "帳號已刪除" : x.name || "沒有暱稱的人"; }
   upAgo(t: number): string { const a = agoLabel(t); return /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a; }
@@ -9909,7 +9914,7 @@ class App {
   adminUpOneView(id: number): string {
     const x = this.upAll && this.upAll.list.find((y) => y.id === id);
     if (!x) return <Page title="照片" subtitle="使用者上傳的照片" onBack={() => this.back()}><Section><Note text="這張照片已經處理過了。" /></Section></Page>;
-    const leave = () => { this.back(); }; // 做完回到「全部照片」（那一份已經清掉，會重讀）
+    const top = this.stack[this.stack.length - 1], leave = () => { if (this.stack[this.stack.length - 1] === top) this.back(); }; // 做完回到「全部照片」（會重讀）；這段時間點通知去了別頁就不動
     return (
       <Page title={this.upKindOf(x)} subtitle={`${this.upName(x)}・${this.upAgo(x.at)}`} onBack={() => { this.upAsk = null; this.back(); }}>
         <Section>
@@ -9932,7 +9937,7 @@ class App {
   upAskDlg(x: UpRow | number, after: (removed: boolean) => void): string {
     const f = this.upAsk && this.upAsk !== "all" ? this.upAsk.f : undefined;
     const onCancel = () => { this.upAsk = null; };
-    const run = (f: () => Promise<string>, gone = () => true) => () => { this.upAsk = null; return this.upRun(async () => { const t = await f(); after(gone()); return t; }); };
+    const run = (f: () => Promise<string>, gone = () => true) => () => { this.upAsk = null; return this.upRun(async () => { const t = await f(); after(gone()); return t; }, typeof x === "number"); };
     if (typeof x === "number") return this.askDlg({
       title: `清掉 ${x} 筆紀錄？`, text: "只刪已拿掉的紀錄，還在用的照片不受影響。不能復原。",
       ok: "清掉", onCancel, onOk: run(async () => { for (let i = 0; i < 40; i++) { const d = await social<{ n: number; left: number }>("upload-forget", { all: 1 }); if (!d.left || !d.n) break; } return "已清掉"; }),
