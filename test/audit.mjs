@@ -25,6 +25,7 @@ eq("片名一樣的那一部還沒有 IMDb 編號：沒得選，不問、不通�
 const mg = plan.items.find((x) => x.kind === "merge"), sp = plan.items.find((x) => x.kind === "split");
 eq("合併：資料少的併到資料多的", [mg.row.k, mg.to.k, mg.fid], ["神隱少女25周年紀念", "神隱少女", "tt0245429"]);
 eq("分開：同名的只算一件，兩個編號都能分出去", [sp.fids.slice().sort(), sp.years], [["tt0120120", "tt38771856"], { tt0120120: 2017, tt38771856: 2026 }]);
+{ const hold = []; const l = await c.auditTodo(rows, async () => { throw new Error("x"); }, hold); eq("查不成：不通知，另外交給伺服器留著", [l.some((x) => /^none/.test(x)), hold.sort()], [false, ["none|另一部", "none|認不出的片"]]); }
 eq("通知的代號照舊一個編號一項", (await c.auditTodo(rows, find)).filter((x) => /^split/.test(x)).sort(), ["split|失樂園|tt0120120", "split|失樂園|tt38771856"]);
 web.over = { alias: { tt0120120: "失樂園〔2017〕" }, fw: { "神隱少女25周年紀念": "神隱少女" } };
 eq("分開、合併過的不再列", codes(await c.auditPlan(rows, find)).filter((x) => !/^none/.test(x)), []);
@@ -57,5 +58,6 @@ eq("沒搬到資料的合併：可以復原，重搬不重複記", [(mergeLogOf(
 kv.clear(); kv.set("todo", { seen: {}, wait: ["split|乙|tt1"], day: "" }); kv.set("audit-mark", { later: ["none|甲", "split|乙"], done: [] });
 const said = []; hub.adminPush = async (m) => { said.push(m.body); }; hub.env = { RATINGS: { admin: async () => ({ pend: [] }) } }; const RealNow = Date.now; Date.now = () => Date.parse("2027-01-04T06:00:00Z");
 await hub.todo(["none|甲", "split|乙|tt1"]); eq("先放著的不通知", said, []);
-await hub.todo(["none|甲", "split|乙|tt1", "none|丙"]); eq("別的照樣通知", said, ["1 部認不出是哪一部"]); Date.now = RealNow;
+await hub.todo(["none|甲", "split|乙|tt1", "none|丙"]); eq("別的照樣通知", said, ["1 部認不出是哪一部"]);
+said.length = 0; await hub.todo(["none|丁"]); await hub.todo([], ["none|丁"]); eq("等著通知、這次查不成的：留著，不當成處理掉了", ((await hub.state.storage.get("todo")).wait || []).includes("none|丁"), true); await hub.todo([]); eq("真的沒有了才拿掉", ((await hub.state.storage.get("todo")).wait || []).includes("none|丁"), false); Date.now = RealNow;
 console.log(bad ? `\n${bad} 項不符` : "\n全部通過"); process.exit(bad ? 1 : 0);

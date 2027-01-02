@@ -53,7 +53,9 @@ eq("待複查：總表有的不用問", asked, ["片28"]);
   const at = (r, x) => Object.entries(r.flagged).flatMap(([m, l]) => l.map((n) => ({ ...n, m }))).find((n) => n.x === x), n = at(r, "被隱藏的");
   eq("自動隱藏的還沒處理", [n.hidden, n.keep], [1, 0]);
   await admin({ op: "hide", m: n.m, id: n.id }); const h = at(await admin({ op: "flagged" }), "被隱藏的"); eq("按「維持隱藏」：處理過了、照樣隱藏", [h.hidden, h.keep], [1, 1]);
-  await admin({ op: "restore", m: n.m, id: n.id }); eq("恢復：看得到了", at(await admin({ op: "flagged" }), "被隱藏的"), undefined);
+  await env.MOVIE.get(n.m).report(acct("b"), n.id, "spam", n.m); eq("隱藏的又被檢舉：不用再審", at(await admin({ op: "flagged" }), "被隱藏的").keep, 1);
+  await admin({ op: "restore", m: n.m, id: n.id }); eq("恢復：看得到了", ((y) => [y.hidden, y.keep])(at(await admin({ op: "flagged" }), "被隱藏的")), [0, 1]);
+  for (const c of "efghij") await env.MOVIE.get(n.m).report(acct(c), n.id, "abuse", n.m); eq("按過沒問題又被檢舉：要再審，但不自動隱藏", ((y) => [y.hidden, y.keep])(at(await admin({ op: "flagged" }), "被隱藏的")), [0, 0]);
 }
 // 用量「評分」「貼文」點進去的明細：跟合計同一份資料
 {

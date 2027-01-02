@@ -8030,9 +8030,12 @@ export async function auditPlan(rows: (Partial<AuditRow> & { k: string; title: s
   const seen = new Set<string>();
   return { list, ids, moves, wait, items: items.filter((x) => !seen.has(x.code) && !!seen.add(x.code)) };
 }
-/** 資料流程用（tools/todo.mjs）：等管理員處理的項目，一項一個代號。同名的兩部照舊一個編號一項（split|片名鍵|編號），以前通知過的才不會再通知一次；連映場由 todo.mjs 自己照 meta.json 加 */
-export async function auditTodo(list: (Partial<AuditRow> & { k: string; title: string })[], find: AuditFinder): Promise<string[]> {
-  return (await auditPlan(list, find)).items.flatMap((x) => (x.kind === "combo" ? [] : x.kind === "split" ? x.fids.map((f) => `${x.code}|${f}`) : [x.code]));
+/** 資料流程用（tools/todo.mjs）：等管理員處理的項目，一項一個代號。同名的兩部照舊一個編號一項（split|片名鍵|編號），以前通知過的才不會再通知一次；連映場由 todo.mjs 自己照 meta.json 加。
+ *  hold 會放進這次查不成的：不是新的、也不是處理掉了，等著通知的要留著 */
+export async function auditTodo(list: (Partial<AuditRow> & { k: string; title: string })[], find: AuditFinder, hold: string[] = []): Promise<string[]> {
+  const plan = await auditPlan(list, find);
+  hold.push(...plan.wait.filter((w) => !w.ok).map((w) => `none|${w.row.k}`));
+  return plan.items.flatMap((x) => (x.kind === "combo" ? [] : x.kind === "split" ? x.fids.map((f) => `${x.code}|${f}`) : [x.code]));
 }
 /** 盤點用：評分伺服器公開總表裡有評分的片名鍵 */
 export async function auditRatedKeys(): Promise<string[]> {

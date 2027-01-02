@@ -806,7 +806,8 @@ export class PushHub {
   }
   /** 資料流程每小時算一次「確認電影」頁上等管理員處理的項目（tools/todo.mjs），這裡只管通知：
    *  沒看過的項目才通知；一天最多一則、夜間不發（留到早上跟後來的併成一則）；第一次只記下來不通知。項目不在了 30 天後忘掉 */
-  async todo(items) {
+  /** hold = 這次查不成的代號：不算新的，也不當成處理掉了 */
+  async todo(items, hold = []) {
     const now = Date.now(), DAY = 86400e3;
     const st = (await this.state.storage.get("todo")) || null;
     // 特別場回報（評分伺服器的待審清單）也併進這一則。問不到時沿用還在等通知的，不當成處理掉了
@@ -824,7 +825,7 @@ export class PushHub {
     for (const it of items) { if (!seen[it]) fresh.push(it); seen[it] = now; }
     for (const k of Object.keys(seen)) if (now - seen[k] > 30 * DAY) delete seen[k];
     const mk = await this.state.storage.get("audit-mark"), later = new Set((mk && mk.later) || []), off = (it) => later.has(it.startsWith("split|") ? it.replace(/\|[^|]*$/, "") : it); // 先放著的不通知（split 的代號多一個編號）
-    let queue = st ? Array.from(new Set([...wait, ...fresh])).filter((it) => items.indexOf(it) >= 0 && !off(it)).slice(0, 500) : []; // 等通知的；已經處理掉的不用再提
+    let queue = st ? Array.from(new Set([...wait, ...fresh])).filter((it) => (items.indexOf(it) >= 0 || hold.indexOf(it) >= 0) && !off(it)).slice(0, 500) : []; // 等通知的；已經處理掉的不用再提
     const tw = new Date(now + 8 * 3600e3), day = tw.toISOString().slice(0, 10);
     let sent = 0;
     if (queue.length && !isNight(tw.getUTCHours()) && (!st || st.day !== day)) {
@@ -914,7 +915,7 @@ export class PushHub {
     if (path === "/mac/todo") {
       let b = null; try { b = await req.json(); } catch (_) {}
       if (!b || !Array.isArray(b.items) || b.items.length > 2000) return json({ error: "bad" }, 400);
-      return this.todo(Array.from(new Set(b.items.filter((x) => typeof x === "string" && x.length > 5 && x.length <= 300 && /^(combo|merge|split|none|tmdb)\|/.test(x)))));
+      return this.todo(Array.from(new Set(b.items.filter((x) => typeof x === "string" && x.length > 5 && x.length <= 300 && /^(combo|merge|split|none|tmdb)\|/.test(x)))), (Array.isArray(b.hold) ? b.hold : []).filter((x) => typeof x === "string" && /^none\|/.test(x)).slice(0, 500));
     }
     if (path === "/mac/fbdiff") {
       let b = null; try { b = await req.json(); } catch (_) {}

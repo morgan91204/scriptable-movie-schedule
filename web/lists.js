@@ -124,7 +124,7 @@ export function listsAdmin(ctx, b) {
     sql.exec("DELETE FROM list_reports WHERE lid = ?", r.id);
   }
   const rows = all(sql, "SELECT * FROM lists WHERE hidden = 1 OR id IN (SELECT lid FROM list_reports) ORDER BY up DESC LIMIT 100");
-  return json({ ok: true, list: rows.map((r) => ({ ...cardOf(ctx, r), ...(r.priv ? {} : { films: filmsNow(ctx, filmsOf(r)) }) /* 審核要看得到裡面是哪些片；改成只有自己看得到的不帶 */, by: (userOf(sql, r.uid) || {}).name || "", rep: one(sql, "SELECT COUNT(*) AS c FROM list_reports WHERE lid = ?", r.id).c })) });
+  return json({ ok: true, list: rows.map((r) => ({ ...cardOf(ctx, r), ...(r.priv ? { f: [] } : { films: filmsNow(ctx, filmsOf(r)) }) /* 審核要看得到裡面是哪些片；改成只有自己看得到的不帶 */, by: (userOf(sql, r.uid) || {}).name || "", rep: one(sql, "SELECT COUNT(*) AS c FROM list_reports WHERE lid = ?", r.id).c })) });
 }
 
 /** 這一年看過的（一部片一筆）。自己的：那一年裡最近的那一次（跟年度回顧同一個算法）；別人的：只看最近一次觀影 */

@@ -946,6 +946,7 @@ export class Movie extends DurableObject {
     const note = this.sql.exec("SELECT dev, keep FROM notes WHERE id = ? AND del = 0", id).toArray()[0];
     if (note && note.dev !== dev) {
       this.sql.exec("INSERT OR IGNORE INTO note_reports (id, dev, why, at) VALUES (?, ?, ?, ?)", id, dev, why, Date.now());
+      if (note.keep === 1) this.sql.exec("UPDATE notes SET keep = 3 WHERE id = ?", id); // 按過「沒問題」的又被檢舉：再審一次（照樣不自動隱藏）
       if (!note.keep) {
         const all = this.sql.exec("SELECT COUNT(*) AS c FROM note_reports WHERE id = ? AND substr(dev, 1, 2) = 'u_'", id).toArray()[0].c;
         const spoil = this.sql.exec("SELECT COUNT(*) AS c FROM note_reports WHERE id = ? AND why = 'spoiler' AND substr(dev, 1, 2) = 'u_'", id).toArray()[0].c;
@@ -956,7 +957,7 @@ export class Movie extends DurableObject {
     }
     return this.listNotes(dev, withAuthor);
   }
-  /** 站長管理：隱藏、還原（還原後不再被自動隱藏）、刪除。keep 不是 0 = 站長處理過了（1 沒問題、2 隱藏）：不再算待處理；被檢舉自動隱藏的 keep 是 0，還要審 */
+  /** 站長管理：隱藏、還原（還原後不再被自動隱藏）、刪除。keep 不是 0 = 站長處理過了（1 沒問題、2 隱藏）：不再算待處理，也不再自動隱藏；3 = 按過沒問題又被檢舉，要再審；被檢舉自動隱藏的 keep 是 0，還要審 */
   async moderate(op, id, key) {
     if (op === "hide") this.sql.exec("UPDATE notes SET hidden = 1, keep = 2 WHERE id = ?", id);
     if (op === "restore") this.sql.exec("UPDATE notes SET hidden = 0, keep = 1 WHERE id = ?", id);
@@ -985,7 +986,7 @@ export class Movie extends DurableObject {
       if (!r.hidden) visible.push({ id: r.id, x: r.x, sp: r.sp ? 1 : 0, s: r.s, at: r.at, ...(r.p ? { p: r.p } : {}), ...(r.parent ? { r: r.parent } : {}) });
       const why = {};
       for (const w of this.sql.exec("SELECT why, COUNT(*) AS c FROM note_reports WHERE id = ? GROUP BY why", r.id)) why[w.why] = w.c;
-      if (r.hidden || Object.keys(why).length) flagged.push({ id: r.id, x: r.x, sp: r.sp ? 1 : 0, hidden: r.hidden ? 1 : 0, keep: r.keep ? 1 : 0, why, p: r.p, at: r.at });
+      if (r.hidden || Object.keys(why).length) flagged.push({ id: r.id, x: r.x, sp: r.sp ? 1 : 0, hidden: r.hidden ? 1 : 0, keep: r.keep && r.keep !== 3 ? 1 : 0, why, p: r.p, at: r.at });
     }
     // 帳號發的貼文（不含留言）：總表另外記「誰在哪部片發了哪一則」，個人的貼文清單才能照每一則的時間排、篩選
     const posts = this.sql.exec("SELECT n.id, n.dev, n.x, n.im, n.sp, n.at, n.hidden, COALESCE(v.score, n.rs, 0) AS s FROM notes n LEFT JOIN votes v ON v.dev = n.dev WHERE n.del = 0 AND COALESCE(n.parent, 0) = 0 AND substr(n.dev, 1, 2) = 'u_' ORDER BY n.id DESC LIMIT 500").toArray()

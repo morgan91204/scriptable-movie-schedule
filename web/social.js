@@ -887,7 +887,7 @@ export async function filmCan(env, sql, list) {
       if (!token) throw new Error("no tmdb");
       let c = [];
       for (const q of x.t.filter((t) => typeof t === "string" && t.trim()).slice(0, 4)) { c = await genreFind(env, sql, token, q.trim().slice(0, 80), "", ""); if (c.length) break; }
-      found[x.k] = await Promise.all(c.slice(0, 8).map(async (m) => ({ ...m, im: !!(await identOfTm(env, sql, token, m.id)) })));
+      found[x.k] = await Promise.all(c.map(async (m) => ({ ...m, im: !!(await identOfTm(env, sql, token, m.id)) })));
     } catch (_) { found[x.k] = null; }
   }
   return { ok: true, found };

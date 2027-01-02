@@ -2417,7 +2417,7 @@ class App {
       sy.adm("users", { op: "list" }).then((r: any) => (r.list || []).filter((x: any) => !x.hidden && Object.keys(x.reports || {}).length).length).catch(miss("users")),
       sy.admin({ op: "genres" }).then((r: any) => (r.list || []).length).catch(miss("genres")),
       social<{ reported: number }>("upload-list", { count: 1 }).then((r) => Number(r.reported) || 0).catch(miss("uploads")), // 被檢舉的特典照片
-      this.auditLeft().catch(miss("same")), // 「確認電影」還沒回答的
+      this.auditLeft(() => bad.push("same")).catch(miss("same")), // 「確認電影」還沒回答的
       social<{ open: number }>("stub-list", { count: 1 }).then((r) => Number(r.open) || 0).catch(miss("stubs")), // 還沒處理的票根樣式回報
       sy.admin({ op: "shows" }).then((r: any) => (r.pend || []).length).catch(miss("shows")), // 等審核的特別場回報（幾場）
       sy.adm("users", { op: "lists" }).then((r: any) => (r.list || []).filter((x: any) => !x.hidden).length).catch(miss("lists")), // 被檢舉、還沒處理的片單
@@ -2464,9 +2464,11 @@ class App {
     } catch (_) {}
   }
   /** 「確認電影」還有幾件要回答（先放著的不算；使用者定的，2027-01-02） */
-  async auditLeft(): Promise<number> {
+  async auditLeft(half: () => unknown = () => undefined /* 有幾部這次查不成：數字不完整 */): Promise<number> {
     const r = await this.sync().adm("users", { op: "film-audit" }), later: string[] = (r.marks && r.marks.later) || [];
-    return (await auditPlan(r.list || [], (q) => this.auditFinder(q))).items.filter((x) => later.indexOf(x.code) < 0).length;
+    const plan = await auditPlan(r.list || [], (q) => this.auditFinder(q));
+    if (plan.wait.some((w) => !w.ok)) half();
+    return plan.items.filter((x) => later.indexOf(x.code) < 0).length;
   }
   flowMem: { at: number; n: number; fail: boolean } | null = null; // 首頁「排程狀況」那一列：幾個有問題（3 分鐘內不重讀）
   /** 排程落後、失敗的，加上 Mac Mini 沒存到的影城，一共幾個 */
@@ -6933,6 +6935,7 @@ class App {
     const want = [...top, ...later.slice(0, 12)].filter((x) => this.auditPic[x.code] === undefined);
     if (want.length) this.late.push(Promise.all(want.map(cover)).then(() => undefined));
     const row = (x: AuditItem) => { const p = this.auditPic[x.code]; return <Item thumb={{ src: p || "", pending: p === undefined }} title={x.title} subtitle={AUDIT_Q[x.kind]} onTap={() => this.auditOpen(x.code)} />; };
+    const lost = m.plan.wait.filter((w) => !w.ok).length; // 這次查不成的：不可以說成都確認完了
     const pics = top.map((x) => this.auditPic[x.code]).filter(Boolean).filter((u, i, l) => l.indexOf(u) === i).slice(0, 4);
     const nDone = m.marks.done.length + m.merges.length + Object.values(m.plan.moves.alias).filter((t) => /〔\d{4}〕$/.test(t)).length;
     return (
@@ -6940,8 +6943,9 @@ class App {
         <Section>
           <div class="au-top">
             {pics.length > 2 ? <div class="au-deck">{pics.map((u) => <img src={esc(u)} alt="" />)}</div> : null}
-            <b>{todo.length ? `有 ${todo.length} 件要確認` : later.length ? "只剩先放著的" : "都確認完了"}</b>
-            <p>{todo.length ? "看海報和年份回答就好，不確定可以先放著。" : "有新的會通知你。"}</p>
+            <b>{todo.length ? `有 ${todo.length} 件要確認` : lost ? `有 ${lost} 部這次查不到` : later.length ? "只剩先放著的" : "都確認完了"}</b>
+            <p>{todo.length ? "看海報和年份回答就好，不確定可以先放著。" : lost ? "TMDB 暫時連不上，或今天查太多次了。" : "有新的會通知你。"}</p>
+            {!todo.length && lost ? <Button label="再試一次" kind="secondary" onTap={() => { this.auditStale = true; }} /> : null}
             {todo.length ? <Button label="開始確認" onTap={() => this.auditOpen(todo[0].code)} /> : null}
           </div>
         </Section>
@@ -6962,7 +6966,7 @@ class App {
     try { m = await this.auditLoad(true); } catch (e) { return this.auditErr(e, "確認電影", ""); }
     let x = m.plan.items.find((i) => i.code === this.auditCur);
     if (!x) { const n = this.auditTodoOf(m)[0]; if (n) { this.auditTo(n.code); x = n; } } // 去找片頁認定好回來了：接著下一件
-    if (!x) return <Page title="確認電影" onBack={() => this.back()}><Section><div class="au-top"><b>都確認完了</b><p>有新的會通知你。</p><Button label="回清單" onTap={() => this.back()} /></div></Section>{this.auditSaid ? <div class="au-foot bare">{this.auditBar()}</div> : null}</Page>;
+    if (!x) return <Page title="確認電影" onBack={() => this.back()}><Section><div class="au-top"><b>{m.plan.wait.some((w) => !w.ok) ? "能確認的都確認完了" : "都確認完了"}</b><p>有新的會通知你。</p><Button label="回清單" onTap={() => this.back()} /></div></Section>{this.auditSaid ? <div class="au-foot bare">{this.auditBar()}</div> : null}</Page>;
     const it = x, code = it.code, kept = m.marks.later.indexOf(code) >= 0, todo = this.auditTodoOf(m), at = todo.indexOf(it);
     const later = () => this.auditDo(async () => { if (kept) { this.back(); return; } await this.auditMark({ later: code, on: 1 }); this.adminTodo = null; this.auditSaid = { m: "先放著了" }; const next = todo[at + 1] || todo[0]; if (next && next.code !== code) this.auditTo(next.code); else this.back(); });
     const B = (label: string, tap: () => void | Promise<void>, kind = "secondary") => <button type="button" class={"btn " + kind} onTap={tap}>{esc(label)}</button>;
@@ -7135,7 +7139,7 @@ class App {
         {m.late.length ? <Section title={`TMDB 資料快到期（${m.late.length} 筆）`} hint="滿 150 天還沒重查成功的。滿 175 天會先拿掉 TMDB 的海報、簡介和評分，票房、片刻評分、貼文都留著。">{m.late.slice(0, 100).map((x) => <Item title={x.split("|").slice(2).join("・")} right={x.split("|")[1]} chevron={false} />)}</Section> : null}
         {cbSet.length ? <Section title="指定過的連映場">{cbSet.map((x) => <Item title={x.t} subtitle={comboTitle(x.cb)} onTap={() => { this.auditStale = true; delete this.auditGot.combos; this.openComboSet(x.t); }} />)}</Section> : null}
         {odd.length ? <Section title={`紀錄上的編號跟現在認定不同（${odd.length}）`}>{odd.map((r) => <Item title={r.title} subtitle={`現在認定 ${got(r).id}｜紀錄上 ${Object.keys(r.fids || {}).map((f) => `${f}×${(r.fids || {})[f]}`).join("、")}`} onTap={() => this.openTitle(r.title)} />)}</Section> : null}
-        {m.plan.wait.length ? <Section title={`現在認定不了的（${m.plan.wait.length}）`} hint="TMDB 上找不到，或還沒有 IMDb 編號，所以先不問。查得到之後會自動列進「確認電影」。知道是哪一部，也可以點進去用別的片名找。">{m.plan.wait.map((w) => <Item title={w.row.title} subtitle={use(w.row)} onTap={() => this.auditPick(w.row.title)} />)}</Section> : null}
+        {m.plan.wait.length ? <Section title={`現在認定不了的（${m.plan.wait.length}）`} hint="TMDB 上找不到，或還沒有 IMDb 編號，所以先不問；寫「這次查不到」的是連線失敗，會再查。查得到之後會自動列進「確認電影」。知道是哪一部，也可以點進去用別的片名找。">{m.plan.wait.map((w) => <Item title={w.row.title} subtitle={use(w.row)} right={w.ok ? undefined : "這次查不到"} onTap={() => this.auditPick(w.row.title)} />)}</Section> : null}
         {stale.length ? <Section title={`暫時編號超過 30 天（${stale.length}）`}>{stale.map((r) => <Item title={r.title} subtitle={use(r)} onTap={() => this.openTitle(r.title)} />)}</Section> : null}
         {Object.keys(moves.fw).length ? <Section title={`放在一起的片名（${Object.keys(moves.fw).length}）`} hint="點一筆可以再搬一次：把後來才寫到舊位置的也搬過去。">{Object.keys(moves.fw).map((k) => <Item title={`${k} → ${moves.fw[k]}`} onTap={() => { this.auditAsk = { t: "move", key: k }; }} />)}</Section> : null}
         {Object.keys(moves.alias).length ? <Section title={`另外存放的編號（${Object.keys(moves.alias).length}）`}>{Object.keys(moves.alias).map((f) => <Item title={moves.alias[f]} subtitle={f} chevron={false} />)}</Section> : null}
@@ -9488,7 +9492,7 @@ class App {
 
   // ── 管理員專區：意見回饋、管理員名單 ──
   fbQ: Feedback[] | null = null; // 還沒處理完的：第一則就是畫面上這一則
-  fbDrafts: Record<string, { r: string; s: string }> = {}; // 每一則打到一半的回覆、選的狀態（跳過、返回再進來都還在）
+  fbDrafts: Record<string, { r: string; s: string }> = {}; // 每一則打到一半的回覆、選的狀態（s 空的 = 沒選，照那一則現在的）（跳過、返回再進來都還在）
   fbFirst = ""; // 從通知點進來的是哪一則：排第一
   fbUndo = 0; // 按了哪一筆紀錄的「收回」（再按一次才真的收回）
   fbDel = false; // 正在問「刪除這則回饋？」
@@ -9518,9 +9522,10 @@ class App {
   }
   /** 一則回饋：內容和處理紀錄在上，狀態、回覆在下。left = 排隊處理時還有幾則；沒給 = 從「全部回饋」點進來的，做完回清單 */
   adminFbOneView(f: Feedback, left = 0): string {
-    const d = (this.fbDrafts[f.id] ||= { r: "", s: f.status }), top = this.stack[this.stack.length - 1];
+    const d = (this.fbDrafts[f.id] ||= { r: "", s: "" }), pick = d.s || f.status, top = this.stack[this.stack.length - 1];
     const keep = (v?: Record<string, string>) => { if (v && typeof v.r === "string") d.r = v.r; };
-    const dirty = () => !!d.r.trim() || d.s !== f.status;
+    const dirty = () => !!d.r.trim() || (d.s || f.status) !== f.status;
+    const swap = (now: Feedback) => { if (this.fbQ) this.fbQ = this.fbQ.map((y) => (y.id === f.id ? now : y)); };
     const clear = () => { this.fbUndo = 0; this.fbDel = false; this.leaveAsk = ""; };
     const leave = () => { clear(); this.back(); };
     const run = async (body: Record<string, unknown>, ok: string, stay = false) => {
@@ -9529,12 +9534,12 @@ class App {
       try {
         const r = await this.sync().adm("fb", { id: f.id, ...body }), p = r && r.push, now = ((r.list || []) as Feedback[]).find((y) => y.id === f.id);
         this.adminTodo = null; this.fbAll = this.fbAll ? r.list || null : null; clear();
-        if (stay && now) { if (left) this.fbQ = (this.fbQ || []).map((y) => (y.id === f.id ? now : y)); d.s = now.status; }
-        else { delete this.fbDrafts[f.id]; if (left) { this.fbQ = (this.fbQ || []).filter((y) => y.id !== f.id); this.toTop = true; } else if (this.stack[this.stack.length - 1] === top) this.back(); }
+        if (stay && now) { swap(now); d.s = ""; }
+        else { delete this.fbDrafts[f.id]; if (this.fbQ) this.fbQ = this.fbQ.filter((y) => y.id !== f.id); /* 從「全部回饋」做完的，排隊的那一份也要拿掉 */ if (left) this.toTop = true; else if (this.stack[this.stack.length - 1] === top) this.back(); }
         await this.ui.toast(ok + (p ? (p.sent ? `，已通知對方（${p.sent} 台）` : "，對方沒開通知，打開 App 才會看到") : ""));
       } catch (e) {
         const m = String((e as Error)?.message || e);
-        if (/剛剛又補充/.test(m)) { const l = await this.sync().adm("fb", { op: "list" }).then((r: any) => (r.list || []) as Feedback[], () => null as Feedback[] | null), now = l && l.find((y: Feedback) => y.id === f.id); if (now) { if (left) this.fbQ = (this.fbQ || []).map((y) => (y.id === f.id ? now : y)); this.fbAll = l; this.toTop = true; await this.ui.toast("對方剛剛又補充了，先看一下再送"); return; } }
+        if (/剛剛又補充/.test(m)) { const l = await this.sync().adm("fb", { op: "list" }).then((r: any) => (r.list || []) as Feedback[], () => null as Feedback[] | null), now = l && l.find((y: Feedback) => y.id === f.id); if (now) { swap(now); this.fbAll = l; this.toTop = true; await this.ui.toast("對方剛剛又補充了，先看一下再送"); return; } }
         if (/找不到這一則/.test(m)) { this.fbQ = this.fbAll = null; if (!left) this.back(); }
         await this.ui.toast(m);
       } finally { this.upBusy = false; }
@@ -9542,14 +9547,14 @@ class App {
     const send = async (v?: Record<string, string>) => {
       keep(v); this.leaveAsk = "";
       if (!dirty()) { await this.ui.toast("先選狀態，或寫回覆"); return; }
-      await run({ op: "update", last: Math.max(0, ...feedbackLog(f).map((e) => e.at)), status: d.s, reply: d.r }, "已送出");
+      await run({ op: "update", last: Math.max(0, ...feedbackLog(f).map((e) => e.at)), status: d.s || f.status, reply: d.r }, "已送出");
     };
     return (
       <Page title="意見回饋" subtitle={left ? `還有 ${left} 則` : "全部回饋"} noTabs onBack={(v) => { keep(v); if (dirty()) { this.leaveAsk = "fb"; return; } leave(); }}
         right={left > 1 ? <button class="bar-save" onTap={(v: Record<string, string>) => { keep(v); if (this.upBusy) return; this.fbQ = [...this.fbQ!.slice(1), f]; clear(); this.toTop = true; }}>跳過</button> : undefined}>
         <Section><div class="nt-list">{this.feedbackRow(f, undefined, async (at) => { if (this.fbUndo !== at) { this.fbUndo = at; return; } await run({ op: "update", unlog: at }, "已收回", true); }, this.fbUndo)}</div></Section>
         <Section title="狀態和回覆" hint="對方看得到每一筆，有開通知的會收到推播。回覆可以留空，只改狀態。">
-          <div class="fb-st">{Object.keys(FEEDBACK_STATUS).map((st) => <button class={"cm-tag" + (st === d.s ? " on" : "")} aria-pressed={st === d.s ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); d.s = st; }}>{esc(FEEDBACK_STATUS[st])}</button>)}</div>
+          <div class="fb-st">{Object.keys(FEEDBACK_STATUS).map((st) => <button class={"cm-tag" + (st === pick ? " on" : "")} aria-pressed={st === pick ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); d.s = st; }}>{esc(FEEDBACK_STATUS[st])}</button>)}</div>
           <div class="nt-form"><textarea class="fb-area" name="r" aria-label="回覆" maxlength={String(FEEDBACK_MAX)} placeholder="寫給對方的回覆（可以留空）">{esc(d.r)}</textarea></div>
         </Section>
         <Section>{left ? <Item title="全部回饋" onTap={(v) => { keep(v); this.fbOpenAll(); }} /> : null}<Item danger title="刪除這則回饋" chevron={false} onTap={(v) => { keep(v); this.fbDel = true; }} /></Section>

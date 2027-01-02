@@ -8835,8 +8835,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const seen = /* @__PURE__ */ new Set();
     return { list, ids, moves, wait, items: items.filter((x) => !seen.has(x.code) && !!seen.add(x.code)) };
   }
-  async function auditTodo(list, find) {
-    return (await auditPlan(list, find)).items.flatMap((x) => x.kind === "combo" ? [] : x.kind === "split" ? x.fids.map((f) => `${x.code}|${f}`) : [x.code]);
+  async function auditTodo(list, find, hold = []) {
+    const plan = await auditPlan(list, find);
+    hold.push(...plan.wait.filter((w) => !w.ok).map((w) => `none|${w.row.k}`));
+    return plan.items.flatMap((x) => x.kind === "combo" ? [] : x.kind === "split" ? x.fids.map((f) => `${x.code}|${f}`) : [x.code]);
   }
   async function auditRatedKeys() {
     const r = await platform().fetchText(`${COMMUNITY_SUMMARY_URL}?t=${Math.floor(Date.now() / 6e5)}`, { accept: "application/json" });
@@ -10069,7 +10071,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.02-1452",
+    version: "2027.01.02-1456",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -37,7 +37,7 @@ try {
     list = (await r.json()).list || [];
   }
   const find = async (q) => { const r = await fetch(`${API}/can`, { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ list: q }), signal: AbortSignal.timeout(30000) }); if (r.status !== 200) throw new Error(`伺服器回應 ${r.status}`); return (await r.json()).found || {}; }; // 認不出來的：TMDB 上有得選的才通知
-  const items = await core.auditTodo(list, find);
+  const hold = [], items = await core.auditTodo(list, find, hold);
   let cb = [];
   try { cb = (JSON.parse(fs.readFileSync(metaPath, "utf8")).cbTodo || []).map((t) => `combo|${core.communityKey(t)}`); } catch (_) {}
   // TMDB 的資料滿 150 天還沒重查成功的（tools/tmdb-fresh.mjs）：滿 175 天會拿掉，先列給管理員看
@@ -45,11 +45,11 @@ try {
   const old = (await Promise.all([late("tmdb-at.json", "評分與簡介", (d) => d.late), late("posters-miss.json", "海報", (d) => d.tm && d.tm.late), late("festival.json", "影展海報", (d) => d.tmdbFresh && d.tmdbFresh.late)])).flat();
   const all = [...cb, ...items, ...old];
   const n = (p) => all.filter((x) => x.startsWith(p + "|")).length;
-  console.log(`待處理：連映待指定 ${n("combo")}、可以合併 ${n("merge")}、可以分開 ${n("split")}、還沒有編號 ${n("none")}、TMDB 資料快到期 ${n("tmdb")}（有使用者資料的片 ${list.length} 部）`);
+  console.log(`待處理：連映待指定 ${n("combo")}、可以合併 ${n("merge")}、可以分開 ${n("split")}、還沒有編號 ${n("none")}${hold.length ? `（另外 ${hold.length} 部這次查不成）` : ""}、TMDB 資料快到期 ${n("tmdb")}（有使用者資料的片 ${list.length} 部）`);
   if (dry) { console.log(all.join("\n")); process.exit(0); }
   // 盤點清單是空的多半是讀取出了問題：不回報，免得伺服器以為項目都處理掉了、下次又當成新的
   if (!list.length) { console.log("待處理通知：盤點清單是空的，這次不回報"); process.exit(0); }
-  const r = await fetch(`${API}/todo`, { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ items: all.slice(0, 2000) }), signal: AbortSignal.timeout(30000) });
+  const r = await fetch(`${API}/todo`, { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ items: all.slice(0, 2000), hold: hold.slice(0, 500) }), signal: AbortSignal.timeout(30000) });
   console.log(`待處理通知：伺服器回應 ${r.status} ${(await r.text()).slice(0, 200)}`);
 } catch (e) {
   console.log(`待處理通知：這次略過（${e.message}）`);
