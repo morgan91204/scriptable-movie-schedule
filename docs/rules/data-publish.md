@@ -25,6 +25,7 @@
 
 ## 手機讀的檔要小（使用者同意的，2027-01-01）
 
+- **快速紀錄的選片**（`ratings.yml` 裡的一步）：`deck.json` 手機打開那一頁才讀（約 33 KB），`deck-at.json` 是分級查過的日期，只有流程自己用。做不成就略過、沿用上一份；手機超過 30 天的不用。
 - **電影資料分三份，同一輪發佈**：`meta.json`（完整，舊版 App 和資料流程讀）、`meta-app.json`（新版 App 開機讀，壓縮後約 73 KB）、`cast-now.json`（演職員，打開電影頁才讀，照 IMDb 編號記）。由 `tools/meta-app.mjs` 從 `meta.json` 分出來，只列「要拿掉的欄位」（`FLOW_ONLY`）：`meta.mjs` 新增只有資料流程用的欄位時，加進那裡。
   - `meta.json` 的內容不可以為了變小而拿掉欄位：舊版 App、`people.mjs`、`notify.mjs`、`og.mjs`、`pages.mjs` 都在讀 `pe`。資料流程要讀演職員的，先呼叫 `setMetaFull(true)`。
   - 手機上改用新的快取名稱，所以不改 `CACHE_FORMAT`（使用者定的）：改了會把所有人存的資料整批清掉。舊的 `meta2.json` 等新的存好才丟。讀不到瘦身檔（404）時退回 `meta.json`。

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-1407
+// @movie-schedule-app 電影行程 v2027.01.02-1413
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -238,6 +238,8 @@ var OS_CHOICES = [
 // src/icons.ts
 var LUCIDE = {
   "shuffle": '<path d="m18 14 4 4-4 4" /><path d="m18 2 4 4-4 4" /><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" /><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" /><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" />',
+  "film-list": '<rect x="3" y="3" width="5.5" height="7.5" rx="1.2" /><rect x="3" y="13.5" width="5.5" height="7.5" rx="1.2" /><path d="M12.5 5H21M12.5 8.5H18M12.5 15.5H21M12.5 19H18" />',
+  // 片單專用，自己畫的（兩張海報＋片名），不是 Lucide
   "copy": '<rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',
   "palette": '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />',
   x: '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
@@ -256,6 +258,9 @@ var LUCIDE = {
   "building-2": '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" /><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" /><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" /><path d="M10 6h4" /><path d="M10 10h4" /><path d="M10 14h4" /><path d="M10 18h4" />',
   "users": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />',
   "user": '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />',
+  "eye": '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" /><circle cx="12" cy="12" r="3" />',
+  "cards": '<rect x="7" y="3" width="10" height="18" rx="2" /><path d="M3 6v12M21 6v12" />',
+  // 快速紀錄，自己畫的
   "bookmark": '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />',
   "heart": '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />',
   "image": '<rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />',
@@ -1402,12 +1407,12 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-talk svg{flex:none}
 .hero-talk .bub.alt{display:none}
 .hero-talk .tk-s{display:none}
-@media(max-width:389px){.hero-talk.zero .tk-l{display:none}.hero-talk.zero .tk-s{display:inline}}
+@media(max-width:429px){.hero-talk.zero .tk-l{display:none}.hero-talk.zero .tk-s{display:inline}.trailer:has(~.list) .lg{display:none}.trailer:has(~.list) .sm{display:inline}.fs2 .hero-acts:has(.list){flex-wrap:wrap}.fs2 .hero-acts:has(.list) .hero-talk{flex:1 0 auto;container-type:normal}}
 .hero-faces{display:flex;flex:none}
 .hero-faces .av{width:22px;height:22px;font-size:11px;margin-left:-7px;box-shadow:0 0 0 2px var(--bg)}
 .hero-faces .av:first-child{margin-left:0}
 .trailer .sm{display:none;width:auto;height:auto;margin:0;font-size:inherit;letter-spacing:0;box-shadow:none}
-@media(max-width:359px){.trailer .lg,.hero-faces{display:none}.trailer .sm{display:inline}.hero-talk .bub.alt{display:block}}
+@media(max-width:359px){.hero-acts:has(.list){gap:var(--gap-xs)}.hero-acts:has(.list) .hero-talk{padding:0 var(--gap-xs)}.hero-acts:has(.list) .hero-talk.zero svg{display:none}.trailer .lg,.hero-faces{display:none}.trailer .sm{display:inline}.hero-talk .bub.alt{display:block}}
 /* 討論區按鈕（有貼文時）：框不夠寬就照順序收起頭像（三位 → 兩位 → 一位，換成圖示）→ 「討論區」三個字（圖示留著，寬度之間不會一下有圖示一下沒有），則數一定完整留在框裡。
    之前內容比框寬時是往兩邊凸出去（頭像蓋到分享鍵、則數超出右邊對齊線）。數字是框的內容寬度（不含左右內距）；不支援的舊瀏覽器照上面的寫法 */
 .hero-talk{container-type:inline-size}
@@ -1966,12 +1971,12 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .ls-none .btn{display:flex;align-items:center;justify-content:center}
 @media(min-width:760px){.ls-none{display:flex;align-items:center;gap:24px}.ls-none .ls-fan{flex:none;width:340px;margin-bottom:0}.ls-none div{flex:1}.ls-none>div:only-child .btn{width:340px}}
 .ls-gone{padding:22px var(--inset)}.ls-gone b{display:block;font-size:var(--t-body);font-weight:600}.ls-gone p{margin:8px 0 0;font-size:var(--t-sub2);line-height:1.5;color:var(--fg2)}
-/* 編輯片單：海報、片名、「⋯」、三條線；左滑露出紅底的「移除」（--x 是往左滑了幾點） */
+/* 編輯片單：紅色減號（移除）、海報、片名、「⋯」、三條線；左滑露出紅底的「移除」（--x 是往左滑了幾點） */
 .pe-row textarea.fb-area{margin:0;border-radius:0}
 .pe-row.n2>span:first-child{width:3em}
 .le-add{padding:12px var(--inset)}.le-add .btn{min-height:var(--h-tap);margin:0;padding:8px 14px;border-radius:var(--r-ctl);background:var(--chip);color:var(--accent-c);font-size:var(--t-call)}
 .le-list{border-top:1px solid var(--line)}.le-list:empty{display:none}
-.le-r{--x:0px;position:relative;display:flex;align-items:center;padding:10px 0 10px var(--inset);overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.le-r{--x:0px;position:relative;display:flex;align-items:center;padding:10px 0;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .le-r+.le-r{border-top:1px solid var(--line)}
 .le-r>*{transform:translateX(var(--x));transition:transform .2s}
 .le-r img{-webkit-user-drag:none;pointer-events:none}
@@ -1979,6 +1984,8 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .le-b b{display:block;font-size:var(--t-sub);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .le-b small{display:block;text-wrap:balance;margin-top:2px;font-size:var(--t-foot);line-height:1.4;color:var(--fg2)}
 .le-m,.le-g{flex:none;align-self:stretch;display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;margin:-10px 0;padding:0;color:var(--fg2)}
+.le-d{flex:none;align-self:stretch;display:flex;align-items:center;justify-content:flex-start;width:48px;min-height:44px;margin:-10px 0;padding:0 0 0 var(--inset)}
+.le-d i{position:relative;width:22px;height:22px;border-radius:50%;background:#d70015}.le-d i::after{content:"";position:absolute;left:6px;top:10px;width:10px;height:2px;border-radius:1px;background:#fff}
 .le-g{flex-direction:column;gap:var(--gap-xs);width:48px;touch-action:none;cursor:grab}
 .le-g i{width:18px;height:2px;border-radius:1px;background:var(--fg2)}
 .le-x{position:absolute;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;width:calc(0px - var(--x));padding:0;overflow:hidden;white-space:nowrap;background:#d70015;color:#fff;font-size:var(--t-sub);font-weight:600;visibility:hidden}
@@ -3073,6 +3080,58 @@ button.item{width:100%;text-align:left}
 .cm-star{font-size:var(--t-h1);line-height:1;padding:2px 3px;color:var(--line)}
 @media(prefers-color-scheme:dark){.cm-star{color:#48484a}}
 .cm-star.on{color:#ff9f0a}
+/* 快速紀錄（規則在 docs/rules/record.md；滑的那一塊由 web/quick.ts 畫）。四種記號：看過綠、收藏紅、待看主題色、片單紫，按了以後圖示變實心、字變粗，不只靠顏色 */
+:root{--q-seen:#1f9d45;--q-star:#e0a100;--q-list:#7a4fd0}@media(prefers-color-scheme:dark){:root{--q-seen:#30d158;--q-list:#b79cff}}
+/* 沉浸（使用者要的，2027-01-02）：開始、滑片、總結不分深淺色都是暗的，底是這一部海報暈開的光。變數只蓋在這幾塊，面板、確認框照使用者的深淺色 */
+.qd-st,.qd-pg{position:relative;isolation:isolate;background:#0d0d10}html:has(.qd-st,.qd-pg),html:has(.qd-st,.qd-pg) body{background:#0d0d10}
+.qd-st,.qd-pg>.bar,#qk{color-scheme:dark;color:var(--fg);--bg:#0d0d10;--bar:transparent;--card:rgba(255,255,255,.14);--chip:rgba(255,255,255,.14);--chip-fg:#fff;--fg:#fff;--fg2:#c7c7cc;--accent:#64b0ff;--accent-c:#64b0ff;--red-t:#ff9d96;--q-seen:#30d158;--q-list:#b79cff}
+.qd-st>.bar,.qd-pg>.bar{background:none;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}.qd-st>.bar .back,.qd-pg>.bar .back{color:var(--fg)}
+html.peel #root .qd-st{background:none} /* 往右滑返回：底要透明才看得到上一頁，暗色改放在跟著手指走的標題列、內容上 */
+.qd-bg{position:absolute;z-index:-1;inset:0;overflow:hidden;pointer-events:none}.qd-bg img{position:absolute;left:-15%;top:-15%;width:130%;height:130%;object-fit:cover;filter:blur(44px) saturate(1.5) brightness(.42);opacity:0;transition:opacity .6s ease}.qd-bg img.on{opacity:1}.qd-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(13,13,16,.3),rgba(13,13,16,.15) 35%,rgba(13,13,16,.62))}
+.qd-st .seg-thumb{background:rgba(255,255,255,.26)}
+.qd-as,.qd-acts{display:grid;grid-template-columns:repeat(4,1fr);width:100%;margin:0;padding:0;list-style:none}
+.qd-a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--gap-xs);min-width:0;color:var(--fg2);font-size:var(--t-sub);text-align:center}
+.qd-a b{font-weight:400;line-height:1.3;white-space:nowrap}.qd-a small{font-size:min(var(--t-cap2),3.9vw);line-height:1.3;color:var(--fg2)}
+.qd-ic{position:relative;display:block;width:30px;height:30px}.qd-ic .lu{display:block}.qd-ic .on,.qd-ic .stf{position:absolute;inset:0;opacity:0}
+.qd-a.q-seen .on{color:var(--q-seen)}.qd-a.q-fav .on{color:#ff2d55}.qd-a.q-watch .on{color:var(--accent)}.qd-a.q-list .on{color:var(--q-list)}.qd-ic .stf{color:var(--q-star)}.qd-a.q-seen .on circle{fill:var(--bg);stroke:none}
+.qd-a[aria-pressed=true]{color:var(--fg)}.qd-a[aria-pressed=true] b{font-weight:600}.qd-a[aria-pressed=true] .on,.qd-as .on{opacity:1}.qd-a[aria-pressed=true] .lu:first-child,.qd-as .lu:first-child{opacity:0}
+.qd-a.rated .on{opacity:0!important}.qd-a.rated .stf{opacity:1}
+.qd-a.pop .qd-ic{animation:qd-pop .38s var(--ease)}@keyframes qd-pop{0%{transform:scale(.6)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+/* 開始：四個圖示第一次一個接一個亮，亮完就停 */
+.qd-as b{color:var(--fg);font-weight:600}.qd-as.play .on{animation:qd-on .01s linear both}.qd-as.play .lu:first-child{animation:qd-on .01s linear reverse both}.qd-as.play .qd-ic{animation:qd-pop .38s var(--ease) both}@keyframes qd-on{from{opacity:0}to{opacity:1}}
+.qd-as.play .qd-a:nth-child(1) *{animation-delay:.5s}.qd-as.play .qd-a:nth-child(2) *{animation-delay:1.15s}.qd-as.play .qd-a:nth-child(3) *{animation-delay:1.8s}.qd-as.play .qd-a:nth-child(4) *{animation-delay:2.45s}
+.qd-st>.content{display:flex;flex-direction:column;justify-content:center;width:100%;max-width:520px;margin:0 auto;padding:var(--gap-m) var(--gut) calc(env(safe-area-inset-bottom) + 20px)}
+.qd-st .ls-fan>i{box-shadow:0 0 0 2px rgba(13,13,16,.55)}.qd-st h2{margin:24px 0 var(--gap-xs);font-size:var(--t-h2);line-height:1.3}.qd-p{margin:0;font-size:var(--t-sub);line-height:1.5;color:var(--fg2)}
+.qd-st .qd-as{margin:24px 0}.qd-who{margin-bottom:var(--gap-m)}.qd-who>b{display:block;margin-bottom:var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2)}.qd-who p{min-height:3em;margin:var(--gap-s) 0 0;font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}
+@media(max-height:620px){.qd-st .ls-fan{width:56%}.qd-st h2{margin-top:12px}.qd-st .qd-as{margin:12px 0}}
+/* 一部一部：片名在標題列，海報近乎滿版＝螢幕扣掉標題列、按鈕；多的空間分到海報上面和按鈕下面 */
+.qd-pg{height:100vh;height:100dvh;min-height:calc(430px*var(--fb));overflow:hidden;--qW:100vw;--qH:max(100dvh,430px*var(--fb));--qbarh:calc(env(safe-area-inset-top) + 64px*var(--fb));--qrow:calc(130px*var(--fb));--qroom:calc(var(--qH) - var(--qbarh) - var(--qrow) - env(safe-area-inset-bottom) - 20px);--qw:min(calc(100vw - 48px),calc(var(--qroom)*2/3),480px);--qfree:max(0px,calc(var(--qroom) - var(--qw)*1.5))}
+.qd-pg>.content{display:flex;flex-direction:column;min-height:0;padding:0}.qd-pg>.bar{flex:none;height:var(--qbarh);padding-bottom:6px;padding-top:calc(env(safe-area-inset-top) + 6px)}.qd-pg .bar-right{min-width:56px;font-size:var(--t-foot);font-variant-numeric:tabular-nums}.qd-pg .back{min-width:56px;min-height:var(--h-tap);font-size:0}.qd-pg .bar-title .t{line-height:1.2;text-wrap:balance}@media(max-width:359px){.qd-pg .bar-title .t{font-size:var(--t-sub)}.qd-rp{margin:0 -8px}}.qd-pg .bar-title .t.long{font-size:var(--t-foot)}.qd-pg .bar-title .t.xlong{font-size:var(--t-cap2)}
+#qk{flex:1;min-height:0;display:flex;flex-direction:column}
+.qd-mid{position:relative;flex:1;min-height:0;width:var(--qW);margin:0 auto}
+.qd-strip{display:flex;gap:10px;height:100%;padding:0 calc((var(--qW) - var(--qw))/2);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;outline:none}.qd-strip::-webkit-scrollbar{display:none}
+.qd-sl{flex:none;width:var(--qw);scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;justify-content:flex-end}
+.qd-po{flex:none;display:block;width:100%;aspect-ratio:2/3;border-radius:var(--r-box);overflow:hidden;background:var(--chip);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 14px 44px rgba(0,0,0,.45);transition:opacity .25s}.qd-sl:not(.now) .qd-po{opacity:.45}.qd-po img{display:block;width:100%;height:100%;object-fit:cover}
+.qd-sl h2{margin:0;font-weight:700;line-height:1.25}
+.qd-nv{display:none;position:absolute;top:calc(100% - var(--qw)*.75 - 22px);width:44px;height:44px;border-radius:50%;background:rgba(28,28,32,.72);color:#fff;box-shadow:var(--sh-1);align-items:center;justify-content:center}.qd-nv.l{left:4px}.qd-nv.r{right:4px}.qd-nv[disabled]{visibility:hidden}.qd-nv .cv::before{width:10px;height:10px;border-width:2.2px}
+@media(hover:hover) and (pointer:fine){.qd-nv{display:flex}}
+@media(min-width:760px){.qd-nv{display:flex}.qd-nv.l{left:var(--gut)}.qd-nv.r{right:var(--gut)}.qd-strip{-webkit-mask:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent)}}
+#qk.fin .qd-sl:not(.end){opacity:0}.qd-strip.nudge{animation:qd-nudge 1s .5s ease-in-out}@keyframes qd-nudge{0%,100%{transform:none}45%{transform:translateX(-36px)}}
+.qd-foot{flex:none;width:100%;max-width:432px;min-height:calc(var(--qrow) - 10px);margin:0 auto;padding:10px var(--gut) 0;box-sizing:content-box;padding-bottom:calc(env(safe-area-inset-bottom) + 12px + var(--qfree)*.5)}.qd-foot{width:calc(100% - 2*var(--gut));max-width:400px}
+.qd-acts .qd-ic,.qd-acts .qd-ic .lu{width:34px;height:34px}.qd-acts .qd-a{min-height:calc(78px*var(--fb));border-radius:var(--r-box)}.qd-acts .qd-a:active{opacity:.7}
+#qk.fin .qd-acts,#qk.qd-pick .qd-acts,#qk:not(.fin) .qd-two,#qk.qd-pick .qd-msg:empty{display:none}.qd-two{display:flex;gap:var(--gap-s);padding-top:10px}.qd-two .btn{flex:1;margin:0;padding:14px 6px;white-space:nowrap}
+.qd-msg{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;min-height:calc(28px*var(--fb));font-size:var(--t-foot);color:var(--fg2)}.qd-msg.bad{color:var(--red-t)}.qd-msg button{min-height:calc(28px*var(--fb));padding:0 var(--gap-xs);color:var(--accent);font-weight:600;white-space:nowrap}
+/* 給分：在按鈕那一列原地換成 1～10（使用者要的，像 Letterboxd），不蓋到海報 */
+.qd-rp{min-height:calc(78px*var(--fb));animation:qd-in .18s ease-out}.qd-rp .cm-pick{margin:0}@keyframes qd-in{from{opacity:0}}
+.qd-rh{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-s);min-height:var(--h-m);font-size:var(--t-cap);color:var(--fg2)}.qd-rh span{flex:1}.qd-rh button{min-height:var(--h-m);color:var(--accent);font-size:var(--t-sub);font-weight:600;white-space:nowrap}.qd-rh .qd-cl{display:flex;align-items:center;justify-content:center;width:32px;margin-left:-8px;color:var(--fg)}
+.qd-sl.end{width:min(calc(100vw - 32px),400px);margin-left:20px;overflow-y:auto;justify-content:flex-start;padding:var(--gap-m) 0;scrollbar-width:none}.qd-sl.end>*{flex:none}.qd-sl.end>:first-child{margin-top:auto}.qd-sl.end>:last-child{margin-bottom:auto}.qd-sl.end>p{margin:var(--gap-xs) 0 auto;font-size:var(--t-sub);color:var(--fg2)}.qd-sl.end h2{display:block;font-size:var(--t-h2)}
+.qd-sum{display:flex;flex-wrap:wrap;gap:var(--gap-xs) var(--gap-m);margin:var(--gap-s) 0 var(--gap-m);font-size:var(--t-sub);color:var(--fg2)}.qd-sum span{display:flex;align-items:center;gap:var(--gap-xs)}.qd-sum b{color:var(--fg)}.qd-sum .q-seen .lu{color:var(--q-seen)}.qd-sum .q-seen circle{fill:var(--bg);stroke:none}.qd-sum .q-fav .lu{color:#ff2d55}.qd-sum .q-star .lu{color:var(--q-star)}.qd-sum .q-watch .lu{color:var(--accent)}.qd-sum .q-list .lu{color:var(--q-list)}
+.qd-got{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--gap-note) var(--gap-s)}.qd-got button{min-width:0;text-align:center;font-size:var(--t-cap);color:var(--fg2)}.qd-got img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r-sm);background:var(--chip);margin-bottom:var(--gap-xs)}.qd-got em{display:flex;align-items:center;justify-content:center;gap:var(--gap-xs);min-height:18px;font-style:normal;white-space:nowrap}.qd-got .lu{color:#ff2d55}
+.fs2 .qd-pg{--qrow:calc(138px*var(--fb))}.fs2 .qd-pg .bar-title .t{font-size:var(--t-foot)}.fs2 .qd-pg .bar-title .t.long,.fs2 .qd-pg .bar-title .t.xlong{font-size:12px}.fs2 .qd-got{grid-template-columns:repeat(3,1fr)}
+@media(max-height:500px){.qd-pg{min-height:500px;--qH:500px}}
+@media(prefers-reduced-motion:reduce){.qd-pg *,.qd-st *{animation:none!important;transition:none!important}}
+/* 加入片單：建立新的那幾格 */
+.la-new{display:grid;gap:var(--gap-note);margin-top:var(--gap-note)}.la-new .field{margin:0;background:var(--chip)}.la-new .btn,.la-new .seg{margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cm-star:active{transform:scale(.9)}
 .item.long{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -3436,7 +3495,7 @@ window.__badge=function(o){if(document.querySelector('.bx-un'))return false;
   function reset(){var c=content(),e=el;el=null;if(c){c.style.transition='transform'+EASE;c.style.transform='';setTimeout(function(){if(!c.style.transform)c.style.transition='';},340);}
     if(e){e.style.transition='height'+EASE+',opacity .18s ease';e.style.height='0px';e.style.opacity='0';setTimeout(function(){e.remove();},340);}}
   // 可以左右滑的列（日期、排序、片單橫排…）上開始的不算下拉：之前手指只要往下偏 1px 就被當成下拉、把左右滑整個取消，那幾列很難滑
-  var HS='.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.fsug-row,.nq-days,.cmp-fmt',x0=0,dir=0; // dir：0 還沒決定、1 是下拉、-1 是橫滑（這次不再判斷）
+  var HS='.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.qd-strip,.fsug-row,.nq-days,.cmp-fmt',x0=0,dir=0; // dir：0 還沒決定、1 是下拉、-1 是橫滑（這次不再判斷）
   document.addEventListener('touchstart',function(e){var t=e.target;if(busy||e.touches.length!==1||window.scrollY>0||!root(t)||(t&&t.closest&&t.closest(HS))){y0=-1;return;}y0=e.touches[0].clientY;x0=e.touches[0].clientX;pull=0;dir=0;},{passive:true});
   document.addEventListener('touchmove',function(e){if(y0<0||busy)return;var dy=e.touches[0].clientY-y0,dx=Math.abs(e.touches[0].clientX-x0);
     if(dir<0)return;
@@ -3653,7 +3712,10 @@ function morph(o,n){var oc=o.firstChild,nc=n.firstChild,on,nn;
   while(nc){nn=nc.nextSibling;
     if(!oc)o.appendChild(nc);
     else{on=oc.nextSibling;
-      if(oc.nodeType===1&&nc.nodeType===1&&oc.tagName===nc.tagName){
+      // 有 data-own 的那一塊自己畫（快速紀錄，web/quick.ts）：裡面不比對
+      if(oc.nodeType===1&&nc.nodeType===1&&oc.hasAttribute('data-own')&&nc.hasAttribute('data-own'))syncAttrs(nc,oc);
+      else if(oc.nodeType===1&&nc.nodeType===1&&(oc.hasAttribute('data-own')||nc.hasAttribute('data-own')))o.replaceChild(nc,oc);
+      else if(oc.nodeType===1&&nc.nodeType===1&&oc.tagName===nc.tagName){
         // 輸入框、文字框：新畫面要放的字跟上一次畫的不一樣（例如點了草稿放回表單）才換掉；一樣就留著使用者正在打的字
         var tg=oc.tagName,ov=tg==='INPUT'?oc.getAttribute('value'):tg==='TEXTAREA'?oc.defaultValue:null,nv=tg==='INPUT'?nc.getAttribute('value'):tg==='TEXTAREA'?nc.defaultValue:null;
         syncAttrs(nc,oc);morph(oc,nc);
@@ -3892,7 +3954,7 @@ var sw=null;
 function swReset(now){sw=null;var c=document.querySelector('.content');if(c){c.style.transition=now?'none':'transform .15s';c.style.transform='';}}
 document.addEventListener('touchstart',function(e){var t=e.touches[0];
   if(peel){if(!peel.done){sw=null;peelFree(false);}return;} // 滑到一半多放一根手指：彈回去
-  var strip=e.target.closest&&e.target.closest('.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.fsug-row,.nq-days,.cmp-fmt'); // 在可左右滑的那一排上、而且還能往回捲：那是捲那一排，不是返回
+  var strip=e.target.closest&&e.target.closest('.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.qd-strip,.fsug-row,.nq-days,.cmp-fmt'); // 在可左右滑的那一排上、而且還能往回捲：那是捲那一排，不是返回
   sw=(e.touches.length===1&&t.clientX<32&&document.querySelector('.back')&&!document.querySelector(COVER)&&!(strip&&strip.scrollLeft>0))?{x:t.clientX,y:t.clientY,t:Date.now(),p:peelable()}:null;},{passive:true});
 function swMove(e){if(!sw)return;var t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
   if(sw.p){if(!peel){if(Math.abs(dy)>10&&Math.abs(dy)>=dx){sw=null;return;}if(dx<6||dx<=Math.abs(dy))return;if(!peelable()){sw.p=false;return;}peelOn();peel.px=t.clientX;sw.x=t.clientX;dx=0;}
@@ -4128,6 +4190,10 @@ var CHANGELOG = [
       { kind: "better", text: "「現正上映」上面的按鈕從五排變三排，一打開就看得到更多部片：類別、出品國別、發行商收進「篩選」，排序收成一顆。原本的「所有電影」改叫「放映影城」" },
       { kind: "new", text: "篩選時每個選項都寫剩下幾部，點「全部」可以搜尋；「歷年電影」的「更多篩選」也一樣" },
       { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，隔天起換成「下週新片」，一打開就看得到接下來要上映的。這星期剛上映的在「現正上映」找" },
+      { kind: "new", text: "快速紀錄：一次滑 20 部熱門電影，看過、分數、收藏、待看、片單一路按下去就記好。從個人頁或「新增紀錄」的選片頁進去，可以整輪都只有自己看得到" },
+      { kind: "new", text: "電影頁多了「加入片單」：打勾就放進去，也可以當場新增一份" },
+      { kind: "new", text: "片單可以匯出給 Letterboxd：設定的「匯出我的資料」選「給 Letterboxd」，一份片單一個檔" },
+      { kind: "better", text: "編輯片單：每部片前面多了移除的按鈕，不用再打開「⋯」找" },
       { kind: "better", text: "「新增紀錄」變簡單了：拿掉多餘的說明，看完的感覺收成一行，選了日期才問在哪裡看、跟誰看" },
       { kind: "better", text: "在「新增紀錄」記特典，領取日期會跟觀看日期同一天，也可以自己改；選好的海報照原本的形狀顯示，不再裁成方形" },
       { kind: "better", text: "記特典選海報圖時，「背景圖」改叫「橫式海報」" },
