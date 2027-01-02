@@ -7293,7 +7293,7 @@ class App {
           <button class="po-av" aria-label={`${by.name} 的個人頁`} onTap={() => this.go(() => this.profileView(by.name), "讀取個人頁…")}>{this.avatar(by)}</button>
           <div class="po-who"><b class="pg-head">{esc(by.name)} 評了 {es.length} 部</b><em>{esc(ago)}</em></div>
         </div>
-        <div class="pg-films">{es.map((e) => <button class="pg-film" aria-label={`《${e.title}》`} onTap={() => this.openTitle(e.title, e.fid)}>{poster(e)}<span class="pg-t">{esc(e.title)}</span>{e.s ? <b class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</b> : <em>看過</em>}</button>).join("")}</div>
+        <div class="pg-films">{es.map((e) => <button class="pg-film" aria-label={`《${e.title}》`} onTap={() => this.openTitle(e.title, e.fid)}>{poster(e)}<span class="pg-t">{esc(e.title)}</span>{e.s ? <b class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</b> : <em>看過</em>}<span class="pm-go" aria-hidden="true"><i class="cv r" /></span></button>).join("")}</div>
         <button class="pg-more" onTap={expand}>分開看・推噓</button>
       </article>
     );
@@ -7482,7 +7482,7 @@ class App {
     const parts = [day ? esc(day) : "", place ? esc(place) : "", who].filter(Boolean);
     if (!parts.length && o.bare && en.seen === "?") parts.push("看過");
     if (!parts.length) return "";
-    return <div class="po-with">{parts.join("・")}{o.untag ? <button class="po-untag" onTap={o.untag}>拿掉我</button> : null}</div>;
+    return <div class="po-with">{parts.join("・")}{o.untag ? <>{"\u00a0 "}<button class="po-untag" onTap={o.untag}>拿掉我</button></> : null}</div>;
   }
   cardMenu = ""; // 哪一張貼文卡的「⋯」選單是開的（每個地方的每一則各有一個記號）
   /** 自己的那則貼文：不知道編號（個人頁上的一筆只有內容）時，讀這部片的貼文、用內容找回來 */
@@ -7550,7 +7550,7 @@ class App {
     return del + this.blockDlg();
   }
   /** 統一的貼文卡（使用者定的，2026-12）：討論區、動態、個人頁／貼文清單、單則貼文頁、我的紀錄都畫這一張。
-   *  頭像＋名字＋時間（右邊：有雷、分數、「⋯」）→ 片名那一列（不是這部片的頁面才有）→ 觀影那一行 → 內文（照格式）→ 照片 → 推噓｜留言｜分享。
+   *  頭像＋名字＋時間（右邊：有雷、分數、「⋯」）→ 片名那一列（不是這部片的頁面才有；觀影那一行接在片名下面，海報跟頭像同寬）→ 內文（照格式）→ 照片 → 推噓｜留言｜分享。
    *  名字、觀影那一行、照片都是「伺服器有給才畫」：這裡不從別處補，誰看得到什麼跟原本一樣 */
   postCardU(o: {
     mark: string; // 這一張的記號（「⋯」開合用）
@@ -7584,6 +7584,7 @@ class App {
     const sub = [ago, o.ed ? "已編輯" : "", o.f ? "追蹤中" : "", o.lock ? "只有自己看得到" : o.mine && o.anon ? "別人看到：匿名" : ""].filter(Boolean).join("・");
     const open = this.cardMenu === o.mark;
     const film = o.film;
+    const openFilm = (v: Record<string, string>) => { if (!film) return; if (o.pre) o.pre(v); return film.onTap ? film.onTap() : this.openTitle(film.title, film.fid); };
     const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
     return (
       <article class={"po" + (o.cls ? " " + o.cls : "")} data-jump={o.jump} data-seen={o.seen}>
@@ -7597,7 +7598,7 @@ class App {
         </div>
         {open && o.menu ? <div class="po-menu">{o.menu}</div> : null}
         {film ? (
-          <button class="po-film" aria-label={film.onTap ? `《${film.title}》，開我的紀錄` : `《${film.title}》，${isTv(film.title) ? "開影集頁" : "開電影頁"}`} onTap={(v: Record<string, string>) => { if (o.pre) o.pre(v); return film.onTap ? film.onTap() : this.openTitle(film.title, film.fid); }}>
+          <div class="po-film">
             <span class="po-poster">
               {film.thumb && film.thumb.pending && !film.thumb.src ? <span class="thumb none" /> : (
                 <GenPoster cls="thumb" title={film.title}>
@@ -7605,11 +7606,14 @@ class App {
                 </GenPoster>
               )}
             </span>
-            <span class="po-fi"><b>{esc(film.title)}{this.tvPill(film.title)}</b></span>
-            <i class="cv r" aria-hidden="true" />
-          </button>
+            <div class="po-fi">
+              <button aria-label={film.onTap ? `《${film.title}》，開我的紀錄` : `《${film.title}》，${isTv(film.title) ? "開影集頁" : "開電影頁"}`} onTap={openFilm}><b>{esc(film.title)}{this.tvPill(film.title)}</b></button>
+              {o.meta || null}
+            </div>
+            <span class="pm-go" aria-hidden="true"><i class="cv r" /></span>
+          </div>
         ) : null}
-        {o.meta || null}
+        {film ? null : o.meta || null}
         {o.body || null}
         {o.photos || null}
         {o.warn ? <div class="th-warn">{esc(o.warn)}</div> : null}

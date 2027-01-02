@@ -130,7 +130,7 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
 .po-with{margin-top:8px;font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}
 .po-with b{font-weight:600;color:var(--fg)}
 .po-with button{font-size:var(--t-foot);font-weight:600;color:var(--fg)}
-.po-with button.po-untag{margin-left:10px;font-weight:400;color:var(--accent)}
+.po-with button.po-untag{font-weight:400;color:var(--accent)}
 .po-vote.off .po-v{color:var(--fg2)}
 .po-vote.off .po-v svg{opacity:.45}.po-vote.off .po-v:active{background:none}
 .bell{position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-6px -4px -6px 0;padding:0;border-radius:50%;color:var(--fg)}
@@ -2309,11 +2309,11 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .ac-av2+.ac-mark{right:auto;left:-4px}
 .ac-mark.up{background:#ff6a00}
 .ac-mark.like{background:#ff6a00}
-.po-list{display:flex;flex-direction:column;gap:var(--gap-note)}
+.po-list{display:flex;flex-direction:column;gap:var(--gap-m)}
 .content>.sec+[data-busy]>.po-list{margin-top:var(--gap-s)} /* 討論區沒有篩選列時：發文框跟第一則貼文之間也要有間距 */
 .content>.cmt-bar+[data-busy],.content>.group+[data-busy]{margin-top:var(--gap-s)}
-.po{padding:var(--inset);border-radius:var(--r-card);background:var(--card)}
-.po-hd{display:flex;align-items:center;gap:10px}
+.po{padding:var(--gap-m) var(--inset);border-radius:var(--r-card);background:var(--card)}
+.po-hd{display:flex;align-items:center;gap:var(--gap-note)}
 .po-av{flex:none;padding:0;width:38px;height:38px}
 .po-av>.av{width:38px;height:38px;font-size:17px}
 .po-av>.av.emo{font-size:22px}
@@ -2322,16 +2322,24 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .po-who em{font-style:normal;font-size:var(--t-foot);line-height:1.3;color:var(--fg2)}
 .po-tx{display:block;width:100%;margin-top:8px;margin-bottom:-4px;padding:4px 0;text-align:left;font-size:var(--t-sub);line-height:1.5;color:var(--fg);overflow-wrap:anywhere;white-space:pre-wrap}
 .po-tx.rv{animation:fadein .18s ease-out}
-.po>.nt-cover{margin-top:12px}
-.po-film{display:flex;align-items:center;gap:var(--gap-note);width:100%;margin-top:12px;padding:10px;border-radius:var(--r-box);background:var(--bg);text-align:left;color:var(--fg)}
-.po-film:active{opacity:.6}
-.po-poster{flex:none;width:54px;height:80px;border-radius:var(--r-sm);overflow:hidden;background:var(--chip)}
-.po-poster .thumb{display:block;width:54px;height:80px;border-radius:var(--r-sm);object-fit:cover}
+/* 片名那一列：海報跟頭像同寬（使用者定的，2027-01-02），觀影那一行接在片名下面；不加底色，卡片裡不再包一張卡片 */
+.po-film{display:flex;align-items:center;gap:var(--gap-note);width:100%;margin-top:var(--gap-m);padding:0;text-align:left;color:var(--fg)}
+div.po-film{position:relative;align-items:flex-start}
+button.po-film:active,.pg-film:active,div.po-film:has(>.po-fi>button:active)>*{opacity:.6}
+/* 圓角照 Letterboxd 的比例（寬度的 3～5%），海報這麼小只用 2px；邊緣一條細線，深色海報才不會糊進卡片 */
+.po-poster{position:relative;flex:none;width:38px;height:56px;border-radius:2px;overflow:hidden;background:var(--chip)}
+.po-poster .thumb{display:block;width:100%;height:100%;border-radius:2px;object-fit:cover}
+.po-poster::after{content:"";position:absolute;inset:0;border-radius:2px;box-shadow:inset 0 0 0 .5px rgba(127,127,127,.45);pointer-events:none}
 .po-fi{flex:1;min-width:0}
-.po-fi b{display:block;font-size:var(--t-call);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
-.po-fi em{display:block;margin-top:3px;font-style:normal;font-size:var(--t-foot);color:var(--fg2)}
+.po-fi b{display:block;font-size:var(--t-sub);font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+div.po-film>.po-fi{display:flex;flex-direction:column;justify-content:center;min-height:56px}
+.po-fi>button{display:block;width:100%;margin:-12px 0 -4px;padding:12px 0 4px;text-align:left}
+.po-fi>button::after{content:"";position:absolute;inset:0} /* 整列都點得到；觀影那一行裡的片友、拿掉我疊在上面 */
+.po-fi>.po-with{position:relative;z-index:1;margin-top:2px;pointer-events:none}.po-fi .po-with button{pointer-events:auto}
+.po-fi .po-with b{display:inline;font-size:inherit}
+.po-film>.pm-go{width:24px;margin-top:12px}
 .po-film .nt-score{flex:none;white-space:nowrap}
-.po-acts{display:flex;align-items:center;gap:var(--gap-s);margin-top:12px}
+.po-acts{display:flex;align-items:center;gap:var(--gap-s);margin-top:var(--gap-m)}
 .po-vote{display:flex;align-items:center;height:var(--h-m);border:1px solid var(--line);border-radius:var(--r-full)}
 .po-vote>i{width:1px;height:18px;background:var(--line)}
 .po-v{display:flex;align-items:center;justify-content:center;gap:6px;min-width:42px;height:calc(34px*var(--fb));padding:0 10px;border-radius:var(--r-full);color:var(--fg)}
@@ -2345,7 +2353,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .po-pill{display:flex;align-items:center;justify-content:center;gap:6px;min-width:46px;height:var(--h-m);padding:0 12px;border:1px solid var(--line);border-radius:var(--r-full);color:var(--fg)}
 .po-pill b{font-size:var(--t-sub2);font-weight:700;font-variant-numeric:tabular-nums}
 .po-pill:active{background:var(--chip)}
-.po-lk{margin-top:8px;font-size:var(--t-foot);line-height:1.4;color:var(--fg2)}
+.po-lk{margin-top:var(--gap-note);font-size:var(--t-foot);line-height:1.4;color:var(--fg2)}
 .po-lk b{font-weight:600;color:var(--fg)}
 .po-cm{display:block;width:100%;margin-top:6px;padding:0;text-align:left;font-size:var(--t-sub2);line-height:1.45;color:var(--fg);overflow-wrap:anywhere}
 .po-cm b{margin-right:6px;font-weight:700}
@@ -2357,17 +2365,15 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .po-who em{max-width:100%;overflow-wrap:anywhere}
 .po-who em .ic-em{--s:.95;margin-right:3px}
 .po>.po-menu{margin-top:10px}
-.po-film{gap:10px;padding:0;border-radius:0;background:none} /* 不加底色：卡片裡不再包一張卡片 */
-.po-film .po-poster,.po-film .po-poster .thumb{width:34px;height:50px;border-radius:var(--r-sm)}
-.po-film .po-fi b{font-size:var(--t-sub);font-weight:600}
-.po-film>.cv,.pm-go>.cv{flex:none;display:flex;align-items:center;justify-content:center;width:12px;height:12px;color:var(--fg2);opacity:.7}
-.po-film>.cv::before,.pm-go>.cv::before{width:7px;height:7px;border-width:2px}
-.po>.po-with{margin-top:10px}
+.pm-go>.cv{flex:none;display:flex;align-items:center;justify-content:center;width:12px;height:12px;color:var(--fg2);opacity:.7}
+.pm-go>.cv::before{width:7px;height:7px;border-width:2px}
+.po>.po-with{margin-top:var(--gap-note)}
 .po-tx[role=button]{cursor:pointer}
-.po .nt-cover{margin-top:10px}
+.po .nt-cover{margin-top:var(--gap-note)}
+.po-film+.nt-cover{margin-top:var(--gap-m)}.po-film+.po-tx{margin-top:12px}
 .po.in{background:var(--card)}
 .po-list.one{margin-top:0}
-@media (max-width:359px){.po-hd{gap:var(--gap-s)}.po-av,.po-av>.av{width:32px;height:32px}.po-av>.av{font-size:15px}.po-av>.av.emo{font-size:19px}.po-hd .nt-sp,.po-hd .nt-score{padding:1px 5px}}
+@media (max-width:359px){.po-hd,.po-film{gap:10px}.po-poster{width:32px;height:48px}.po-poster .gt>span{-webkit-line-clamp:2}div.po-film>.po-fi{min-height:48px}.po-film>.pm-go{margin-top:8px}.po-av,.po-av>.av{width:32px;height:32px}.po-av>.av{font-size:15px}.po-av>.av.emo{font-size:19px}.po-hd .nt-sp,.po-hd .nt-score{padding:1px 5px}}
 /* ── 討論區、單則貼文頁、動態：桌面上內容欄跟留言面板同寬 ── */
 @media (min-width:760px){.disc:not(.full){width:100%;max-width:720px;margin-left:auto;margin-right:auto}}
 .disc-write{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:calc(48px*var(--fb));margin:var(--gap-s) 0 0;padding:0 16px;border-radius:var(--r-card);background:var(--accent-bg);color:#fff;font-size:var(--t-body);font-weight:600}
@@ -2623,8 +2629,8 @@ button.item{width:100%;text-align:left}
 .feed-top .fp-m{left:auto!important;right:0}
 .po-why{margin:-2px 0 10px;font-size:var(--t-foot);line-height:1.3;color:var(--fg2)}
 /* 只評分的一筆：縮成一列 */
-.po-mini{padding-top:10px;padding-bottom:10px}
-.pm-row{display:flex;align-items:center;gap:10px}
+.po-mini{padding-top:12px;padding-bottom:12px}
+.pm-row{display:flex;align-items:center;gap:var(--gap-note)}
 .pm-body{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:0;text-align:left;color:var(--fg)}
 .pm-l1{max-width:100%;font-size:var(--t-foot);line-height:1.35;color:var(--fg2);overflow-wrap:anywhere}
 .pm-l1 b{font-weight:700;color:var(--fg)}.pm-l1 em{font-style:normal;white-space:nowrap}html.fs2 .pm-l1 em{white-space:normal}
@@ -2634,8 +2640,8 @@ button.item{width:100%;text-align:left}
 /* 窄螢幕、大字：推數移到下一行，片名才有位置 */
 /* 箭頭佔的寬度跟貼文卡的「⋯」一樣：上下幾張卡片的分數才會在同一條線上 */
 .pm-go{flex:none;display:flex;align-items:center;justify-content:flex-end;width:32px;height:32px;margin-right:-6px;padding:0 6px 0 0}
-@media (max-width:359px){.pm-row{gap:var(--gap-s)}.pm-row>.nt-score{padding:1px 5px}.pm-row{flex-wrap:wrap}.pm-body{flex-basis:110px}.pm-vote{order:1;margin-left:40px}}
-html.fs2 .pm-row{flex-wrap:wrap}html.fs2 .pm-body{flex-basis:110px}html.fs2 .pm-vote{order:1;margin-left:48px}
+@media (max-width:359px){.pm-row{gap:10px}.pm-row>.nt-score{padding:1px 5px}.pm-row{flex-wrap:wrap}.pm-body{flex-basis:110px}.pm-vote{order:1;margin-left:42px}}
+html.fs2 .pm-row{flex-wrap:wrap}html.fs2 .pm-body{flex-basis:110px}html.fs2 .pm-vote{order:1;margin-left:50px}
 /* 合併的卡片 */
 .pg-head{display:block;max-width:100%;font-size:var(--t-sub);font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-faces{flex:none;display:flex;align-items:center}
@@ -2647,13 +2653,13 @@ html.fs2 .pm-row{flex-wrap:wrap}html.fs2 .pm-body{flex-basis:110px}html.fs2 .pm-
 .pg-it>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-it>b,.pg-film>b{flex:none;white-space:nowrap}
 .pg-it>em,.pg-film>em{flex:none;font-style:normal;font-size:var(--t-foot);color:var(--fg2)}
-.pg-films{display:flex;flex-direction:column;gap:var(--gap-s);margin-top:12px}
-.pg-film{display:flex;align-items:center;gap:var(--gap-note);width:100%;padding:8px 10px;border-radius:var(--r-box);background:var(--bg);text-align:left;color:var(--fg)}
-.pg-film .po-poster,.pg-film .po-poster .thumb{width:36px;height:54px}
+.pg-films{display:flex;flex-direction:column;gap:var(--gap-note);margin-top:var(--gap-m)}
+.pg-film{display:flex;align-items:center;gap:var(--gap-note);width:100%;text-align:left;color:var(--fg)}
+@media (max-width:359px){.pg-film{gap:10px}}
 .pg-t{flex:1;min-width:0;font-size:var(--t-sub);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .pg-more{display:flex;align-items:center;justify-content:center;width:100%;height:var(--h-m);margin-top:var(--gap-s);border-radius:var(--r-ctl);font-size:var(--t-sub2);color:var(--accent)}
 .pg-more:active{background:var(--chip)}
-.feed-grp-open{display:flex;flex-direction:column;gap:var(--gap-note)}
+.feed-grp-open{display:flex;flex-direction:column;gap:var(--gap-m)}
 /* 你已經看完新動態了 */
 .feed-div{display:flex;align-items:center;gap:10px;margin:var(--gap-s) var(--inset);font-size:var(--t-foot);color:var(--fg2)}
 .feed-div::before,.feed-div::after{content:"";flex:1;height:1px;background:var(--line)}
