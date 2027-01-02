@@ -131,7 +131,8 @@ async function one(n, w) { // 載入一次，淺色、深色各量一次（顏�
       await pg.screenshot({ path: `${out}/${n}-${w}-${s}.png` }); await pg.evaluate((y) => window.scrollTo(0, y), y);
       // 影集的鍵（tv:95717）不可以露在畫面上或讀螢幕的字裡：要顯示的都該換成片名
       const raw = await pg.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label"))].join("\n").match(/tv:\d+/g) || []);
-      got.push([s, { bad: [...(text.sw > 0 ? [`橫向超出 ${text.sw}px`] : []), ...text.o, ...r.bad, ...(raw.length ? [`畫面上露出影集的鍵：${[...new Set(raw)].join("、")}`] : [])], note: r.note, cw: r.w }]);
+      const broke = await pg.evaluate(() => (/出了點問題/.test((document.querySelector("#root .bar") || {}).textContent || "") ? [`這一頁壞了：${document.querySelector("#root .content").innerText.split("\n")[0]}`] : [])); // 錯誤頁的版面也很整齊，不可以算通過
+      got.push([s, { bad: [...broke, ...(text.sw > 0 ? [`橫向超出 ${text.sw}px`] : []), ...text.o, ...r.bad, ...(raw.length ? [`畫面上露出影集的鍵：${[...new Set(raw)].join("、")}`] : [])], note: r.note, cw: r.w }]);
     }
     return got;
   } catch (e) { return schemes.map((s) => [s, { bad: ["打不開：" + e.message.split("\n")[0].slice(0, 160)], note: [], err: 1 }]); } finally { await pg?.context().close().catch(() => 0); }

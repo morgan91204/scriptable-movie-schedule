@@ -2446,7 +2446,7 @@ function fixListRelease(m?: MetaFile | null): void {
 }
 /** 讀伺服器資料（記憶體 30 分鐘、手機 1 小時；超過 3 天沒更新就不用）。最多等 4 秒，讀不到回傳 null。
  *  early = 提早開始讀（還沒輪到用它）：4 秒等真的有人來要（early 不是 true 的呼叫）才開始算，見 earlyClock */
-function loadMeta(early = false): Promise<MetaFile | null> {
+export function loadMeta(early = false): Promise<MetaFile | null> {
   if (!metaOn) return Promise.resolve(null);
   const wait = metaPatchPending(); // 有等伺服器跟上的認定：5 分鐘重抓一次（平常記憶體 30 分鐘、手機 1 小時）
   if (metaMem && Date.now() - metaMem.at < (wait ? 300e3 : 1800e3)) { if (!early) metaMem.arm(); return metaMem.job; }
@@ -2841,16 +2841,21 @@ export async function imdbRuntime(id: string): Promise<number> {
   return 0;
 }
 /** 從 IMDb 找到的片，TMDB 上是不是也有（同一個 IMDb 編號）：有就回傳那一部（片名、年份、海報、類別、片長），沒有是 null */
-export async function tmdbOfImdb(tt: string): Promise<(GenreCandidate & { rt: number }) | null> {
+export async function tmdbOfImdb(tt: string): Promise<(GenreCandidate & { rt: number; d?: string /* 導演 */ }) | null> {
   const r = await socialCall("genre-tt", { tt });
   if (r.status === 429) throw new Error("今天查詢的次數到上限了");
   if (r.status !== 200 || !r.data) throw new Error("TMDB 暫時查不到");
-  return (r.data.hit || null) as (GenreCandidate & { rt: number }) | null;
+  return (r.data.hit || null) as (GenreCandidate & { rt: number; d?: string }) | null;
 }
 /** 修正資料：選的那一部（TMDB 編號）的片長，帶進表單用；查不到就是 0 */
 export async function tmdbRuntimeOf(tid: number): Promise<number> {
   const r = await socialCall("genre-rt", { tid }).catch(() => null);
   return r && r.status === 200 && r.data ? Number(r.data.rt) || 0 : 0;
+}
+/** 這一部（TMDB 編號）的導演：回報審核頁比對是不是同一部用；查不到是空字串 */
+export async function tmdbDirOf(tid: number): Promise<string> {
+  const r = await socialCall("genre-rt", { tid }).catch(() => null);
+  return r && r.status === 200 && r.data ? String(r.data.d || "") : "";
 }
 /** IMDb 的海報（不需要金鑰）：評分查詢已經對到 IMDb 編號，用編號再問一次搜尋建議就有海報圖。
  *  場次通、開眼都沒建檔的片（動畫特別場、演唱會電影）常常只有這裡有 */
@@ -3664,6 +3669,32 @@ export function showId(c: string, d: string, title: string, label: string, t: st
   const i = showTt(title);
   return { c, d, t, k: sameMovieKey(title), l: showLabel(label), ...(i ? { i } : {}), title, cn };
 }
+/** 這一場是第幾個版本（分不出來、沒有這一場是 -1） */
+function showSpot(x: ShowId, versions: Version[], whole = true): number {
+  const at = versions.map((v, i) => (v.times.indexOf(x.t) >= 0 ? i : -1)).filter((i) => i >= 0);
+  const same = at.filter((i) => showLabel(versions[i].label) === x.l || showLabel(versions[i].label, true) === x.l); // 來源本來就寫著自訂名稱的，套用前後拆出來的廳別不同，兩種都比
+  return same.length === 1 ? same[0] : same.length === 0 && at.length === 1 && whole ? at[0] : -1;
+}
+/** 一場現在的樣子：label = 畫面上的版本標籤；gone = 場次表沒有這一場；many = 同一時間有好幾場，分不出是哪一場 */
+export type ShowNow = { label: string } | { why: "gone" | "many" };
+/** 這幾場在這一天的片單上現在寫什麼。影城把一部片分成好幾列時一列一列找，跟顯示時（showMark）一樣；片名上的場次種類也先補到標籤，跟電影頁一樣 */
+export function showNowIn(list: ShowId[], movies: Movie[]): ShowNow[] {
+  const x0 = list[0], rows = movies.filter((m) => sameMovieKey(m.title) === x0.k || (!!x0.i && showTt(m.title) === x0.i));
+  const forms = rows.map((m) => { const ev = eventLabels(m.title, m.versions); return [formatLabels(m.title, ev), ev].map((v) => showMark(x0.c, x0.d, m.title, v)); });
+  return list.map((x): ShowNow => {
+    const hit = forms.map((f) => { for (const v of f) { const i = showSpot(x, v); if (i >= 0) return v[i].label; } return ""; }).filter(Boolean);
+    if (hit.length && hit.every((l) => labelEvent(l)[0] === labelEvent(hit[0])[0])) return { label: hit[0] };
+    return { why: forms.some((f) => f[0].some((v) => v.times.indexOf(x.t) >= 0)) ? "many" : "gone" };
+  });
+}
+/** 審核頁用：list 是同一間影城、同一天、同一部片。整天讀不到就丟錯，不當成沒有 */
+export async function showNowOf(list: ShowId[]): Promise<{ now: ShowNow[]; url: string }> {
+  const x0 = list[0], c = (await loadCinemas().catch(() => EXTRA)).find((c) => c.id === x0.c);
+  if (!c) throw new Error("no cinema");
+  const [r] = await Promise.all([moviesOfRaw(c, x0.d), loadOverAll().catch(() => null)]);
+  if (!r.movies.length) throw new Error("no movies");
+  return { now: showNowIn(list, zhMovies(r.movies)), url: r.sourceUrl || c.url };
+}
 /** 套上管理員認定的場次標示：同一個版本裡只有幾場是的，拆成兩排。沒有要改的原樣傳回。
  *  廳別版本對不上時（兩個來源寫法不同、影城換了廳），那個時間只有一場才算；whole = versions 是這間影城這部片的全部版本，不是就不猜 */
 export function showMark(c: string, d: string, title: string, versions: Version[], whole = true): Version[] {
@@ -3674,10 +3705,8 @@ export function showMark(c: string, d: string, title: string, versions: Version[
   if (!list.length) return versions;
   const to: Record<string, string> = {}; // 「第幾個版本|時間」→ 種類
   for (const x of list) {
-    const at = versions.map((v, i) => (v.times.indexOf(x.t) >= 0 ? i : -1)).filter((i) => i >= 0);
-    const same = at.filter((i) => showLabel(versions[i].label) === x.l || showLabel(versions[i].label, true) === x.l); // 來源本來就寫著自訂名稱的，套用前後拆出來的廳別不同，兩種都比
-    const hit = same.length === 1 ? same : same.length === 0 && at.length === 1 && whole ? at : [];
-    if (hit.length) to[`${hit[0]}|${x.t}`] = x.e;
+    const hit = showSpot(x, versions, whole);
+    if (hit >= 0) to[`${hit}|${x.t}`] = x.e;
   }
   const out: Version[] = [];
   versions.forEach((v, i) => {
@@ -7933,38 +7962,52 @@ export async function auditMoves(): Promise<{ fw: Record<string, string>; alias:
   return { fw: all.fw, alias: all.alias };
 }
 /** 這個片名可以分出去的編號（同名對到多個、知道是哪一年的、還沒分開的）；空的 = 沒有要處理的。
- *  紅點的數字、盤點頁的「可以分開」、待處理通知都問這裡 */
+ *  「確認電影」、紅點、待處理通知都從 auditPlan 走這裡 */
 export function splitFids(k: string, id: AuditIdent | undefined, alias: Record<string, string>): string[] {
   const multi = (id && id.multi) || [];
   if (/〔\d{4}〕$/.test(k) || multi.some((f) => alias[f] !== undefined)) return []; // 已經是分出去的那一邊，或已經分開了
   return multi.filter((f) => ((id && id.years) || {})[f]);
 }
-/** 資料流程用（tools/todo.mjs）：「電影編號盤點」頁上等管理員處理的項目，一項一個代號——
- *  none|片名鍵（有使用者資料、還沒有編號）、split|片名鍵|編號（同名對到多個編號，可以分開）、merge|舊鍵|新鍵（同一個編號、片名不同，可以合併）。
- *  條件照 App 的盤點頁（src/main.tsx 的 adminAuditView）；那一頁的規則改了這裡要一起改。list = 網頁伺服器盤點出來有使用者資料的片 */
-export async function auditTodo(list: { k: string; title: string; diary?: number; gifts?: number; favs?: number; pub?: number }[]): Promise<string[]> {
-  list = list.slice();
-  const moves = await auditMoves();
+/** 「確認電影」（以前叫電影編號盤點）：有使用者資料的一部片（diary 看過、gifts 特典、favs 收藏…是筆數；cc = 今天幾間影城在演，pub = 只有匿名評分） */
+export interface AuditRow { k: string; title: string; diary: number; rated: number; notes: number; gifts: number; favs: number; fest: number; idn?: number; tmp?: number; tmpAt?: number; pub?: number; cc?: number; fids?: Record<string, number> /* 紀錄上記的正式編號 → 筆數 */ }
+/** 等管理員回答的一件事。code 是代號（先放著的清單記的就是它）：none|片名鍵（這是哪一部）、merge|舊鍵|新鍵（是不是同一部）、split|片名鍵（同名的要不要分開）、combo|片名鍵（連映場放哪幾部） */
+export interface AuditItem { code: string; kind: "none" | "merge" | "split" | "combo"; title: string; row: AuditRow; to?: AuditRow /* merge：併到哪一筆 */; fid: string /* merge：共同的編號 */; fids: string[] /* split：可以分出去的編號 */; multi: string[] /* split：全部的編號 */; years: Record<string, number> /* split：編號 → 台灣上映年 */ }
+export interface AuditPlan { list: AuditRow[]; items: AuditItem[]; ids: Record<string, AuditIdent>; moves: { fw: Record<string, string>; alias: Record<string, string> } }
+/** 現在有哪些要管理員回答的。頁面、紅點、待處理通知（tools/todo.mjs）都用這一份，不各自算。讀不到就丟錯，不可以用空的算。
+ *  rows = 網頁伺服器盤點出來有使用者資料的片 */
+export async function auditPlan(rows: (Partial<AuditRow> & { k: string; title: string })[]): Promise<AuditPlan> {
+  const row = (r: Partial<AuditRow> & { k: string; title: string }): AuditRow => ({ diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, ...r });
+  const list = rows.filter((r) => !isTv(r.k) && !isTv(r.title)).map(row); // 影集本來就沒有電影編號
+  const moves = await auditMoves(); // 先後不能對調：認片要用剛拿到的認定
+  // 沒登入的人評過分的片（評分伺服器的公開總表；只有片名鍵）：片單裡沒有的也要算進來
   const rated = await auditRatedKeys().catch(() => [] as string[]);
-  for (const k of rated) if (!list.some((r) => r.k === k || communityKey(r.title) === k)) list.push({ k, title: k, pub: 1 });
+  for (const k of rated) if (!isTv(k) && !list.some((r) => r.k === k || communityKey(r.title) === k)) list.push(row({ k, title: k, pub: 1 }));
   const ids = list.length ? await auditIdents(list.map((r) => r.title)) : {};
+  // 上映中、還沒有人留下資料的片名（「神隱少女_25周年紀念」這種）：只拿來找「同一個編號、片名不同」的，先併好，之後寫的才會放在一起。連映場不是單一部片，不列
   const have = new Set(list.map((r) => communityKey(r.title)).concat(list.map((r) => r.k)));
-  const idle = (await loadMovies().catch(() => [] as TwMovie[])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title)) && !comboIs(m.title) && !isAudio(m.title)).map((m) => ({ k: communityKey(m.title), title: m.title, cc: m.cinemaCount || 0 })); // 連映場不是單一部片：不列成合併候選
+  const idle = (await loadMovies().catch(() => [] as TwMovie[])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title)) && !comboIs(m.title) && !isAudio(m.title)).map((m) => row({ k: communityKey(m.title), title: m.title, cc: m.cinemaCount || 0 }));
   if (idle.length) Object.assign(ids, await auditIdents(idle.map((r) => r.title), false).catch(() => ({})));
-  type R = { k: string; title: string; diary?: number; gifts?: number; favs?: number; pub?: number; cc?: number };
-  const got = (r: R) => ids[r.title] || { id: "", src: "" } as AuditIdent;
-  const out: string[] = [];
-  for (const r of list) if (!got(r).id && !isMono(r.title)) out.push(`none|${r.k}`);
-  const groups: Record<string, R[]> = {};
-  for (const r of [...list, ...idle] as R[]) if (got(r).id) (groups[got(r).id] ||= []).push(r);
-  const size = (r: R) => (r.diary || 0) + (r.gifts || 0) + (r.favs || 0) + (r.pub ? 1 : 0);
+  const got = (r: AuditRow) => ids[r.title] || ({ id: "", src: "" } as AuditIdent);
+  const size = (r: AuditRow) => r.diary + r.gifts + r.favs + (r.pub ? 1 : 0);
+  const items: AuditItem[] = [], base = { fid: "", fids: [], multi: [], years: {} };
+  for (const r of list.slice().sort((a, b) => size(b) - size(a))) if (!got(r).id && !isMono(r.title) && !comboIs(r.title)) items.push({ ...base, code: `none|${r.k}`, kind: "none", title: r.title, row: r });
+  const groups: Record<string, AuditRow[]> = {};
+  for (const r of [...list, ...idle]) if (got(r).id) (groups[got(r).id] ||= []).push(r);
   for (const id of Object.keys(groups)) {
     if (new Set(groups[id].map((r) => communityKey(r.title))).size < 2) continue;
-    const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === undefined).sort((a, b) => size(b) - size(a) || (b.cc || 0) - (a.cc || 0) || a.title.length - b.title.length);
-    for (const r of rows.slice(1)) if (r.k !== rows[0].k) out.push(`merge|${r.k}|${rows[0].k}`);
+    // 資料少的併到資料多的；一樣多（都沒有）：放映影城多的當主要的，再來才是片名短的。同名對到多個編號的先不併（要先分開）
+    const same = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === undefined).sort((a, b) => size(b) - size(a) || (b.cc || 0) - (a.cc || 0) || a.title.length - b.title.length);
+    for (const r of same.slice(1)) if (r.k !== same[0].k) items.push({ ...base, code: `merge|${r.k}|${same[0].k}`, kind: "merge", title: r.title, row: r, to: same[0], fid: /^(tt\d{6,10}|tm\d{1,9})$/.test(id) ? id : "" });
   }
-  for (const r of list) for (const fid of splitFids(r.k, got(r), moves.alias)) out.push(`split|${r.k}|${fid}`);
-  return Array.from(new Set(out));
+  for (const r of list) { const fids = splitFids(r.k, got(r), moves.alias); if (fids.length) items.push({ ...base, code: `split|${r.k}`, kind: "split", title: r.title, row: r, fids, multi: got(r).multi || [], years: got(r).years || {} }); }
+  fixListRelease(await loadMeta().catch(() => null)); // 連映的清單在 meta.json：片單沒讀到時也要有
+  for (const t of comboTodo()) items.push({ ...base, code: `combo|${communityKey(t)}`, kind: "combo", title: t, row: row({ k: communityKey(t), title: t }) });
+  const seen = new Set<string>();
+  return { list, ids, moves, items: items.filter((x) => !seen.has(x.code) && !!seen.add(x.code)) };
+}
+/** 資料流程用（tools/todo.mjs）：等管理員處理的項目，一項一個代號。同名的兩部照舊一個編號一項（split|片名鍵|編號），以前通知過的才不會再通知一次；連映場由 todo.mjs 自己照 meta.json 加 */
+export async function auditTodo(list: (Partial<AuditRow> & { k: string; title: string })[]): Promise<string[]> {
+  return (await auditPlan(list)).items.flatMap((x) => (x.kind === "combo" ? [] : x.kind === "split" ? x.fids.map((f) => `${x.code}|${f}`) : [x.code]));
 }
 /** 盤點用：評分伺服器公開總表裡有評分的片名鍵 */
 export async function auditRatedKeys(): Promise<string[]> {

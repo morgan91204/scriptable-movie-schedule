@@ -1709,19 +1709,19 @@ export async function social(hub, path, b, ip = "") {
       if (!d || d.imdb_id !== tt) return json({ ok: true, hit: null });
       const hit = { id, t: String(d.title || "").slice(0, 80), o: String(d.original_title || "").slice(0, 80), y: Number(String(d.release_date || "").slice(0, 4)) || 0,
         p: /^\/[\w.-]+$/.test(d.poster_path || "") ? d.poster_path : "", g: (d.genres || []).map((x) => x && x.id).filter((x) => Number.isInteger(x)).slice(0, 8),
-        rt: Number.isInteger(d.runtime) && d.runtime >= 1 && d.runtime <= 600 ? d.runtime : 0 };
+        rt: Number.isInteger(d.runtime) && d.runtime >= 1 && d.runtime <= 600 ? d.runtime : 0, d: String(d.dir || "").slice(0, 80) };
       return json({ ok: true, hit });
     } catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
   }
   if (op === "genre-rt") {
-    // 修正資料：選的那一部（TMDB 編號）的片長，先帶進表單讓人確認。不用登入；只回片長。用到才查、查了才存（filmDetail，跟其他查詢共用每日上限）
+    // 修正資料：選的那一部（TMDB 編號）的片長，先帶進表單讓人確認；導演給回報審核頁比對是不是同一部。不用登入；只回片長、導演。用到才查、查了才存（filmDetail，跟其他查詢共用每日上限）
     const tid = Number(b.tid);
     if (!Number.isInteger(tid) || tid <= 0 || tid > 1e9) return json({ error: "bad request" }, 400);
     const token = String(hub.env.TMDB_TOKEN || "").trim();
     if (!token) return json({ error: "no tmdb" }, 503);
     try {
       const d = await filmDetail(hub.env, sql, token, tid);
-      return json({ ok: true, rt: d && Number.isInteger(d.runtime) && d.runtime >= 1 && d.runtime <= 600 ? d.runtime : 0 });
+      return json({ ok: true, rt: d && Number.isInteger(d.runtime) && d.runtime >= 1 && d.runtime <= 600 ? d.runtime : 0, d: String((d && d.dir) || "").slice(0, 80) });
     } catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
   }
   if (op === "film-rt") {
@@ -3042,7 +3042,8 @@ export function mergePlan(sql, from, to) {
   return { uids, both: both.length, gifts: all(sql, "SELECT id FROM gifts WHERE k = ?", from).map((g) => g.id) };
 }
 export function mergeLogAdd(sql, from, to, fid, data) {
-  if (!(data.uids.length + data.both + data.gifts.length + data.favs.length + data.devs.length + data.notes.length)) return;
+  // 沒搬到資料的第一次也記：之後寫的會被轉址帶過去，要留著紀錄才能復原（「再搬一次」沒搬到的不用再記）
+  if (!(data.uids.length + data.both + data.gifts.length + data.favs.length + data.devs.length + data.notes.length) && one(sql, "SELECT 1 AS x FROM move_log WHERE k_from = ? AND k_to = ?", from, to)) return;
   sql.exec("INSERT INTO move_log (k_from, k_to, fid, data, at) VALUES (?, ?, ?, ?, ?)", from, to, fid || "", JSON.stringify(data), Date.now());
 }
 /** 某一次合併（from → to）留下的紀錄，幾次的合在一起；沒有紀錄回 null（這個功能上線前合併的） */

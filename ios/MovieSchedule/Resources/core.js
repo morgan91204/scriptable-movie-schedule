@@ -126,6 +126,7 @@
     audioTwin: () => audioTwin,
     auditIdents: () => auditIdents,
     auditMoves: () => auditMoves,
+    auditPlan: () => auditPlan,
     auditRatedKeys: () => auditRatedKeys,
     auditTodo: () => auditTodo,
     baseTitle: () => baseTitle,
@@ -381,6 +382,7 @@
     loadGenreOver: () => loadGenreOver,
     loadIntro: () => loadIntro,
     loadMacStatus: () => loadMacStatus,
+    loadMeta: () => loadMeta,
     loadMovieBoard: () => loadMovieBoard,
     loadMovies: () => loadMovies,
     loadMyFeedback: () => loadMyFeedback,
@@ -566,6 +568,8 @@
     showKindOf: () => showKindOf,
     showMark: () => showMark,
     showMinute: () => showMinute,
+    showNowIn: () => showNowIn,
+    showNowOf: () => showNowOf,
     showOver: () => showOver,
     showWhen: () => showWhen,
     shownTitle: () => shownTitle,
@@ -599,6 +603,7 @@
     ticketsText: () => ticketsText,
     tidyLabel: () => tidyLabel,
     titleStem: () => titleStem,
+    tmdbDirOf: () => tmdbDirOf,
     tmdbFew: () => tmdbFew,
     tmdbMovieUrl: () => tmdbMovieUrl,
     tmdbOfImdb: () => tmdbOfImdb,
@@ -3960,6 +3965,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const r = await socialCall("genre-rt", { tid }).catch(() => null);
     return r && r.status === 200 && r.data ? Number(r.data.rt) || 0 : 0;
   }
+  async function tmdbDirOf(tid) {
+    const r = await socialCall("genre-rt", { tid }).catch(() => null);
+    return r && r.status === 200 && r.data ? String(r.data.d || "") : "";
+  }
   async function imdbPoster(title, slug, en, release) {
     const r = await movieRatings(title, en, slug, release);
     const id = (r.imdb?.url.match(/tt\d+/) || [])[0];
@@ -4727,6 +4736,36 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const i = showTt(title);
     return { c, d, t, k: sameMovieKey(title), l: showLabel(label), ...i ? { i } : {}, title, cn };
   }
+  function showSpot(x, versions, whole = true) {
+    const at = versions.map((v, i) => v.times.indexOf(x.t) >= 0 ? i : -1).filter((i) => i >= 0);
+    const same = at.filter((i) => showLabel(versions[i].label) === x.l || showLabel(versions[i].label, true) === x.l);
+    return same.length === 1 ? same[0] : same.length === 0 && at.length === 1 && whole ? at[0] : -1;
+  }
+  function showNowIn(list, movies) {
+    const x0 = list[0], rows = movies.filter((m) => sameMovieKey(m.title) === x0.k || !!x0.i && showTt(m.title) === x0.i);
+    const forms = rows.map((m) => {
+      const ev = eventLabels(m.title, m.versions);
+      return [formatLabels(m.title, ev), ev].map((v) => showMark(x0.c, x0.d, m.title, v));
+    });
+    return list.map((x) => {
+      const hit = forms.map((f) => {
+        for (const v of f) {
+          const i = showSpot(x, v);
+          if (i >= 0) return v[i].label;
+        }
+        return "";
+      }).filter(Boolean);
+      if (hit.length && hit.every((l) => labelEvent(l)[0] === labelEvent(hit[0])[0])) return { label: hit[0] };
+      return { why: forms.some((f) => f[0].some((v) => v.times.indexOf(x.t) >= 0)) ? "many" : "gone" };
+    });
+  }
+  async function showNowOf(list) {
+    const x0 = list[0], c = (await loadCinemas().catch(() => EXTRA)).find((c2) => c2.id === x0.c);
+    if (!c) throw new Error("no cinema");
+    const [r] = await Promise.all([moviesOfRaw(c, x0.d), loadOverAll().catch(() => null)]);
+    if (!r.movies.length) throw new Error("no movies");
+    return { now: showNowIn(list, zhMovies(r.movies)), url: r.sourceUrl || c.url };
+  }
   function showMark(c, d, title, versions, whole = true) {
     const day = showNow[`${c}|${d}`];
     if (!day) return versions;
@@ -4735,10 +4774,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!list.length) return versions;
     const to = {};
     for (const x of list) {
-      const at = versions.map((v, i) => v.times.indexOf(x.t) >= 0 ? i : -1).filter((i) => i >= 0);
-      const same = at.filter((i) => showLabel(versions[i].label) === x.l || showLabel(versions[i].label, true) === x.l);
-      const hit = same.length === 1 ? same : same.length === 0 && at.length === 1 && whole ? at : [];
-      if (hit.length) to[`${hit[0]}|${x.t}`] = x.e;
+      const hit = showSpot(x, versions, whole);
+      if (hit >= 0) to[`${hit}|${x.t}`] = x.e;
     }
     const out = [];
     versions.forEach((v, i) => {
@@ -8735,28 +8772,38 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (/〔\d{4}〕$/.test(k) || multi.some((f) => alias[f] !== void 0)) return [];
     return multi.filter((f) => (id && id.years || {})[f]);
   }
-  async function auditTodo(list) {
-    list = list.slice();
+  async function auditPlan(rows) {
+    const row = (r) => ({ diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, ...r });
+    const list = rows.filter((r) => !isTv(r.k) && !isTv(r.title)).map(row);
     const moves = await auditMoves();
     const rated = await auditRatedKeys().catch(() => []);
-    for (const k of rated) if (!list.some((r) => r.k === k || communityKey(r.title) === k)) list.push({ k, title: k, pub: 1 });
+    for (const k of rated) if (!isTv(k) && !list.some((r) => r.k === k || communityKey(r.title) === k)) list.push(row({ k, title: k, pub: 1 }));
     const ids = list.length ? await auditIdents(list.map((r) => r.title)) : {};
     const have = new Set(list.map((r) => communityKey(r.title)).concat(list.map((r) => r.k)));
-    const idle = (await loadMovies().catch(() => [])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title)) && !comboIs(m.title) && !isAudio(m.title)).map((m) => ({ k: communityKey(m.title), title: m.title, cc: m.cinemaCount || 0 }));
+    const idle = (await loadMovies().catch(() => [])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title)) && !comboIs(m.title) && !isAudio(m.title)).map((m) => row({ k: communityKey(m.title), title: m.title, cc: m.cinemaCount || 0 }));
     if (idle.length) Object.assign(ids, await auditIdents(idle.map((r) => r.title), false).catch(() => ({})));
     const got = (r) => ids[r.title] || { id: "", src: "" };
-    const out = [];
-    for (const r of list) if (!got(r).id && !isMono(r.title)) out.push(`none|${r.k}`);
+    const size = (r) => r.diary + r.gifts + r.favs + (r.pub ? 1 : 0);
+    const items = [], base = { fid: "", fids: [], multi: [], years: {} };
+    for (const r of list.slice().sort((a, b) => size(b) - size(a))) if (!got(r).id && !isMono(r.title) && !comboIs(r.title)) items.push({ ...base, code: `none|${r.k}`, kind: "none", title: r.title, row: r });
     const groups = {};
     for (const r of [...list, ...idle]) if (got(r).id) (groups[got(r).id] ||= []).push(r);
-    const size = (r) => (r.diary || 0) + (r.gifts || 0) + (r.favs || 0) + (r.pub ? 1 : 0);
     for (const id of Object.keys(groups)) {
       if (new Set(groups[id].map((r) => communityKey(r.title))).size < 2) continue;
-      const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === void 0).sort((a, b) => size(b) - size(a) || (b.cc || 0) - (a.cc || 0) || a.title.length - b.title.length);
-      for (const r of rows.slice(1)) if (r.k !== rows[0].k) out.push(`merge|${r.k}|${rows[0].k}`);
+      const same = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === void 0).sort((a, b) => size(b) - size(a) || (b.cc || 0) - (a.cc || 0) || a.title.length - b.title.length);
+      for (const r of same.slice(1)) if (r.k !== same[0].k) items.push({ ...base, code: `merge|${r.k}|${same[0].k}`, kind: "merge", title: r.title, row: r, to: same[0], fid: /^(tt\d{6,10}|tm\d{1,9})$/.test(id) ? id : "" });
     }
-    for (const r of list) for (const fid of splitFids(r.k, got(r), moves.alias)) out.push(`split|${r.k}|${fid}`);
-    return Array.from(new Set(out));
+    for (const r of list) {
+      const fids = splitFids(r.k, got(r), moves.alias);
+      if (fids.length) items.push({ ...base, code: `split|${r.k}`, kind: "split", title: r.title, row: r, fids, multi: got(r).multi || [], years: got(r).years || {} });
+    }
+    fixListRelease(await loadMeta().catch(() => null));
+    for (const t of comboTodo()) items.push({ ...base, code: `combo|${communityKey(t)}`, kind: "combo", title: t, row: row({ k: communityKey(t), title: t }) });
+    const seen = /* @__PURE__ */ new Set();
+    return { list, ids, moves, items: items.filter((x) => !seen.has(x.code) && !!seen.add(x.code)) };
+  }
+  async function auditTodo(list) {
+    return (await auditPlan(list)).items.flatMap((x) => x.kind === "combo" ? [] : x.kind === "split" ? x.fids.map((f) => `${x.code}|${f}`) : [x.code]);
   }
   async function auditRatedKeys() {
     const r = await platform().fetchText(`${COMMUNITY_SUMMARY_URL}?t=${Math.floor(Date.now() / 6e5)}`, { accept: "application/json" });
@@ -9989,7 +10036,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.02-1158",
+    version: "2027.01.02-1251",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
