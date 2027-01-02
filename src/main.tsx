@@ -14714,23 +14714,20 @@ class App {
   boxGenre: string[] = []; // 只看哪幾個類別（可以複選；空 = 全部）
   boxLimit = 100; // 清單目前顯示幾列（歷年電影一批 100、現正上映一批 40）
   boxPageKey = "";
-  facetQ = ""; // 篩選面板裡搜尋發行商的字
   /** 篩選面板（現正上映的「篩選」、歷年電影的「更多篩選」共用）：三組各放最多片的 6 個，點了馬上生效；格子寫幾部，點下去就是幾部。
-   *  順序固定，0 部的變淡不能點，選了的一定留著。發行商名稱多又長，直接在面板裡搜尋（使用者要的，2027-01-01） */
+   *  順序固定，0 部的變淡不能點，選了的一定留著。面板裡不放搜尋欄，要搜尋點「全部 N 個」（使用者定的，2027-01-02） */
   boxSheet(board: Awaited<ReturnType<typeof loadMovieBoard>>): string {
-    if (this.filt !== "box.more") { this.facetQ = ""; return ""; }
-    const any = board.selGenres.length + board.selCountries.length + board.selIssuers.length, q = this.facetQ.trim().toLowerCase();
+    if (this.filt !== "box.more") return "";
+    const any = board.selGenres.length + board.selCountries.length + board.selIssuers.length;
     const group = (kind: "genre" | "country" | "issuer", name: string, opts: { id: string; count: number }[], sel: string[], set: (next: string[]) => void) => {
       if (!opts.length) return "";
-      const real = opts.filter((o) => o.id !== GENRE_NONE), firm = kind === "issuer", found = firm && q ? real.filter((o) => o.id.toLowerCase().includes(q)) : null;
-      const top = (found || real).slice(0, found ? 12 : 6), cells = [...top, ...opts.filter((o) => sel.includes(o.id) && !top.includes(o))];
+      const real = opts.filter((o) => o.id !== GENRE_NONE);
+      const top = real.slice(0, 6), cells = [...top, ...opts.filter((o) => sel.includes(o.id) && !top.includes(o))];
       return (
         <div class="fg">
           <div class="fg-h"><b>{name}</b><button onTap={() => { this.pickQuery = ""; this.pickFrom = "box.more"; this.go(() => this.boxPickView(kind)); }}>全部 {real.length} 個<i class="cv ar r" aria-hidden="true" /></button></div>
           {kind === "country" && board.noBox ? <p class="hint">{board.noBox} 部還沒有國別和發行商資料，用這兩項篩選時不會列出來。</p> : null}
-          {firm && real.length > 6 ? <input class="field mag" name="facetq" type="search" enterkeyhint="search" autocomplete="off" value={this.facetQ} placeholder="搜尋發行商" aria-label="搜尋發行商" onInput={(v: Record<string, string>) => { this.facetQ = v.facetq || ""; }} /> : null}
-          {found && !found.length ? <p class="hint">找不到相符的發行商。</p> : null}
-          <div class={"fs-grid fg-g" + (firm ? " two" : "")}>
+          <div class={"fs-grid fg-g" + (kind === "issuer" ? " two" : "")}>
             {cells.map((o) => {
               const on = sel.includes(o.id), off = !o.count && !on;
               return <button class={"fs-c" + (on ? " on" : "")} aria-pressed={on ? "true" : "false"} disabled={off ? true : undefined} onTap={off ? undefined : () => set(on ? sel.filter((z) => z !== o.id) : [...sel, o.id])}><b>{esc(o.id)}</b><small>{o.count} 部</small></button>;
