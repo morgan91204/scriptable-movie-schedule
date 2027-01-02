@@ -11,6 +11,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "new", text: "篩選時每個選項都寫剩下幾部，點「全部」可以搜尋；「歷年電影」的「更多篩選」也一樣" },
       { kind: "better", text: "首頁的「本週新片」：這星期的片都上映後，隔天起換成「下週新片」，一打開就看得到接下來要上映的。這星期剛上映的在「現正上映」找" },
       { kind: "new", text: "片單可以匯出給 Letterboxd：設定的「匯出我的資料」選「給 Letterboxd」，一份片單一個檔" },
+      { kind: "better", text: "編輯片單：每部片前面多了移除的按鈕，不用再打開「⋯」找" },
     ],
   },
   {

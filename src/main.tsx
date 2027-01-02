@@ -4880,9 +4880,10 @@ class App {
           <div class="le-add"><button class="btn secondary" onTap={(v: Record<string, string>) => { take(v); d.menu = -1; if (n >= LIST_FILMS) { this.ui.toast(`一份片單最多 ${LIST_FILMS} 部`); return; } d.pick = new Map(); d.q = ""; this.go(() => this.listPickView(), "讀取中…"); }}>＋ 加電影</button></div>
           <div class="le-list">{d.f.map((f, i) => (
             <div class="le-r">
+              <button class="le-d" aria-label={`移除：${f.t}`} onTap={act(() => { d.f.splice(i, 1); })}><i /></button>
               <span class="en-poster p44">{this.posterBox(f.t, thumb(f))}</span>
               <span class="le-b"><b>{esc(f.t)}{this.tvPill(f.k)}</b>{d.pv.has(f.k) && !d.priv ? <small>只有自己看得到・會出現在片單</small> : null}</span>
-              <button class="le-m" aria-label={`更多：${f.t}`} aria-haspopup="menu" aria-expanded={at === i ? "true" : "false"} onTap={(v: Record<string, string>) => { take(v); d.menu = i; }}>{lucide("ellipsis", 20)}</button>
+              {n > 1 ? <button class="le-m" aria-label={`更多：${f.t}`} aria-haspopup="menu" aria-expanded={at === i ? "true" : "false"} onTap={(v: Record<string, string>) => { take(v); d.menu = i; }}>{lucide("ellipsis", 20)}</button> : null}
               <button type="button" class="le-g" data-i={i} aria-label={`排序：${f.t}，第 ${i + 1} 部，共 ${n} 部`}><i /><i /><i /></button>
               <button class="le-x" tabindex="-1" aria-hidden="true" onTap={act(() => { d.f.splice(i, 1); })}>移除</button>
             </div>
@@ -4895,7 +4896,6 @@ class App {
         {at >= 0 && at < n ? <div class="le-mw"><div class="le-mb" onTap={act(() => undefined)}></div><div class="po-menu le-menu" role="menu" data-at={at}>
           {at > 0 ? <button role="menuitem" onTap={act(() => move(at, 0))}>移到最前</button> : null}
           {at < n - 1 ? <button role="menuitem" onTap={act(() => move(at, n - 1))}>移到最後</button> : null}
-          <button role="menuitem" class="danger" onTap={act(() => { d.f.splice(at, 1); })}>移除</button>
         </div></div> : null}
         {this.listAsk === "del" ? this.askDlg({ title: "刪除這份片單？", text: `「${this.listMem && this.listMem.list.code === d.code ? this.listMem.list.t : d.t}」刪掉後不能復原${d.n ? `，${d.n} 個人按的喜歡也會一起刪除` : ""}。電影的紀錄不受影響。`, ok: "刪除", onCancel: () => { this.listAsk = ""; }, onOk: async () => {
           this.listAsk = "";

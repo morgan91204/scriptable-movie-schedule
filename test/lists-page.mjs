@@ -32,12 +32,14 @@ runs.push((async () => {
   await p.locator(".le-g").nth(2).focus(); await p.keyboard.press("ArrowUp"); await wait(p); want = [orig[1], orig[0], orig[2], ...orig.slice(3)];
   ok("上鍵往前一格，焦點跟著走", same(await names(p), want) && (await p.evaluate(() => document.activeElement.getAttribute("data-i"))) === "1", await names(p));
   await drag(p, 1, H * 2, false); await p.keyboard.press("Escape"); await p.mouse.up(); await wait(p); ok("拖到一半按 Esc：放回原位", same(await names(p), want), await names(p));
-  await p.locator(".le-m").nth(0).click(); await wait(p); ok("第一部的選單沒有「移到最前」", (await p.locator(".le-menu button").allInnerTexts()).join() === "移到最後,移除");
+  await p.locator(".le-m").nth(0).click(); await wait(p); ok("第一部的選單沒有「移到最前」", (await p.locator(".le-menu button").allInnerTexts()).join() === "移到最後");
   await p.locator(".le-menu button").first().click(); await wait(p); want = [...want.slice(1), want[0]]; ok("移到最後", same(await names(p), want), await names(p));
   await p.locator(".le-m").nth(6).scrollIntoViewIfNeeded(); await p.locator(".le-m").nth(6).click(); await wait(p); const m = await p.locator(".le-menu").boundingBox(); ok("最後一部的選單在畫面裡", m.y >= 0 && m.y + m.height <= 790 && m.x + m.width <= 390, m);
-  await p.locator(".le-mb").click({ position: { x: 5, y: 5 } }); await wait(p); ok("點別處收起選單", !(await p.locator(".le-menu").count()));
+  ok("最後一部的選單沒有「移到最後」", (await p.locator(".le-menu button").allInnerTexts()).join() === "移到最前"); await p.locator(".le-mb").click({ position: { x: 5, y: 5 } }); await wait(p); ok("點別處收起選單", !(await p.locator(".le-menu").count()));
   await p.evaluate(() => window.scrollTo(0, 0)); await wait(p);
-  await swipe(p, 1, -60); ok("左滑一點：露出「移除」、還沒拿掉", (await p.locator(".le-r.sw-o").count()) === 1 && (await names(p)).length === 7 && (await p.locator(".le-r.sw-o .le-x").boundingBox()).width === 80);
+  await p.locator(".le-d").nth(2).click(); await wait(p); { const w2 = want.slice(); w2.splice(2, 1); ok("紅色減號直接移除那一部", same(await names(p), w2), await names(p)); }
+  want.splice(2, 1);
+  await swipe(p, 1, -60); ok("左滑一點：露出「移除」、還沒拿掉", (await p.locator(".le-r.sw-o").count()) === 1 && (await names(p)).length === 6 && (await p.locator(".le-r.sw-o .le-x").boundingBox()).width === 80);
   await p.mouse.click(195, 200); await wait(p); ok("點別處收回，那一下不算點", !(await p.locator(".le-r.sw-o").count()) && !(await p.locator(".page [name=q]").count()));
   await swipe(p, 1, -60); await p.locator(".le-r.sw-o .le-x").click(); await wait(p); want.splice(1, 1); ok("按紅底的「移除」", same(await names(p), want), await names(p));
   await swipe(p, 0, -230); want.splice(0, 1); ok("滑超過一半直接移除", same(await names(p), want), await names(p));
@@ -47,7 +49,7 @@ runs.push((async () => {
   await p.locator("[name=lnm]").fill("新的名稱"); await save.click(); await wait(p, 1200); const s = p.sent[0] || {};
   ok("存的內容：順序、名稱、介紹", s.op === "list-save" && s.code === "rainday1" && s.t === "新的名稱" && s.x === "改過的介紹" && same(s.films.map((f) => f.t), want) && s.films.every((f) => f.k && f.i), s);
   ok("存完回到片單頁、看得到新名稱", (await p.locator(".ls-hd h1").innerText()) === "新的名稱");
-  await p.getByText("分享", { exact: true }).last().click(); await wait(p); const sh = JSON.stringify(await p.evaluate(() => window.__shared)); ok("分享帶片單名稱和連結", sh.includes("我在片刻整理了片單「新的名稱」，共 5 部") && sh.includes("/s?l=rainday1"), sh);
+  await p.getByText("分享", { exact: true }).last().click(); await wait(p); const sh = JSON.stringify(await p.evaluate(() => window.__shared)); ok("分享帶片單名稱和連結", sh.includes("我在片刻整理了片單「新的名稱」，共 4 部") && sh.includes("/s?l=rainday1"), sh);
   await p.getByText("編輯片單", { exact: true }).click(); await wait(p, 700); await p.locator(".item.danger", { hasText: "刪除片單" }).click(); await wait(p); ok("刪除先問，寫幾個人的喜歡會一起刪", /「新的名稱」刪掉後不能復原，12 個人按的喜歡也會一起刪除/.test(await p.locator(".dlg").innerText()), await p.locator(".dlg").innerText());
   await p.locator(".dlg .ok").click(); await wait(p, 900); ok("刪除後離開那一份", p.sent.some((x) => x.op === "list-del" && x.code === "rainday1") && !(await p.locator(".le-r,.ls-hd").count()));
   await p.context().close();
