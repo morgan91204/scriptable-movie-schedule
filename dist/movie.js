@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-1327
+// @movie-schedule-app 電影行程 v2027.01.02-1402
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1199,20 +1199,19 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .ag-cmp button{display:flex;flex-direction:column;gap:var(--gap-s);min-width:0;text-align:left;color:var(--fg)}
 .ag-cmp b{font-size:var(--t-sub2);font-weight:600;color:var(--fg2)}
 .ag-cmp img{display:block;width:100%;max-height:78vh;object-fit:contain;object-position:left top;border-radius:var(--r-md)}
+.up-pic{display:block;padding:var(--gap-note) var(--inset)}.up-pic img{display:block;max-width:100%;max-height:46vh;border-radius:var(--r-box);background:var(--chip)}
+.up-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(88px*var(--fb)),1fr));gap:var(--gap-m) var(--gap-s);padding:var(--inset)}.up-grid button{min-width:0;text-align:left}.up-grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-md);background:var(--chip)}.up-grid img.off{filter:grayscale(1);opacity:.45}
+.up-grid b,.up-grid small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--t-cap);color:var(--fg2)}.up-grid b{margin-top:var(--gap-xs);font-weight:600;color:var(--fg)}.up-grid small.no{color:var(--orange-t)}
 .up-row{display:flex;gap:var(--gap-note);align-items:flex-start;padding:10px var(--inset)}
 .up-th{width:64px;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r-sm);background:var(--chip);flex:none}
 .up-tx{display:flex;flex-direction:column;gap:var(--gap-xs);min-width:0;font-size:var(--t-foot);color:var(--fg2)}
 .up-tx b{font-size:var(--t-sub);color:var(--fg)}
 .up-act{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px}
-.up-act button,.up-act label{color:var(--accent);font-size:var(--t-sub2);padding:4px 0}
-.up-act label{position:relative;overflow:hidden;cursor:pointer}
-.up-act label input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-.up-act .up-drop{color:var(--red,#ff3b30)}
+.up-act button{color:var(--accent);font-size:var(--t-sub2);padding:4px 0}
 .gw-share{display:flex;align-items:flex-start;gap:var(--gap-s);padding:0 var(--inset) 12px;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
 .gw-share input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(--accent)}
 .gw-flag{position:absolute;left:6px;top:6px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:var(--t-sub2);display:flex;align-items:center;justify-content:center}
 .gd-rep{margin-left:10px;color:var(--fg2);font-size:var(--t-cap);text-decoration:underline}
-.up-rep{margin-left:8px;font-style:normal;font-size:var(--t-cap);font-weight:600;color:var(--red,#ff3b30)}
 .rl{padding:0 var(--inset) 12px}
 .rl-sub{margin-top:10px;font-size:var(--t-cap);font-weight:600;color:var(--fg2)}
 .rl-strip{display:flex;align-items:flex-start;gap:10px;margin:8px calc(-1 * var(--inset)) 0;padding:0 var(--inset);overflow-x:auto;scrollbar-width:none}

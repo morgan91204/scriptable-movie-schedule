@@ -16,7 +16,7 @@ await c.route((x) => x.hostname !== "localhost" || x.pathname.startsWith("/api/"
 const title = (p) => p.evaluate(() => (document.querySelector("#root .bar .bar-title, #root .bar h1, #root .bar")?.textContent || "").trim());
 const has = async (p, t) => { for (let i = 0; i < 40; i++) { if ((await title(p)).includes(t)) return true; await p.waitForTimeout(150); } return false; };
 const U = "/?tab=admin";
-for (const [tag, want] of [["admin:upload", "使用者上傳的照片"], ["admin:upload-report", "使用者上傳的照片"], ["admin:upload-rm", "使用者上傳的照片"], ["admin:stub", "票根樣式回報"], ["admin:note:片", "貼文管理"], ["admin:user", "帳號"], ["admin:live", "手機 App"], ["admin-mac", "排程狀況"], ["admin-flow", "排程狀況"], ["admin-fbsched", "管理員專區"]]) {
+for (const [tag, want] of [["admin:upload", "全部照片"], ["admin:upload-report", "使用者上傳的照片"], ["admin:upload-rm", "使用者上傳的照片"], ["admin:stub", "票根樣式回報"], ["admin:note:片", "貼文管理"], ["admin:user", "帳號"], ["admin:live", "手機 App"], ["admin-mac", "排程狀況"], ["admin-flow", "排程狀況"], ["admin-fbsched", "管理員專區"]]) {
   for (const cold of [false, true]) {
     const p = await c.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message));
     await p.goto(cold ? url + "?tab=admin&nt=" + encodeURIComponent(tag) : url);
@@ -39,6 +39,6 @@ for (const [tag, want] of [["admin:upload", "使用者上傳的照片"], ["admin
   await p.evaluate(() => window.__openPush("/?tab=activity", "social:digest"));
   const row = p.locator("#root", { hasText: "有人上傳了特典照片" }).getByText("有人上傳了特典照片").first();
   await row.click({ timeout: 8000 }).catch(() => {});
-  ok("通知頁點「有人上傳了特典照片」→ 使用者上傳的照片", await has(p, "使用者上傳的照片"), await title(p));
+  ok("通知頁點「有人上傳了特典照片」→ 全部照片", await has(p, "全部照片"), await title(p));
 }
 await b.close(); console.log(bad ? `✗ ${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);

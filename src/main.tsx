@@ -2472,7 +2472,7 @@ class App {
       { id: "genres", icon: "🏷", title: "回報審核", unit: "部", open: () => this.grOpen() },
       { id: "shows", icon: "🎬", title: "特別場回報", unit: "場", open: () => this.srOpen() },
       { id: "stubs", icon: "🎟", title: "票根樣式回報", unit: "則", open: () => this.tkOpen() },
-      { id: "uploads", icon: "📷", title: "使用者上傳的照片", unit: "張", open: () => this.go(() => this.adminUploadsView(), "讀取中…") },
+      { id: "uploads", icon: "📷", title: "使用者上傳的照片", unit: "張", open: () => this.upOpen() },
       { id: "lists", icon: "🔖", title: "被檢舉的片單", unit: "份", open: () => this.go(() => this.adminListsView(), "讀取中…") },
       { id: "same", icon: "🧾", title: "確認電影", unit: "件", open: () => this.openAudit() },
     ];
@@ -4034,7 +4034,8 @@ class App {
   /** 管理員的通知（網址都是 ?tab=admin）照通知的種類直接開那一頁，以前收到的也可以；認不出來的停在管理員專區。
    *  新增管理員通知時（web/push.js、web/social.js 的 adminPush）把它的 tag 加進來 */
   openAdminNote(tag: string): void {
-    if (/^admin:upload(-rm|-report)?$/.test(tag)) { this.adminUpKind = ""; this.go(() => this.adminUploadsView(), "讀取中…"); }
+    if (tag === "admin:upload") this.upOpenAll(); // 有人傳了新照片：看全部
+    else if (/^admin:upload-(rm|report)$/.test(tag)) this.upOpen();
     else if (tag === "admin:stub") this.tkOpen();
     else if (tag.startsWith("admin:note:")) { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取貼文…"); }
     else if (tag === "admin:user") this.openAccounts("rep");
@@ -9731,7 +9732,10 @@ class App {
     } finally { G.URL.revokeObjectURL(src); }
   }
   upAsk: { id: number; f?: ArrayBuffer } | "all" | null = null; // 正在問「拿掉／刪除紀錄？」的那一張照片（f = 要換上去的新照片，問的是「換掉？」；all = 清掉全部已拿掉的紀錄）
-  upKept: UpList | null = null; // 打開、關掉確認框時沿用畫面上這一份，不重新向伺服器拿
+  upQ: UpRow[] | null = null; // 要處理的（被檢舉、要手動刪）：第一張就是畫面上這一張，跳過的排到最後
+  upAll: UpList | null = null; // 「全部照片」那一份：點進一張、打開確認框時沿用，做了什麼才重讀
+  upDel = 0; // 已經開過刪除頁的那一張：主要按鈕換成「刪好了」
+  upBusy = false;
   adminUpKind = ""; // 使用者上傳的照片：看哪一類（全部／gift 特典照片／post 貼文圖片／reply 留言圖片／avatar 大頭貼）
   /** 管理員專區：特典配圖。列出大家最近記的特典（可以用片名找），點一筆幫它換圖 */
   adminGiftQ = "";
@@ -9827,57 +9831,108 @@ class App {
     const d = await social<{ removed?: boolean }>("upload-swap", { id, url: up.url });
     return d.removed ? "已換圖，舊的那張也刪了" : "已換圖；舊的那張在 ImgBB 上沒刪成功，請點刪除頁";
   }
-  /** 管理員專區：使用者上傳的特典照片（存在 ImgBB）。看到不適當的就「拿掉」：用到這張的特典改成不配圖，ImgBB 上的檔案一併刪掉；自動刪除沒成功的（rm = 2）到「刪除頁」手動刪 */
+  upOpen(): void { this.upQ = null; this.upAsk = null; this.upDel = 0; this.go(() => this.adminUploadsView(), "讀取中…"); }
+  upOpenAll(): void { this.upAll = null; this.upAsk = null; this.adminUpKind = ""; this.go(() => this.adminUpAllView(), "讀取中…"); }
+  async upRun(job: () => Promise<string>): Promise<void> {
+    if (this.upBusy) return;
+    this.upBusy = true;
+    try { const t = await job(); this.adminTodo = null; this.upAll = null; await this.ui.toast(t); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    finally { this.upBusy = false; }
+  }
+  upName(x: UpRow): string { return x.wiped ? "帳號已刪除" : x.name || "沒有暱稱的人"; }
+  upAgo(t: number): string { const a = agoLabel(t); return /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a; }
+  /** 這張照片是哪一種、現在用在哪裡 */
+  upKindOf(x: UpRow): string { return x.kind === "avatar" ? "大頭貼" : x.kind === "reply" ? "留言圖片" : x.kind === "post" ? "貼文圖片" : "特典照片"; }
+  upUse(x: UpRow): string {
+    if (x.gone) return x.rm === 2 ? "要手動刪" : "已拿掉";
+    return [x.face ? "使用中" : "", x.posted ? (x.kind === "reply" ? "留言在用" : "貼文在用") : "", x.used ? `${x.used} 筆特典在用` : ""].filter(Boolean).join("・") || "沒在用";
+  }
+  /** 拿掉會一起不見的東西 */
+  upLoss(x: UpRow): string { return [x.face ? "這個人的大頭貼會退回原本的頭像" : "", x.posted ? `${x.kind === "reply" ? "留言" : "貼文"}上不再顯示這張照片` : "", x.used ? `${x.used} 筆特典會改成不配圖` : ""].filter(Boolean).join("，"); }
+  upPic(x: UpRow): string { return <button class="up-pic" aria-label="放大照片" onTap={() => this.go(() => this.photoView([x.url], 0, true))}><img src={x.url} alt={this.upKindOf(x)} /></button>; }
+  /** 管理員：使用者上傳的照片。一次處理一張：被檢舉的決定留不留、ImgBB 上沒刪成功的去手動刪；其他的在「全部照片」（使用者要的，2027-01-02） */
   async adminUploadsView(): Promise<string> {
-    const r = this.upKept || await social<UpList>("upload-list", { kind: this.adminUpKind });
-    this.upKept = null;
-    const ask = (a: App["upAsk"]) => { this.upAsk = a; this.upKept = r; };
-    const q = this.upAsk, asked = q && q !== "all" ? r.list.find((x) => x.id === q.id) : undefined;
-    const ago = (t: number) => ((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(t));
-    const goneN = r.list.filter((x) => x.gone && x.rm !== 2).length;
-    return (
-      <Page title="使用者上傳的照片" subtitle="管理員專區" onBack={() => this.back()}>
-        <Chips tabs>{[["", "全部"], ["gift", "特典"], ["post", "貼文"], ["reply", "留言"], ["avatar", "大頭貼"]].map(([id, label]) => <Chip label={label} muted={this.adminUpKind !== id} onTap={() => { this.adminUpKind = id; }} />)}</Chips>
-        <Section title={`最近 ${r.list.length} 張`} hint="換圖：選一張品質比較好的照片換掉這一張，用到它的特典都會改用新圖，照片還是算原本上傳的人的。拿掉：用到這張的特典改成不配圖、貼文上不再顯示，之後也不能再用，ImgBB 上的檔案會一併刪掉。使用者刪除帳號時，他上傳的照片也會自動這樣處理。自動刪除沒成功的會排在最上面標「要手動刪」：點「刪除頁」到 ImgBB 確認刪除，再按「刪好了」。已拿掉的可以按「刪除紀錄」從這裡清掉。">
-          {r.list.length ? r.list.map((x) => (
-            <div class="item up-row">
-              <img class="up-th" src={x.url} alt="" loading="lazy" />
-              <div class="up-tx">
-                <b>{esc(x.wiped ? "（帳號已刪除）" : x.name || "（沒有暱稱）")}{x.rep && !x.gone ? <em class="up-rep">被檢舉 {x.rep} 次</em> : null}{x.rm === 2 ? <em class="up-rep">要手動刪</em> : null}</b>
-                <span>{esc(((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(x.at)))}・{x.gone ? "已拿掉" + (x.rm === 1 ? "・ImgBB 上已刪除" : x.rm === 2 ? "・ImgBB 上還在" : "") : (x.kind === "avatar" ? (x.face ? "大頭貼・使用中" : "大頭貼・沒在用（傳了沒儲存）") : x.kind === "reply" ? (x.posted ? "留言圖片・留言在用" : "留言圖片・沒有留言在用") : x.kind === "post" ? (x.posted ? "貼文圖片・貼文在用" : "貼文圖片・沒有貼文在用") + (x.used ? `・${x.used} 筆特典在用` : "") : (x.used ? `${x.used} 筆特典在用` : "沒有特典在用") + (x.share ? "・分享中" : ""))}</span>
-                <span class="up-act">
-                  <button type="button" onTap={() => Safari.open(x.url)}>看大圖</button>
-                  {x.del && x.rm !== 1 ? <button type="button" onTap={() => Safari.open(x.del)}>刪除頁 ›</button> : null}
-                  {x.rm === 2 ? <button type="button" onTap={async () => { try { await social("upload-rm-done", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成刪好了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>刪好了</button> : null}
-                  {x.rep && !x.gone ? <button type="button" onTap={async () => { try { await social("upload-keep", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成沒問題"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>沒問題</button> : null}
-                  {x.gone ? null : <label>換圖<input type="file" accept="image/*" aria-label="換成另一張照片" onFile={() => { const G = globalThis as any, f = (G.__files || [])[0]; G.__files = null; if (f) ask({ id: x.id, f: f.data }); }} /></label>}
-                  <button type="button" class="up-drop" onTap={() => ask({ id: x.id })}>{x.gone ? "刪除紀錄" : "拿掉"}</button>
-                </span>
-              </div>
-            </div>
-          )).join("") : <Note text="還沒有人上傳照片。" />}
+    let failed = "";
+    if (!this.upQ) try { this.upQ = (await social<UpList>("upload-list", {})).list.filter((x) => x.rm === 2 || (x.rep && !x.gone)).sort((a, b) => Number(a.rm === 2) - Number(b.rm === 2)); } catch (e) { failed = String((e as Error)?.message || e); } // 被檢舉的先：還看得到
+    const q = this.upQ || [], x = q[0];
+    const page = (body: string, right?: string) => <Page title="使用者上傳的照片" subtitle={x ? `還有 ${q.length} 張` : "管理員專區"} noTabs={!!x} right={right} onBack={() => { this.upAsk = null; this.back(); }}>{body}</Page>;
+    const all = <Section><Item title="全部照片" onTap={() => { this.upQ = null; this.upOpenAll(); }} /></Section>;
+    if (failed) return page(<><Note kind="warn" text={failed} /><Button label="再試一次" onTap={() => undefined} /></>);
+    if (!x) return page(<>{await this.noneCard({ t: "都處理完了", x: "被檢舉的照片會列在這裡。", fan: false })}{all}</>);
+    const next = (put?: UpRow) => { const rest = (this.upQ || []).filter((y) => y.id !== x.id); this.upQ = put ? [put, ...rest] : rest.length ? rest : null; /* 做完最後一張重讀一次：一次最多拿 60 張 */ this.upDel = 0; this.toTop = true; };
+    const hand = x.rm === 2, loss = this.upLoss(x);
+    const fin = <Button kind={hand && this.upDel !== x.id && x.del ? "secondary" : undefined} label="刪好了" onTap={() => this.upRun(async () => { await social("upload-rm-done", { id: x.id }); next(); return "已標成刪好了"; })} />;
+    const open = x.del ? <Button kind={this.upDel === x.id ? "secondary" : undefined} label="開刪除頁" onTap={() => { this.upDel = x.id; Safari.open(x.del); }} /> : "";
+    return page(
+      <>
+        <Section>
+          <div class="gr-same"><div><b class="no">{hand ? "ImgBB 上還沒刪掉" : `被檢舉 ${x.rep} 次`}</b><small>{esc([this.upKindOf(x), this.upName(x), this.upAgo(x.at)].join("・"))}</small></div></div>
+          {this.upPic(x)}
+          <div class="gr-same"><div><small>{esc(hand ? `片刻上已經拿掉了。${x.del ? "到刪除頁刪掉檔案，再按「刪好了」。" : "這張沒有留下刪除頁，只能標成刪好了。"}` : `拿掉的話，${loss || "現在沒有地方在用，只會刪掉檔案"}。`)}</small></div></div>
         </Section>
-        {goneN ? (
-          <Section hint="只刪紀錄，不影響還在用的照片；標「要手動刪」的會留著，處理完再刪。">
-            <Item danger full icon="🧹" title={`清掉已拿掉的紀錄（${goneN} 筆）`} chevron={false} onTap={() => ask("all")} />
+        {all}
+        <div class="rp-foot pk-foot pk-2 gr-foot">
+          {hand ? <>{this.upDel === x.id ? <>{open}{fin}</> : <>{fin}{open}</>}</> : <>
+            <Button kind="secondary" label="沒問題" onTap={() => this.upRun(async () => { await social("upload-keep", { id: x.id }); next(); return "已標成沒問題"; })} />
+            <Button label="拿掉這張" onTap={() => { this.upAsk = { id: x.id }; }} />
+          </>}
+        </div>
+        {this.upAsk && this.upAsk !== "all" && this.upAsk.id === x.id ? this.upAskDlg(x, (removed) => next(removed ? undefined : { ...x, gone: 1, rm: 2, rep: 0 })) : null}
+      </>, q.length > 1 ? <button class="bar-save" onTap={() => { if (!this.upBusy) { this.upQ = [...q.slice(1), x]; this.upDel = 0; this.toTop = true; } }}>跳過</button> : undefined);
+  }
+  /** 全部照片：只放縮圖，要做什麼點進那一張 */
+  async adminUpAllView(): Promise<string> {
+    let failed = "";
+    if (!this.upAll) try { this.upAll = await social<UpList>("upload-list", { kind: this.adminUpKind }); } catch (e) { failed = String((e as Error)?.message || e); }
+    const r = this.upAll || { list: [] as UpRow[] }, goneN = r.list.filter((x) => x.gone && x.rm !== 2).length, fails = r.fails || [];
+    return (
+      <Page title="全部照片" subtitle="使用者上傳的照片" onBack={() => { this.upAsk = null; this.back(); }}>
+        <Chips tabs>{[["", "全部"], ["gift", "特典"], ["post", "貼文"], ["reply", "留言"], ["avatar", "大頭貼"]].map(([id, label]) => <Chip label={label} muted={this.adminUpKind !== id} onTap={() => { this.adminUpKind = id; this.upAll = null; }} />)}</Chips>
+        {failed ? <><Note kind="warn" text={failed} /><Button label="再試一次" kind="secondary" onTap={() => undefined} /></> : (
+          <Section title={r.list.length ? `最近 ${r.list.length} 張` : undefined}>
+            {r.list.length ? <div class="up-grid">{r.list.map((x) => (
+              <button aria-label={`${this.upKindOf(x)}，${this.upName(x)}，${this.upUse(x)}`} onTap={() => { this.upAsk = null; this.go(() => this.adminUpOneView(x.id)); }}>
+                <img class={x.gone ? "off" : ""} src={x.url} alt="" loading="lazy" />
+                <b>{esc(this.upName(x))}</b>
+                <small class={x.rm === 2 || (x.rep && !x.gone) ? "no" : ""}>{esc(x.rep && !x.gone ? `被檢舉 ${x.rep} 次` : this.upUse(x))}</small>
+              </button>
+            ))}</div> : <Note text="這裡還沒有照片。" />}
           </Section>
-        ) : null}
-        {r.fails && r.fails.length ? (
-          <Section title="最近上傳失敗" hint="ImgBB 回的原因（原文），用來查為什麼傳不上去。">
-            {r.fails.map((f) => <div class="item up-row"><div class="up-tx"><b>{esc(`${ago(f.at)}・${f.st || "連線失敗"}・${f.kb}KB`)}</b><span>{esc(f.msg)}</span></div></div>).join("")}
-          </Section>
-        ) : null}
-        {asked || (q === "all" && goneN) ? this.upAskDlg(asked || goneN, () => ask(null)) : null}
+        )}
+        {goneN ? <Section hint="只刪紀錄，還在用的照片不受影響；要手動刪的會留著。"><Item danger full title={`清掉已拿掉的紀錄（${goneN} 筆）`} chevron={false} onTap={() => { this.upAsk = "all"; }} /></Section> : null}
+        {fails.length ? <Section title="最近上傳失敗" hint="ImgBB 回的原因（原文），用來查為什麼傳不上去。">{fails.map((f) => <Item title={`${this.upAgo(f.at)}・${f.st || "連線失敗"}・${f.kb}KB`} subtitle={f.msg} />).join("")}</Section> : null}
+        {this.upAsk === "all" && goneN ? this.upAskDlg(goneN, () => undefined) : null}
+      </Page>
+    );
+  }
+  /** 一張照片：用在哪裡、換圖、拿掉；已拿掉的刪紀錄 */
+  adminUpOneView(id: number): string {
+    const x = this.upAll && this.upAll.list.find((y) => y.id === id);
+    if (!x) return <Page title="照片" subtitle="使用者上傳的照片" onBack={() => this.back()}><Section><Note text="這張照片已經處理過了。" /></Section></Page>;
+    const leave = () => { this.back(); }; // 做完回到「全部照片」（那一份已經清掉，會重讀）
+    return (
+      <Page title={this.upKindOf(x)} subtitle={`${this.upName(x)}・${this.upAgo(x.at)}`} onBack={() => { this.upAsk = null; this.back(); }}>
+        <Section>
+          {this.upPic(x)}
+          <div class="gr-same"><div><b class={x.rm === 2 ? "no" : undefined}>{esc(this.upUse(x))}</b>{x.rep && !x.gone ? <small class="no">被檢舉 {x.rep} 次</small> : null}{x.gone ? <small>{x.rm === 1 ? "ImgBB 上已刪除" : x.rm === 2 ? "片刻上已經拿掉了，ImgBB 上還在" : ""}</small> : x.share ? <small>分享給同一部片的特典選用</small> : null}</div></div>
+        </Section>
+        <Section>
+          <Item title="開原圖" onTap={() => Safari.open(x.url)} />
+          {x.gone && x.del && x.rm !== 1 ? <Item title="開 ImgBB 刪除頁" onTap={() => Safari.open(x.del)} /> : null}
+          {x.rm === 2 ? <Item title="刪好了" accent chevron={false} onTap={() => this.upRun(async () => { await social("upload-rm-done", { id: x.id }); leave(); return "已標成刪好了"; })} /> : null}
+          {x.rep && !x.gone ? <Item title="沒問題" accent chevron={false} onTap={() => this.upRun(async () => { await social("upload-keep", { id: x.id }); leave(); return "已標成沒問題"; })} /> : null}
+        </Section>
+        {x.gone ? null : <div class="nt-form stub-up"><label class="pe-btn quiet">換一張比較好的照片<input type="file" accept="image/*" aria-label="換成另一張照片" onFile={() => { const G = globalThis as any, f = (G.__files || [])[0]; G.__files = null; if (f) this.upAsk = { id: x.id, f: f.data }; }} /></label></div>}
+        <Section><Item danger full title={x.gone ? "刪除紀錄" : "拿掉這張"} chevron={false} onTap={() => { this.upAsk = { id: x.id }; }} /></Section>
+        {this.upAsk && this.upAsk !== "all" && this.upAsk.id === x.id ? this.upAskDlg(x, leave) : null}
       </Page>
     );
   }
   /** 「拿掉這張照片？」「換掉這張照片？」「刪除這筆紀錄？」的確認框：照這張照片現在用在哪裡，寫清楚會一起不見的東西。給數字 = 清掉全部已拿掉的紀錄（幾筆） */
-  upAskDlg(x: UpRow | number, onCancel: () => void): string {
+  upAskDlg(x: UpRow | number, after: (removed: boolean) => void): string {
     const f = this.upAsk && this.upAsk !== "all" ? this.upAsk.f : undefined;
-    const run = (f: () => Promise<string>) => async () => {
-      this.upAsk = null;
-      try { const t = await f(); this.adminTodo = null; await this.ui.toast(t); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-    };
+    const onCancel = () => { this.upAsk = null; };
+    const run = (f: () => Promise<string>, gone = () => true) => () => { this.upAsk = null; return this.upRun(async () => { const t = await f(); after(gone()); return t; }); };
     if (typeof x === "number") return this.askDlg({
       title: `清掉 ${x} 筆紀錄？`, text: "只刪已拿掉的紀錄，還在用的照片不受影響。不能復原。",
       ok: "清掉", onCancel, onOk: run(async () => { for (let i = 0; i < 40; i++) { const d = await social<{ n: number; left: number }>("upload-forget", { all: 1 }); if (!d.left || !d.n) break; } return "已清掉"; }),
@@ -9894,10 +9949,10 @@ class App {
       text: x.rm === 2 ? "ImgBB 上的照片還沒刪掉，刪了紀錄就找不到「刪除頁」了，不能復原。" : "只刪這裡的紀錄，不能復原。",
       ok: "刪除", onCancel, onOk: run(async () => { await social("upload-forget", { id: x.id }); return "已刪除這筆紀錄"; }),
     });
-    const at = [x.face ? "這個人的大頭貼會退回原本的頭像" : "", x.posted ? `${x.kind === "reply" ? "留言" : "貼文"}上不再顯示這張照片` : "", x.used ? `${x.used} 筆特典會改成不配圖` : ""].filter(Boolean).join("，");
+    const at = this.upLoss(x); let removed = true;
     return this.askDlg({
       title: "拿掉這張照片？", text: `${at ? at + "。" : ""}ImgBB 上的檔案會一起刪掉，不能復原。`,
-      ok: "拿掉", onCancel, onOk: run(async () => { const d = await social<{ removed?: boolean }>("upload-drop", { id: x.id }); return d.removed ? "已拿掉，ImgBB 上也刪了" : "已拿掉；ImgBB 上沒刪成功，請點刪除頁"; }),
+      ok: "拿掉", onCancel, onOk: run(async () => { const d = await social<{ removed?: boolean }>("upload-drop", { id: x.id }); removed = !!d.removed; return removed ? "已拿掉，ImgBB 上也刪了" : "已拿掉；ImgBB 上沒刪成功，請點刪除頁"; }, () => removed),
     });
   }
   async adminBonusView(): Promise<string> {
