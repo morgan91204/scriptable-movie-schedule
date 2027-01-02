@@ -81,6 +81,7 @@ export function adminDemo(films = ["沙丘：第三部", "復仇者聯盟：末�
       if (a && q.op === "hide") a.hidden = !!q.on; if (a && q.op === "clear") delete a.reports; if (a && q.op === "rename") a.name = q.to;
       if (q.op === "app-live") return { ok: true, site: "2026.12.28-2140", app: process.env.LIVE_SAME ? "2026.12.28-2140" : "2026.12.28-0500", run: null, auto: true };
       if (/^list/.test(q.op) && q.op !== "list") return { ok: true, list: [{ code: "demo0001", t: "名稱被檢舉的片單", x: "這裡是介紹，最多兩百字。", nf: 6, n: 3, up: Date.now(), f: [], by: "示範帳號", rep: 2 }, { code: "demo0002", t: "已經隱藏的那一份", nf: 3, n: 0, up: Date.now(), hidden: 1, f: [], by: "示範帳號", rep: 0 }] };
+      if (q.op === "film-can") return { ok: true, found: Object.fromEntries(q.list.map((x) => [x.k, x.k === "神隱少女" ? [] : [{ id: 1290879, t: "10 號艙房的女人", o: "The Woman in Cabin 10", y: 2025, p: "/9oPpcS03a2gcgKE3UYJlpGos7ya.jpg", g: [53], im: true }]])) };
       return { ok: true, list: q.op === "film-audit" ? ["romyandmicheleshighschoolreunion", "10號艙房的女人", "神隱少女"].map((t, i) => ({ k: t, title: t, diary: 3 - i, rated: 3 - i, notes: i, gifts: 0, favs: 0, fest: 0 })) : accounts.filter((x) => x.name && (x.reports || x.hidden)).map((x) => ({ name: x.name, color: x.color, pub: x.pub, hidden: x.hidden, films: x.entries, reports: x.reports || {} })), users: 48, merges: [], marks: { later: [], done: [{ c: "none|有了", k: "有了", t: "有了", name: "有了？！", g: [], p: "", at: Date.now() }] } };
     }
     if (path === "fb") return { ok: true, list: [], open: 2 };

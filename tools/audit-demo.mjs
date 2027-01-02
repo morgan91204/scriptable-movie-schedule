@@ -2,19 +2,20 @@
 const key = (t) => t.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const YR = { "美女與野獸|1991": { id: "tt0101414", y: 1991 }, "美女與野獸|2017": { id: "tt2771200", y: 2017 }, "神隱少女|2001": { id: "tt0245429", y: 2001 }, "神隱少女25周年紀念|2026": { id: "tt0245429", y: 2001 } };
 const C = (id, t, o, y, p, g = [18]) => ({ id, t, o, y, p, g, rt: 110 });
-const FIND = { "10號艙房的女人": [C(1290879, "10 號艙房的女人", "The Woman in Cabin 10", 2025, "/9oPpcS03a2gcgKE3UYJlpGos7ya.jpg", [53])], 有了: [C(1210377, "沒有一頓火鍋解決不了的事", "没有一顿火锅解决不了的事", 2024, "/3phypLODskon1fw3XSq9InwOx7h.jpg"), C(1032239, "有了？！", "有了？！", 2022, "/nupEhsGG5f55Ff4O9pSkgcPEBfx.jpg", [35])], romyandmicheleshighschoolreunion: [] };
+const FIND = { "10號艙房的女人": [C(1290879, "10 號艙房的女人", "The Woman in Cabin 10", 2025, "/9oPpcS03a2gcgKE3UYJlpGos7ya.jpg", [53])], 有了: [C(1210377, "沒有一頓火鍋解決不了的事", "没有一顿火锅解决不了的事", 2024, "/3phypLODskon1fw3XSq9InwOx7h.jpg"), C(1032239, "有了？！", "有了？！", 2022, "/nupEhsGG5f55Ff4O9pSkgcPEBfx.jpg", [35])], romyandmicheleshighschoolreunion: [], 我只剩下勇敢: [C(1866902, "我只剩下勇敢", "我只剩下勇敢", 2027, ""), C(228970, "那時候，我只剩下勇敢", "Wild", 2014, "")] };
 const TT = { tt0101414: C(10020, "美女與野獸", "Beauty and the Beast", 1991, "/eydiEgZV8uHLb7KkqX0K4BQjaGK.jpg"), tt2771200: C(321612, "美女與野獸", "Beauty and the Beast", 2017, "/6GYlyAzf62iGmXX4w0bsEniozES.jpg"), tt0245429: C(129, "神隱少女", "千と千尋の神隠し", 2001, "/qIVSUzgVfg1citQeZdBDGKTinUb.jpg") };
-const IM = { 1290879: "tt7130300", 1032239: "tt24725906", 1210377: "tt29999999" };
+const IM = { 228970: "tt2305051", 1290879: "tt7130300", 1032239: "tt24725906", 1210377: "tt29999999" };
 export function auditDemo(o = {}) {
   const box = {}; for (const k of Object.keys(YR)) { const [name, y] = k.split("|"); (box[y] ||= []).push({ name: name === "神隱少女25周年紀念" ? "神隱少女_25周年紀念" : name, release: `${y}-05-01`, total: 1 }); }
   const R = (title, x) => ({ k: key(title), title, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, ...x });
-  const s = { over: { over: {}, posters: {}, idents: {}, alias: {}, fw: {} }, marks: { later: [], done: [] }, merges: [], calls: [], down: false,
-    rows: o.empty ? [] : [R("美女與野獸", { diary: 11, rated: 11, notes: 3, fids: { tt0101414: 2, tt2771200: 5 }, idn: 7 }), R("神隱少女", { diary: 20, rated: 20, notes: 6, idn: 20 }), R("神隱少女_25周年紀念", { diary: 3, rated: 3, notes: 1 }), R("10號艙房的女人", { diary: 2, rated: 2 }), R("有了", { diary: 1, rated: 1 }), R("Romy and Michele's High School Reunion", { diary: 1, rated: 1, k: "romyandmicheleshighschoolreunion", title: "romyandmicheleshighschoolreunion" }), { ...R("影集", { diary: 2 }), k: "tv:73223", title: "tv:73223" }] };
+  const s = { over: { over: {}, posters: {}, idents: {}, alias: {}, fw: {} }, marks: { later: o.later || [], done: [] }, merges: [], calls: [], down: false,
+    rows: o.empty ? [] : [R("美女與野獸", { diary: 11, rated: 11, notes: 3, fids: { tt0101414: 2, tt2771200: 5 }, idn: 7 }), R("神隱少女", { diary: 20, rated: 20, notes: 6, idn: 20 }), R("神隱少女_25周年紀念", { diary: 3, rated: 3, notes: 1 }), R("10號艙房的女人", { diary: 2, rated: 2 }), R("有了", { diary: 1, rated: 1 }), R("Romy and Michele's High School Reunion", { diary: 1, rated: 1, k: "romyandmicheleshighschoolreunion", title: "romyandmicheleshighschoolreunion" }), R("我只剩下勇敢", { favs: 2 }), { ...R("影集", { diary: 2 }), k: "tv:73223", title: "tv:73223" }] };
   const files = { "ratings-years.json": { ratings: YR }, "boxoffice-years.json": { years: box }, "boxoffice.json": { list: [] }, "community10.json": { movies: {} }, "meta.json": { updated: Date.now(), movies: {}, cbTodo: o.empty ? [] : ["魔戒三部曲馬拉松場"] } };
   const N = { entries: 0, gifts: 0, both: 0, favs: 0, votes: 0, notes: 0 };
   const users = (q) => {
     if (s.down) return { error: "伺服器暫時沒有回應" };
     if (q.op === "film-audit") return { ok: true, users: 48, list: s.rows, merges: s.merges, late: [], marks: s.marks };
+    if (q.op === "film-can") return { ok: true, found: Object.fromEntries(q.list.map((x) => [x.k, (x.t.map((t) => FIND[t]).find((l) => l && l.length) || []).map((c) => ({ ...c, im: !!IM[c.id] }))])) };
     if (q.op === "audit-mark") { const m = s.marks; if (q.later) { m.later = m.later.filter((c) => c !== q.later); if (q.on) m.later.unshift(q.later); } else if (q.add) { m.later = m.later.filter((c) => c !== q.add.c); m.done.unshift(q.add); } else m.done = m.done.filter((d) => d.c !== q.drop); return { ok: true, marks: m }; }
     if (q.op === "fid-apply") return { ok: true, entries: 0, gifts: 0, favs: 0, list: [] };
     if (q.op === "film-move") {

@@ -8,7 +8,7 @@ import { evNote, evPlan, evRows, evScope } from "./push-ev.js";
 import { monthPushLine } from "./month.js";
 import { noTv, okShows } from "../tools/tv-core.mjs";
 import { tvDue } from "./tv.js";
-import { social, wipeRows, noteOf, filmFresh, filmLate, tmdbSweep, holdFlush, growth, usageMore, adminCards, filmNames, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
+import { social, filmCan, wipeRows, noteOf, filmFresh, filmLate, tmdbSweep, holdFlush, growth, usageMore, adminCards, filmNames, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
 //   open  開放場次了：片單上出現這部片（之前沒有）
@@ -910,6 +910,7 @@ export class PushHub {
     }
     if (path === "/mac/tv-due") return json({ ok: true, list: tvDue(this.state.storage.sql) }); // 評分流程要查分數的影集（tools/tv-ratings.mjs）
     if (path === "/mac/testers") return this.testersPut(await req.json().catch(() => null));
+    if (path === "/mac/can") { const b = await req.json().catch(() => null); return json(await filmCan(this.env, this.state.storage.sql, b && b.list)); } // 待處理通知算「認不出來的有沒有得選」（tools/todo.mjs）
     if (path === "/mac/todo") {
       let b = null; try { b = await req.json(); } catch (_) {}
       if (!b || !Array.isArray(b.items) || b.items.length > 2000) return json({ error: "bad" }, 400);
@@ -1381,6 +1382,7 @@ export class PushHub {
         const { out, users } = await this.auditRows();
         return json({ ok: true, users, list: Object.values(out), marks: (await this.state.storage.get("audit-mark")) || { later: [], done: [] }, merges: mergeLogList(this.state.storage.sql), late: (await this.state.storage.get("tmdb-late")) || [] });
       }
+      if (path === "/sync/users" && b.body && b.body.op === "film-can") return json(await filmCan(this.env, this.state.storage.sql, b.body.list)); // 認不出來的片現在有沒有得選
       if (path === "/sync/users" && b.body && b.body.op === "audit-mark") return this.auditMark(b.body);
       if (path === "/sync/users") return socialAdmin(this, b.body || {});
       // 用 QR Code 登入的電腦只能看名單：能加人的話，12 小時的期限就擋不住了
@@ -2485,6 +2487,11 @@ export async function handleMac(req, env, path) {
     if (req.method !== "POST") return json({ error: "method" }, 405);
     const body = await readMax(req, 50000);
     return body ? hub.fetch(new Request("https://hub/mac/zero", { method: "POST", body })) : tooLarge();
+  }
+  if (sub === "/mac/can") {
+    if (req.method !== "POST") return json({ error: "method" }, 405);
+    const body = await readMax(req, 20000);
+    return body ? hub.fetch(new Request("https://hub/mac/can", { method: "POST", body })) : tooLarge();
   }
   if (sub === "/mac/todo") {
     if (req.method !== "POST") return json({ error: "method" }, 405);

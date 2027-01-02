@@ -125,6 +125,7 @@
     atDayLive: () => atDayLive,
     atYearHint: () => atYearHint,
     audioTwin: () => audioTwin,
+    auditCands: () => auditCands,
     auditIdents: () => auditIdents,
     auditMoves: () => auditMoves,
     auditPlan: () => auditPlan,
@@ -309,6 +310,7 @@
     findListedMovie: () => findListedMovie,
     findShowtimes: () => findShowtimes,
     findShowtimesMulti: () => findShowtimesMulti,
+    findTries: () => findTries,
     fmt: () => fmt,
     fmtShow: () => fmtShow,
     foldFormatTitles: () => foldFormatTitles,
@@ -8444,22 +8446,24 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (r.status !== 200 || !r.data) throw new Error("暫時查不到，請稍後再試，或改用自己勾選");
     return r.data.list || [];
   }
-  async function findGenreCandidatesFor(title, en = "", year = "") {
-    const base = baseTitle(origTitle(title));
-    const head = base.split(/[【〈《\[]|\s[-－–]\s?|[-－–]{1}(?=[^\d])/)[0] || "";
-    const tries = [];
+  function findTries(title) {
+    const base = baseTitle(origTitle(title)), head = base.split(/[【〈《\[]|\s[-－–]\s?|[-－–]{1}(?=[^\d])/)[0] || "", tries = [];
     for (const t of [...searchTitles(title), head, head.replace(/劇場版|電影版/g, " ")]) {
       const x = t.replace(/\s+/g, " ").trim();
       if (x.length >= 2 && tries.indexOf(x) < 0) tries.push(x);
     }
     if (!tries.length && base.trim()) tries.push(base.trim());
+    return tries.slice(0, 4);
+  }
+  async function findGenreCandidatesFor(title, en = "", year = "") {
+    const tries = findTries(title);
     let first = true;
-    for (const q of tries.slice(0, 4)) {
+    for (const q of tries) {
       const list = await findGenreCandidates(q, first ? en : "", year);
       first = false;
       if (list.length) return { list, q };
     }
-    return { list: [], q: tries[0] || base };
+    return { list: [], q: tries[0] || baseTitle(origTitle(title)) };
   }
   var catalogMem = null;
   function catalogStore() {
@@ -8788,7 +8792,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (/〔\d{4}〕$/.test(k) || multi.some((f) => alias[f] !== void 0)) return [];
     return multi.filter((f) => (id && id.years || {})[f]);
   }
-  async function auditPlan(rows) {
+  function auditCands(title, list) {
+    const k = communityKey(title), same = list.filter((c) => communityKey(c.t) === k || !!c.o && communityKey(c.o) === k);
+    if (!(same.length ? same : list).some((c) => c.im)) return null;
+    return { cands: [...same, ...list.filter((c) => same.indexOf(c) < 0)], ...same.length === 1 ? { sure: same[0] } : {} };
+  }
+  async function auditPlan(rows, find) {
     const row = (r) => ({ diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, ...r });
     const list = rows.filter((r) => !isTv(r.k) && !isTv(r.title)).map(row);
     const moves = await auditMoves();
@@ -8801,7 +8810,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const got = (r) => ids[r.title] || { id: "", src: "" };
     const size = (r) => r.diary + r.gifts + r.favs + (r.pub ? 1 : 0);
     const items = [], base = { fid: "", fids: [], multi: [], years: {} };
-    for (const r of list.slice().sort((a, b) => size(b) - size(a))) if (!got(r).id && !isMono(r.title) && !comboIs(r.title)) items.push({ ...base, code: `none|${r.k}`, kind: "none", title: r.title, row: r });
+    const none = list.filter((r) => !got(r).id && !isMono(r.title) && !comboIs(r.title)).sort((a, b) => size(b) - size(a)), wait = [], found = {};
+    for (let i = 0; i < none.length; i += 9) await Promise.all([0, 3, 6].map((j) => none.slice(i + j, i + j + 3)).filter((p) => p.length).map(async (p) => {
+      Object.assign(found, await find(p.map((r) => ({ k: r.k, t: findTries(r.title) }))).catch(() => ({})));
+    }));
+    for (const r of none) {
+      const l = found[r.k], c = l ? auditCands(r.title, l) : null;
+      if (c) items.push({ ...base, code: `none|${r.k}`, kind: "none", title: r.title, row: r, ...c });
+      else wait.push({ row: r, ok: !!l });
+    }
     const groups = {};
     for (const r of [...list, ...idle]) if (got(r).id) (groups[got(r).id] ||= []).push(r);
     for (const id of Object.keys(groups)) {
@@ -8816,10 +8833,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     fixListRelease(await loadMeta().catch(() => null));
     for (const t of comboTodo()) items.push({ ...base, code: `combo|${communityKey(t)}`, kind: "combo", title: t, row: row({ k: communityKey(t), title: t }) });
     const seen = /* @__PURE__ */ new Set();
-    return { list, ids, moves, items: items.filter((x) => !seen.has(x.code) && !!seen.add(x.code)) };
+    return { list, ids, moves, wait, items: items.filter((x) => !seen.has(x.code) && !!seen.add(x.code)) };
   }
-  async function auditTodo(list) {
-    return (await auditPlan(list)).items.flatMap((x) => x.kind === "combo" ? [] : x.kind === "split" ? x.fids.map((f) => `${x.code}|${f}`) : [x.code]);
+  async function auditTodo(list, find) {
+    return (await auditPlan(list, find)).items.flatMap((x) => x.kind === "combo" ? [] : x.kind === "split" ? x.fids.map((f) => `${x.code}|${f}`) : [x.code]);
   }
   async function auditRatedKeys() {
     const r = await platform().fetchText(`${COMMUNITY_SUMMARY_URL}?t=${Math.floor(Date.now() / 6e5)}`, { accept: "application/json" });
@@ -10052,7 +10069,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.02-1427",
+    version: "2027.01.02-1440",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

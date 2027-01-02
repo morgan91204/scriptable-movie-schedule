@@ -39,11 +39,11 @@ async function start(name, o = {}, w = 390, scheme = "light", fs1 = 0) {
 }
 const full = (w, scheme, size) => async () => {
   const t = await start(`${w} ${scheme}${size || ""}`, {}, w, scheme, size), { s, p, ok, see, btn, shot } = t;
-  await see("第一頁寫有幾件，影集不算", "有 6 件要確認"); await p.waitForTimeout(600); await shot("1home");
-  await btn("開始確認"); await see("同一件先問", "還有 6 件");
+  await see("第一頁寫有幾件，影集不算", "有 5 件要確認"); await p.waitForTimeout(600); await shot("1home");
+  await btn("開始確認"); await see("同一件先問", "還有 5 件");
   const q = async () => (await p.locator("#root h1").innerText()), seen = {};
   // 照出現的順序一件一件答
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 5; i++) {
     const h = await q(), body = await t.text();
     if (/10號艙房的女人/.test(body)) {
       await shot("2who"); await btn("是這一部"); ok("認定：記下編號", await p.waitForFunction(() => /認定是《10 號艙房的女人》/.test(document.querySelector("#root").innerText)).then(() => s.over.idents["10號艙房的女人"]?.id === "tt7130300" && s.marks.done.length === 1), s.calls);
@@ -51,7 +51,7 @@ const full = (w, scheme, size) => async () => {
       await see("復原後還是 10 號艙房", "10號艙房的女人"); await btn("是這一部"); seen.who = 1;
     } else if (/片友寫的片名：有了/.test(body) || /《有了》/.test(h)) {
       ok("片名一樣的排在前面，不是拿搜尋的第一筆", /有了？！/.test(body), body.slice(0, 200)); await btn("不是這部"); await see("列出其他的", "沒有一頓火鍋解決不了的事"); await shot("4more"); await btn("先放著"); seen.later = 1;
-    } else if (/romyand/.test(body)) { ok("找不到：請人換寫法", /用這個片名找不到/.test(body), body.slice(0, 200)); await shot("5none"); await btn("先放著"); seen.none = 1;
+    } else if (/romyand|勇敢/.test(body)) { seen.none = 1;
     } else if (/同一部電影嗎/.test(h)) {
       await shot("6merge"); await btn("不是同一部"); await see("不是同一部：問哪一個認錯", "哪一個認錯了？"); await shot("7wrong"); await btn("先不要");
       await btn("同一部，放在一起"); await see("先問、寫會搬幾筆和備份時間", "備份過"); await shot("8ask"); ok("按確定之前沒有搬", !s.calls.some((c) => /^merge/.test(c)), s.calls);
@@ -63,18 +63,19 @@ const full = (w, scheme, size) => async () => {
     } else if (/連映場/.test(h)) { await shot("11combo"); await btn("先放著"); seen.combo = 1; }
     await p.waitForTimeout(350);
   }
-  ok("六件都出現過", Object.keys(seen).length === 6, seen);
-  await see("回到清單", "只剩先放著的"); await p.waitForTimeout(500); await shot("12left"); ok("先放著的記在伺服器", s.marks.later.length === 3, s.marks.later);
+  ok("五件都出現過，沒得選的不問", Object.keys(seen).length === 5 && !seen.none, seen);
+  await see("回到清單", "只剩先放著的"); await p.waitForTimeout(500); await shot("12left"); ok("先放著的記在伺服器", s.marks.later.length === 2, s.marks.later);
   await p.locator("#root .item", { hasText: "處理過的" }).click(); await see("處理過的", "認定是《10 號艙房的女人》"); await shot("13done");
   await p.locator("#root .item", { hasText: "放進《神隱少女》" }).locator(".act").click(); await see("復原先問", "會搬回去的"); await shot("14undo"); await p.locator(".dlg .ok").click(); await p.waitForTimeout(700); ok("復原合併", s.calls.includes("unmerge tt0245429 神隱少女→神隱少女25周年紀念"), s.calls);
   await p.locator("#root .bar .back").click(); await see("復原的又列出來", "有 1 件要確認");
-  await p.locator("#root .item", { hasText: "統計和明細" }).click(); await see("統計", "片友有資料的片"); await shot("15stat"); await t.done();
+  await p.locator("#root .item", { hasText: "統計和明細" }).click(); await see("統計", "片友有資料的片"); await see("沒得選的列在這裡", "現在認定不了的（2）"); ok("兩種都在：找不到的、還沒有 IMDb 編號的", /romyand/.test(await t.text()) && /我只剩下勇敢/.test(await t.text())); await shot("15stat"); await t.done();
 };
 const jobs = [full(390, "light"), full(320, "light"), full(390, "dark"), full(1280, "light"), full(320, "light", 1.5),
-  async () => { const t = await start("沒備份", { noBackup: true }); await t.see("清單", "有 6 件"); await t.p.locator("#root .item", { hasText: "是同一部電影嗎" }).click(); await t.btn("同一部，放在一起"); await t.see("今天沒備份不能搬", "今天還沒備份"); await t.shot("16nobackup"); await t.btn("知道了"); await t.p.waitForTimeout(300); t.ok("沒有搬", !t.s.calls.length, t.s.calls); await t.done(); },
-  async () => { const t = await start("都記成同一部"); await t.see("清單", "有 6 件"); await t.p.locator("#root .item", { hasText: "要分開嗎" }).click(); await t.btn("都在寫同一部"); await t.p.locator(".dlg button", { hasText: "2017" }).click(); await t.see("寫幾筆", "會改記成這一部"); await t.shot("17retag"); await t.btn("改記"); await t.see("好了", "都記成 2017 年的了"); t.ok("先改記、再把另一部分出去", JSON.stringify(t.s.calls) === JSON.stringify(["retag tt0101414 美女與野獸→美女與野獸 tt2771200", "split tt0101414 美女與野獸→美女與野獸〔1991〕"]), t.s.calls); await t.done(); },
+  async () => { const t = await start("沒備份", { noBackup: true }); await t.see("清單", "有 5 件"); await t.p.locator("#root .item", { hasText: "是同一部電影嗎" }).click(); await t.btn("同一部，放在一起"); await t.see("今天沒備份不能搬", "今天還沒備份"); await t.shot("16nobackup"); await t.btn("知道了"); await t.p.waitForTimeout(300); t.ok("沒有搬", !t.s.calls.length, t.s.calls); await t.done(); },
+  async () => { const t = await start("都記成同一部"); await t.see("清單", "有 5 件"); await t.p.locator("#root .item", { hasText: "要分開嗎" }).click(); await t.btn("都在寫同一部"); await t.p.locator(".dlg button", { hasText: "2017" }).click(); await t.see("寫幾筆", "會改記成這一部"); await t.shot("17retag"); await t.btn("改記"); await t.see("好了", "都記成 2017 年的了"); t.ok("先改記、再把另一部分出去", JSON.stringify(t.s.calls) === JSON.stringify(["retag tt0101414 美女與野獸→美女與野獸 tt2771200", "split tt0101414 美女與野獸→美女與野獸〔1991〕"]), t.s.calls); await t.done(); },
+  async () => { const t = await start("以前只能先放著的", { later: ["none|我只剩下勇敢", "none|有了"] }); await t.see("清單", "有 4 件"); await t.p.waitForTimeout(500); t.ok("沒得選的拿掉先放著的記號，別的留著", JSON.stringify(t.s.marks.later) === JSON.stringify(["none|有了"]), t.s.marks.later); await t.done(); },
   async () => { const t = await start("沒有事", { empty: true }); await t.see("空的", "都確認完了"); await t.shot("18empty"); t.s.down = true; await t.p.reload(); await t.see("讀不到就說讀不到", "伺服器暫時沒有回應"); await t.shot("19fail"); t.s.down = false; await t.btn("重試"); await t.see("重試", "都確認完了"); await t.done(); },
-  async () => { const t = await start("別人又改認過"); await t.see("清單", "有 6 件"); await t.p.locator("#root .item", { hasText: "10號艙房" }).click(); await t.btn("是這一部"); await t.see("好了", "認定是《10 號艙房的女人》"); t.s.over.idents["10號艙房的女人"] = { id: "tt7777777" }; await t.btn("復原"); await t.p.waitForTimeout(800); t.ok("不蓋掉後來更正的", t.s.over.idents["10號艙房的女人"].id === "tt7777777" && !t.s.calls.some((c) => /^ident-set/.test(c)), t.s.calls); await t.done(); },
-  async () => { const t = await start("自己找"); await t.see("清單", "有 6 件"); await t.p.locator("#root .item", { hasText: "romyand" }).click(); await t.btn("用別的片名找"); await t.see("開找片頁", "修正資料"); await t.p.locator("#root .bar .back").click(); await t.see("返回回到那一件", "romyand"); await t.done(); }];
+  async () => { const t = await start("別人又改認過"); await t.see("清單", "有 5 件"); await t.p.locator("#root .item", { hasText: "10號艙房" }).click(); await t.btn("是這一部"); await t.see("好了", "認定是《10 號艙房的女人》"); t.s.over.idents["10號艙房的女人"] = { id: "tt7777777" }; await t.btn("復原"); await t.p.waitForTimeout(800); t.ok("不蓋掉後來更正的", t.s.over.idents["10號艙房的女人"].id === "tt7777777" && !t.s.calls.some((c) => /^ident-set/.test(c)), t.s.calls); await t.done(); },
+  async () => { const t = await start("自己找"); await t.see("清單", "有 5 件"); await t.p.locator("#root .item", { hasText: "有了" }).click(); await t.btn("不是這部"); await t.btn("用別的片名找"); await t.see("開找片頁", "修正資料"); await t.p.locator("#root .bar .back").click(); await t.see("返回回到那一件", "《有了》是哪一部"); await t.p.locator("#root .bar .back").click(); await t.p.locator("#root .item", { hasText: "統計和明細" }).click(); await t.p.locator("#root .item", { hasText: "romyand" }).last().click(); await t.see("沒得選的也能自己找", "修正資料"); await t.done(); }];
 const q = process.env.ONLY ? [jobs[+process.env.ONLY]] : jobs.slice(); await Promise.all(Array.from({ length: 4 }, async () => { while (q.length) { const j = q.shift(); try { await j(); } catch (e) { bad++; console.log("✗ 沒跑完", e.message.slice(0, 400)); } } }));
 await b.close(); srv.close(); console.log(bad ? `✗ ${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);

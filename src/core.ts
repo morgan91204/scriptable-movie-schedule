@@ -7650,21 +7650,24 @@ export async function findGenreCandidates(q: string, en = "", year = ""): Promis
   if (r.status !== 200 || !r.data) throw new Error("暫時查不到，請稍後再試，或改用自己勾選");
   return (r.data.list || []) as GenreCandidate[];
 }
+/** 找 TMDB 時要試的幾種片名寫法（最多 4 種） */
+export function findTries(title: string): string[] {
+  const base = baseTitle(origTitle(title)), head = base.split(/[【〈《\[]|\s[-－–]\s?|[-－–]{1}(?=[^\d])/)[0] || "", tries: string[] = [];
+  for (const t of [...searchTitles(title), head, head.replace(/劇場版|電影版/g, " ")]) { const x = t.replace(/\s+/g, " ").trim(); if (x.length >= 2 && tries.indexOf(x) < 0) tries.push(x); }
+  if (!tries.length && base.trim()) tries.push(base.trim()); // 一個字的片名（《逃》）：照整個片名找
+  return tries.slice(0, 4);
+}
 /** 用這部片的片名找 TMDB 候選：完整片名找不到時，換比較短的寫法再找（去括號、去「劇場版」、只留【】或副標前面那一段），最多試 4 種。
  *  回傳找到的候選和實際用的關鍵字；都找不到就是空的 */
 export async function findGenreCandidatesFor(title: string, en = "", year = ""): Promise<{ list: GenreCandidate[]; q: string }> {
-  const base = baseTitle(origTitle(title));
-  const head = base.split(/[【〈《\[]|\s[-－–]\s?|[-－–]{1}(?=[^\d])/)[0] || "";
-  const tries: string[] = [];
-  for (const t of [...searchTitles(title), head, head.replace(/劇場版|電影版/g, " ")]) { const x = t.replace(/\s+/g, " ").trim(); if (x.length >= 2 && tries.indexOf(x) < 0) tries.push(x); }
-  if (!tries.length && base.trim()) tries.push(base.trim()); // 一個字的片名（《逃》）：照整個片名找
+  const tries = findTries(title);
   let first = true;
-  for (const q of tries.slice(0, 4)) {
+  for (const q of tries) {
     const list = await findGenreCandidates(q, first ? en : "", year);
     first = false;
     if (list.length) return { list, q };
   }
-  return { list: [], q: tries[0] || base };
+  return { list: [], q: tries[0] || baseTitle(origTitle(title)) };
 }
 // ── 片庫：場次、票房資料裡沒有的片，使用者從 TMDB 搜尋結果點開時才建檔（存在網頁版伺服器），建了就固定。
 //    之後這個片名的海報、類別、評分、簡介都照建檔的那一部走，不再用片名猜。優先順序排在管理員認定和資料流程之後。
@@ -7981,11 +7984,21 @@ export function splitFids(k: string, id: AuditIdent | undefined, alias: Record<s
 /** 「確認電影」（以前叫電影編號盤點）：有使用者資料的一部片（diary 看過、gifts 特典、favs 收藏…是筆數；cc = 今天幾間影城在演，pub = 只有匿名評分） */
 export interface AuditRow { k: string; title: string; diary: number; rated: number; notes: number; gifts: number; favs: number; fest: number; idn?: number; tmp?: number; tmpAt?: number; pub?: number; cc?: number; fids?: Record<string, number> /* 紀錄上記的正式編號 → 筆數 */ }
 /** 等管理員回答的一件事。code 是代號（先放著的清單記的就是它）：none|片名鍵（這是哪一部）、merge|舊鍵|新鍵（是不是同一部）、split|片名鍵（同名的要不要分開）、combo|片名鍵（連映場放哪幾部） */
-export interface AuditItem { code: string; kind: "none" | "merge" | "split" | "combo"; title: string; row: AuditRow; to?: AuditRow /* merge：併到哪一筆 */; fid: string /* merge：共同的編號 */; fids: string[] /* split：可以分出去的編號 */; multi: string[] /* split：全部的編號 */; years: Record<string, number> /* split：編號 → 台灣上映年 */ }
-export interface AuditPlan { list: AuditRow[]; items: AuditItem[]; ids: Record<string, AuditIdent>; moves: { fw: Record<string, string>; alias: Record<string, string> } }
+export interface AuditItem { code: string; kind: "none" | "merge" | "split" | "combo"; title: string; row: AuditRow; to?: AuditRow /* merge：併到哪一筆 */; fid: string /* merge：共同的編號 */; fids: string[] /* split：可以分出去的編號 */; multi: string[] /* split：全部的編號 */; years: Record<string, number> /* split：編號 → 台灣上映年 */; cands?: AuditCand[] /* none：TMDB 上可能的幾部，片名一樣的在前 */; sure?: AuditCand /* none：片名一樣的只有這一部 */ }
+/** 認片的候選：im = TMDB 上有沒有記 IMDb 編號（沒有的認定不了，評分也抓不到） */
+export interface AuditCand extends GenreCandidate { im?: boolean }
+/** 請伺服器一次找幾部的候選（網頁走管理員的 film-can、資料流程走 /mac/can）；null = 這次沒查到，不當成沒有 */
+export type AuditFinder = (list: { k: string; t: string[] }[]) => Promise<Record<string, AuditCand[] | null>>;
+/** 認不出來的這一部，現在有沒有得選：片名一樣的至少一部有 IMDb 編號；沒有片名一樣的，看其他候選。沒得選就先不問（使用者定的，2027-01-02） */
+export function auditCands(title: string, list: AuditCand[]): { cands: AuditCand[]; sure?: AuditCand } | null {
+  const k = communityKey(title), same = list.filter((c) => communityKey(c.t) === k || (!!c.o && communityKey(c.o) === k));
+  if (!(same.length ? same : list).some((c) => c.im)) return null;
+  return { cands: [...same, ...list.filter((c) => same.indexOf(c) < 0)], ...(same.length === 1 ? { sure: same[0] } : {}) };
+}
+export interface AuditPlan { list: AuditRow[]; items: AuditItem[]; wait: { row: AuditRow; ok: boolean /* false = 這次沒查到 */ }[] /* 認不出來、但現在沒得選的：不問、不通知，列在統計和明細 */; ids: Record<string, AuditIdent>; moves: { fw: Record<string, string>; alias: Record<string, string> } }
 /** 現在有哪些要管理員回答的。頁面、紅點、待處理通知（tools/todo.mjs）都用這一份，不各自算。讀不到就丟錯，不可以用空的算。
  *  rows = 網頁伺服器盤點出來有使用者資料的片 */
-export async function auditPlan(rows: (Partial<AuditRow> & { k: string; title: string })[]): Promise<AuditPlan> {
+export async function auditPlan(rows: (Partial<AuditRow> & { k: string; title: string })[], find: AuditFinder): Promise<AuditPlan> {
   const row = (r: Partial<AuditRow> & { k: string; title: string }): AuditRow => ({ diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, ...r });
   const list = rows.filter((r) => !isTv(r.k) && !isTv(r.title)).map(row); // 影集本來就沒有電影編號
   const moves = await auditMoves(); // 先後不能對調：認片要用剛拿到的認定
@@ -8000,7 +8013,9 @@ export async function auditPlan(rows: (Partial<AuditRow> & { k: string; title: s
   const got = (r: AuditRow) => ids[r.title] || ({ id: "", src: "" } as AuditIdent);
   const size = (r: AuditRow) => r.diary + r.gifts + r.favs + (r.pub ? 1 : 0);
   const items: AuditItem[] = [], base = { fid: "", fids: [], multi: [], years: {} };
-  for (const r of list.slice().sort((a, b) => size(b) - size(a))) if (!got(r).id && !isMono(r.title) && !comboIs(r.title)) items.push({ ...base, code: `none|${r.k}`, kind: "none", title: r.title, row: r });
+  const none = list.filter((r) => !got(r).id && !isMono(r.title) && !comboIs(r.title)).sort((a, b) => size(b) - size(a)), wait: AuditPlan["wait"] = [], found: Record<string, AuditCand[] | null> = {};
+  for (let i = 0; i < none.length; i += 9) await Promise.all([0, 3, 6].map((j) => none.slice(i + j, i + j + 3)).filter((p) => p.length).map(async (p) => { Object.assign(found, await find(p.map((r) => ({ k: r.k, t: findTries(r.title) }))).catch(() => ({}))); })); // 一次 3 部：伺服器每個請求能連出去的次數有限
+  for (const r of none) { const l = found[r.k], c = l ? auditCands(r.title, l) : null; if (c) items.push({ ...base, code: `none|${r.k}`, kind: "none", title: r.title, row: r, ...c }); else wait.push({ row: r, ok: !!l }); }
   const groups: Record<string, AuditRow[]> = {};
   for (const r of [...list, ...idle]) if (got(r).id) (groups[got(r).id] ||= []).push(r);
   for (const id of Object.keys(groups)) {
@@ -8013,11 +8028,11 @@ export async function auditPlan(rows: (Partial<AuditRow> & { k: string; title: s
   fixListRelease(await loadMeta().catch(() => null)); // 連映的清單在 meta.json：片單沒讀到時也要有
   for (const t of comboTodo()) items.push({ ...base, code: `combo|${communityKey(t)}`, kind: "combo", title: t, row: row({ k: communityKey(t), title: t }) });
   const seen = new Set<string>();
-  return { list, ids, moves, items: items.filter((x) => !seen.has(x.code) && !!seen.add(x.code)) };
+  return { list, ids, moves, wait, items: items.filter((x) => !seen.has(x.code) && !!seen.add(x.code)) };
 }
 /** 資料流程用（tools/todo.mjs）：等管理員處理的項目，一項一個代號。同名的兩部照舊一個編號一項（split|片名鍵|編號），以前通知過的才不會再通知一次；連映場由 todo.mjs 自己照 meta.json 加 */
-export async function auditTodo(list: (Partial<AuditRow> & { k: string; title: string })[]): Promise<string[]> {
-  return (await auditPlan(list)).items.flatMap((x) => (x.kind === "combo" ? [] : x.kind === "split" ? x.fids.map((f) => `${x.code}|${f}`) : [x.code]));
+export async function auditTodo(list: (Partial<AuditRow> & { k: string; title: string })[], find: AuditFinder): Promise<string[]> {
+  return (await auditPlan(list, find)).items.flatMap((x) => (x.kind === "combo" ? [] : x.kind === "split" ? x.fids.map((f) => `${x.code}|${f}`) : [x.code]));
 }
 /** 盤點用：評分伺服器公開總表裡有評分的片名鍵 */
 export async function auditRatedKeys(): Promise<string[]> {

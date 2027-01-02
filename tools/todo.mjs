@@ -36,7 +36,8 @@ try {
     if (r.status !== 200) { console.log(`待處理通知：伺服器回應 ${r.status}，略過`); process.exit(0); }
     list = (await r.json()).list || [];
   }
-  const items = await core.auditTodo(list);
+  const find = async (q) => { const r = await fetch(`${API}/can`, { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ list: q }), signal: AbortSignal.timeout(30000) }); if (r.status !== 200) throw new Error(`伺服器回應 ${r.status}`); return (await r.json()).found || {}; }; // 認不出來的：TMDB 上有得選的才通知
+  const items = await core.auditTodo(list, find);
   let cb = [];
   try { cb = (JSON.parse(fs.readFileSync(metaPath, "utf8")).cbTodo || []).map((t) => `combo|${core.communityKey(t)}`); } catch (_) {}
   // TMDB 的資料滿 150 天還沒重查成功的（tools/tmdb-fresh.mjs）：滿 175 天會拿掉，先列給管理員看
