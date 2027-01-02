@@ -4437,8 +4437,9 @@ class App {
   }
   /** 把帳號的片單和社交資料刪乾淨（伺服器一次處理 20 筆，送到沒有為止） */
   async wipeSocial(): Promise<void> {
+    this.quickForget(); // 先清：中間有一次失敗，也不會之後又送回去
     for (let i = 0; i < 200; i++) { const r = await social<{ left: number }>("wipe"); if (!r.left) break; }
-    forgetMyVotes(); this.listsForget(); this.quickForget();
+    forgetMyVotes(); this.listsForget();
     this.diaryMem = null; this.meMem = null; this.meKeep(null); this.feedMem = this.postsMem = null; // 設定頁的帳號卡、動態也要重讀，不然還顯示刪掉前的暱稱
     this.hasProfile = false;
   }
@@ -4676,7 +4677,7 @@ class App {
     );
   }
   // ── 加入片單：電影頁、快速紀錄共用的面板。打勾就存，可以同時放進好幾份（使用者定的，2027-01-02；docs/rules/record.md）──
-  la: { t: string; f: ListFilm | null; rows: { code: string; t: string; nf: number; priv?: number; on?: number }[] | null; err: string; add: boolean; priv: boolean; nm: string; busy: boolean; tag: boolean /* 標出公開的（快速紀錄選了只有自己看得到） */; fid: string } | null = null;
+  la: { t: string; f: ListFilm | null; rows: { code: string; t: string; nf: number; priv?: number; on?: number }[] | null; err: string; add: boolean; priv: boolean; nm: string; busy: boolean; tag: boolean /* 標出公開的（快速紀錄選了只有自己看得到） */; pv?: boolean /* 這部片自己設成只有自己看得到 */; fid: string } | null = null;
   async openListAdd(title: string, release?: string | null, fid = "", o: { priv?: boolean; tag?: boolean } = {}): Promise<void> {
     if (!signedIn()) { this.recLogin(); return; }
     const me = this.meNow() || (await social<NonNullable<App["meMem"]>["data"]>("me").catch(() => null));
@@ -4689,7 +4690,8 @@ class App {
     a.err = "";
     try {
       if (!a.f) a.f = await listFilmOf(a.t, release, a.fid || undefined);
-      a.rows = (await social<{ list: NonNullable<typeof a.rows> }>("lists", { has: a.f })).list || [];
+      const f = a.f, [r, pv] = await Promise.all([social<{ list: NonNullable<typeof a.rows> }>("lists", { has: f }), social<{ pv: string[] }>("list-priv", { films: [f] }).then((x) => !!(x.pv || []).length, () => false)]);
+      a.rows = r.list || []; a.pv = pv;
       if (!a.rows.length) a.add = true;
     } catch (e) { a.err = isOffline(e) ? `${OFFLINE}。` : "片單暫時讀不到。"; }
   }
@@ -4723,11 +4725,12 @@ class App {
     return this.filtSheet("film.list", "加入片單", (
       <>
         <p class="hint">{esc(title)}</p>
+        {a.pv ? <p class="hint">這部片你設成只有自己看得到，放進公開的片單，別人就會在片單裡看到它。</p> : null}
         {a.err ? <><p class="hint why">{a.err}</p><button class="btn secondary" onTap={() => this.listAddRead(a)}>重試</button></>
           : !a.rows ? <p class="hint">讀取中…</p> : (
           <>
             {a.rows.length || !a.add ? <Section>
-              {a.rows.map((l) => <Item check={!!l.on} chevron={false} title={l.t} subtitle={[`${l.nf} 部`, l.priv ? "只有自己看得到" : a.tag ? "公開" : ""].filter(Boolean).join("・")} onTap={() => { void this.listAddTap(a, l); }} />)}
+              {a.rows.map((l) => <Item check={!!l.on} chevron={false} title={l.t} subtitle={[`${l.nf} 部`, l.priv ? "只有自己看得到" : a.tag || a.pv ? "公開" : ""].filter(Boolean).join("・")} onTap={() => { void this.listAddTap(a, l); }} />)}
               {a.add || a.rows.length >= LIST_MAX ? null : <Item icon="＋" title="新增片單" accent chevron={false} onTap={() => { a.add = true; }} />}
             </Section> : null}
             {a.add ? <div class="la-new">
@@ -4775,6 +4778,7 @@ class App {
   quickKeep(now = false): void {
     const G = globalThis as any, T = this.qkT, go = () => { T.fav = 0; saveSettings(this.settings); this.pushSync(); };
     if (T.fav) G.clearTimeout(T.fav); else if (now) return;
+    if (!now) platform().saveSettingsJSON(JSON.stringify(this.settings, null, 1)); // 這台馬上存（按完就關掉也在），只有上傳等停手
     if (now) go(); else T.fav = G.setTimeout(go, 3000);
   }
   quickShown(add?: string): string[] {
@@ -4901,7 +4905,7 @@ class App {
       const a = v.qkop || "", f = s.films[s.i]; // 滑動不會重畫 App：現在是哪一部要當場看
       if (a === "list" && f) return this.openListAdd(f.t, `${f.y}-01-01`, f.i, { priv: s.priv, tag: s.priv });
       if (a === "ask-watch" || a === "ask-rate") { s.ask = a === "ask-watch" ? "watch" : "rate"; return; }
-      if (a === "mine" && f) { s.rating = false; this.go(() => this.entryView(f.t), "讀取中…"); return; }
+      if (a === "mine" && f) { s.rating = false; const hit = await this.myEntry(dataKey(f.t, `${f.y}-01-01`)).catch(() => undefined); this.go(() => this.entryView(f.t, hit || undefined), "讀取中…"); return; }
       if (a === "done") return this.quickLeave(true);
       if (a === "back") return this.quickLeave();
     };
@@ -10295,7 +10299,7 @@ class App {
       this.settings[k] = Date.now(); saveSettings(this.settings);
     }, 900);
   }
-  outAsk = false; outSure = false;
+  outAsk = false; outSure = 0;
   /** 同步頁的「其他裝置」 */
   devicesSection(): string {
     const sy = this.sync(), pc = this.isPhone() && !(this.syncWho && this.syncWho.qr);
@@ -10363,8 +10367,8 @@ class App {
       // 快速紀錄還沒送出的先送；送不出去就說清楚，登出後不留在這台
       let lost = 0;
       if (this.quickQueue().items.length) { await this.ui.toast("儲存中…"); await Promise.race([this.quickFlush(), sleep(6000)]); lost = this.quickQueue().items.length; }
-      if (lost && !this.outSure) { this.outSure = true; await this.ui.toast(`${lost} 部快速紀錄還沒存好。再按一次會直接登出，這些不會留下來`); return; }
-      this.outSure = false; this.quickForget();
+      if (lost && Date.now() - this.outSure > 60e3) { this.outSure = Date.now(); await this.ui.toast(`${lost} 部快速紀錄還沒存好。再按一次會直接登出，這些不會留下來`); return; }
+      this.outSure = 0; this.quickForget();
       this.meKeep(null); await sy.logout(); forgetMyVotes(); this.listsForget(); this.syncWho = null; this.diaryMem = null; this.meMem = null; this.hasProfile = null; this.syncNote = ""; this.setUnread(0); this.pushSync(); await this.ui.toast("已登出"); };
     // 兩種刪除都先跳確認視窗（一分鐘沒按就當沒問過）
     const ask = Date.now() - this.syncAsk.at < 60e3 ? this.syncAsk.what : "";

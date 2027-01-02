@@ -6,16 +6,16 @@ const ok = (n, v, more = "") => { if (!v) bad++; console.log(v ? "✓" : "✗", 
 const FILMS = Array.from({ length: 45 }, (_, i) => ({ t: `測試片第${i + 1}號`, y: 1990 + (i % 30), i: `tt99${String(i).padStart(5, "0")}`, p: `/q${i}.jpg` }));
 const blank = () => { const d = ({ ...d0, social: structuredClone(d0.social) }), S = d.social, counts = Object.fromEntries(Object.keys(S.me.counts).map((k) => [k, 0])); d.watch = []; S.mine.list = []; S.me = { user: S.me.user, counts, unread: 0 }; S.list = { user: S.me.user, self: true, entries: [], total: 0 }; return d; };
 const PIX = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
-const start = async ({ set = {}, go = true, keep = "" } = {}) => {
+const start = async ({ set = {}, go = true, keep = "", url } = {}) => {
   const S = { sent: [], lists: [], add: [], down: false, have: {}, known: [] }, d = blank();
   const bb = { newContext: async (o) => { const c = await b.newContext(o); await c.route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js"), (r) => { const p = new URL(r.request().url()).pathname; return r.fulfill({ path: root + (p === "/" ? "/index.html" : p), contentType: p === "/" ? "text/html; charset=utf-8" : "text/javascript; charset=utf-8" }); });
     if (keep) await c.addInitScript((k) => { if (!sessionStorage.getItem("t1")) { sessionStorage.setItem("t1", "1"); localStorage.setItem("ms:quick", k); localStorage.setItem("ms:sync-email", "a@example.com"); } }, keep); return c; } };
-  const p = await open(bb, d, { site, inn: true, set: { favorites: [], watch: [], favMovies: [], ...set }, scale: 1, w: 390, h: 790, scheme: "light" });
+  const p = await open(bb, d, { site, ...(url ? { url } : {}), inn: true, set: { favorites: [], watch: [], favMovies: [], ...set }, scale: 1, w: 390, h: 790, scheme: "light" });
   const c = p.context(), body = (r) => JSON.parse(r.request().postData() || "{}"), json = (r, x) => r.fulfill({ json: { ok: true, ...x } });
   await c.route((u) => u.pathname.endsWith("/deck.json"), (r) => r.fulfill({ json: { updated: Date.now(), films: FILMS } }));
   await c.route((u) => u.host === "image.tmdb.org" && /\/q\d+\.jpg$/.test(u.pathname), (r) => r.fulfill({ body: PIX, contentType: "image/png" }));
-  await c.route((u) => /^\/api\/social\/(quick-|list-add|list-save|lists)/.test(u.pathname), (r) => {
-    const op = new URL(r.request().url()).pathname.split("/").pop(), x = body(r);
+  await c.route((u) => /^\/api\/social\/(quick-|list-add|list-save|list-priv|lists)/.test(u.pathname), (r) => {
+    const op = new URL(r.request().url()).pathname.split("/").pop(), x = body(r); if (op === "list-priv") return json(r, { pv: S.pv || [] });
     if (op === "quick-have") return json(r, { list: S.known });
     if (op === "quick-set") { if (S.down) return r.abort(); S.sent.push(x); return json(r, { list: x.items.map((it) => (S.have[it.title] ? { r: "have", seen: 1, s: 9 } : { r: "ok", seen: it.seen ? 1 : 0, s: it.s })) }); }
     if (op === "lists") return json(r, { self: true, list: S.lists.map((l) => ({ code: l.code, t: l.t, nf: l.f.length, ...(l.priv ? { priv: 1 } : {}), ...(x.has && l.f.includes(x.has.i) ? { on: 1 } : {}) })) });
@@ -74,5 +74,11 @@ runs.push((async () => { // 上次沒送完的：再打開補送；登出清掉
   const it = { m: "補送片", title: "補送片", fid: "tt9900099", seen: true, s: 7, was: [7], priv: false, v: 1 };
   const p = await start({ go: false, keep: JSON.stringify({ who: "a@example.com", items: [it] }) }); await wait(p, 6000); ok("打開 App 自己補送", p.S.sent[0]?.items[0].title === "補送片" && !(await p.evaluate(() => localStorage.getItem("ms:quick"))), p.S.sent); await p.context().close();
   const q = await start({ go: false, keep: JSON.stringify({ who: "b@example.com", items: [it] }) }); await wait(q, 6000); ok("別的帳號留下的不送", !q.S.sent.length && !(await q.evaluate(() => localStorage.getItem("ms:quick")))); await q.context().close();
+})());
+runs.push((async () => { // 按完馬上關掉；電影頁的示範、私人的片放進公開片單
+  const p = await start(); await begin(p); await K(p, "fav"); await K(p, "seen"); ok("按完馬上存在這台：收藏、看過", (await sets(p)).favMovies.length === 1 && (await p.evaluate(() => JSON.parse(localStorage.getItem("ms:quick")).items.length)) === 1); await p.context().close();
+  const q = await start({ go: false, url: "/?m=" + encodeURIComponent(d0.films[0]), set: { watchTourSeen: 1, cardTourSeen: 1, streamTourSeen: 1, meetFilmTourSeen: 1, meetTourSeen: 1 } }); q.S.pv = [d0.films[0]]; q.S.lists = [{ code: "a1", t: "公開的那份", f: [] }];
+  await q.locator(".tour").waitFor(); ok("電影頁的示範出現一次", (await q.locator(".tour").innerText()).includes("放進自己的片單")); await q.screenshot({ path: "build/after/addTour.png" }); await q.locator(".tour button").last().click(); await wait(q, 700);
+  if (!(await q.locator(".sh .item").count())) await q.locator(".hero-acts .fav.list").click(); await q.locator(".sh .item").first().waitFor(); const t = await q.locator(".sh").last().innerText(); ok("私人的片：寫清楚別人會看到、標出公開", t.includes("別人就會在片單裡看到它") && t.includes("0 部・公開"), t); await q.screenshot({ path: "build/after/addPriv.png" }); await q.context().close();
 })());
 await Promise.all(runs.map((r) => r.catch((e) => ok("跑完", false, String(e).slice(0, 400))))); await b.close(); process.exit(bad ? 1 : 0);

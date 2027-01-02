@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-1323
+// @movie-schedule-app 電影行程 v2027.01.02-1336
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1386,7 +1386,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-talk svg{flex:none}
 .hero-talk .bub.alt{display:none}
 .hero-talk .tk-s{display:none}
-@media(max-width:429px){.hero-talk.zero .tk-l{display:none}.hero-talk.zero .tk-s{display:inline}.trailer:has(~.list) .lg{display:none}.trailer:has(~.list) .sm{display:inline}.fs2 .hero-acts:has(.list){flex-wrap:wrap}.fs2 .hero-acts:has(.list) .hero-talk{flex:1 0 auto}}
+@media(max-width:429px){.hero-talk.zero .tk-l{display:none}.hero-talk.zero .tk-s{display:inline}.trailer:has(~.list) .lg{display:none}.trailer:has(~.list) .sm{display:inline}.fs2 .hero-acts:has(.list){flex-wrap:wrap}.fs2 .hero-acts:has(.list) .hero-talk{flex:1 0 auto;container-type:normal}}
 .hero-faces{display:flex;flex:none}
 .hero-faces .av{width:22px;height:22px;font-size:11px;margin-left:-7px;box-shadow:0 0 0 2px var(--bg)}
 .hero-faces .av:first-child{margin-left:0}
