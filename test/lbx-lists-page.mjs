@@ -8,15 +8,17 @@ const b = await launch(), d = await demo(); let bad = 0;
 const ok = (n, v, more = "") => { if (!v) bad++; console.log(v ? "✓" : "✗", n, v ? "" : JSON.stringify(more)); };
 const F = d.social.listFull.rainday1.films.slice(0, 5), EN = F.map((_, i) => `Film ${i}`), line = (i) => `${EN[i]},2020`;
 const start = async (files, { w = 390, scheme = "light", noName = false, have = [], fail = {} } = {}) => {
-  const sent = [], asked = [], bb = { newContext: async (o) => { const c = await b.newContext(o); await c.route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js"), (r) => { const p = new URL(r.request().url()).pathname; return r.fulfill({ path: root + (p === "/" ? "/index.html" : p) }); }); return c; } };
+  const sent = [], asked = [], net = { priv: 0, match: 0 }, bb = { newContext: async (o) => { const c = await b.newContext(o); await c.route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js"), (r) => { const p = new URL(r.request().url()).pathname; return r.fulfill({ path: root + (p === "/" ? "/index.html" : p) }); }); return c; } };
   const p = await open(bb, d, { site, url: "/", inn: true, set: { textTourSeen: true }, scale: out ? 2 : 1, w, h: 844, scheme });
   p.on("pageerror", (e) => ok("沒有錯誤", false, String(e)));
   await p.context().route((u) => /^\/api\/social\/(lists|list-save|list-priv|lbx-match|me)$/.test(u.pathname), (r) => {
     const op = new URL(r.request().url()).pathname.split("/").pop(), x = JSON.parse(r.request().postData());
     if (op === "me") return r.fulfill({ json: { ok: true, ...d.social.me, ...(noName ? { user: null } : {}) } });
     if (op === "lists") return r.fulfill({ json: { ok: true, self: true, max: 30, list: have.map((t, i) => ({ code: "old" + i, t, nf: 1, n: 0, up: 1, f: [] })) } });
+    if (op === "list-priv" && fail.priv && !net.priv++) return r.abort();
     if (op === "list-priv") return r.fulfill({ json: { ok: true, pv: [F[1].k] } });
-    if (op === "lbx-match") { asked.push(...x.items); return r.fulfill({ json: { ok: true, list: x.items.map((it) => { const i = EN.indexOf(it.n); return i < 0 ? null : { zh: F[i].t, imdb: F[i].i || "", y: 2020 }; }) } }); }
+    if (op === "lbx-match" && fail.match) return r.fulfill({ status: 503, json: { error: "no tmdb" } });
+    if (op === "lbx-match") { asked.push(...x.items); return r.fulfill({ json: { ok: true, list: x.items.map((it) => { const i = EN.indexOf(it.n); return i < 0 ? null : { zh: F[i].t, imdb: F[i].i || "", y: 2020 }; }).map((v, j) => (/^同名/.test(x.items[j].n) ? { zh: "查無此片甲", imdb: x.items[j].y === "1950" ? "tt9999999" : "", y: Number(x.items[j].y) } : v)) } }); }
     sent.push(x); const why = fail[x.t] && fail[x.t](x);
     return why ? r.fulfill({ status: 422, json: { error: why } }) : r.fulfill({ json: { ok: true, list: { code: "n", t: x.t, nf: x.films.length, n: 0, up: 1, films: x.films, by: {} } } });
   });
@@ -63,5 +65,10 @@ await Promise.all([(async () => {
 })(), (async () => {
   const p = await start(files, { noName: true }); ok("沒有暱稱：都不勾、說要先取暱稱", !(await p.locator(".lb-ck[aria-pressed=true]").count()) && (await p.locator(".page").last().innerText()).includes("先到個人頁取好暱稱")); await p.context().close();
   const q = await start(files, { have: Array.from({ length: 29 }, (_, i) => "舊的" + i) }); ok("只剩一份的空位：只勾一份", (await q.locator(".lb-ck[aria-pressed=true]").count()) === 1); await q.context().close();
+  const s = await start({ "lists/a.csv": listCsv("同名的", "", ["同名,1950", "同名,2018", line(1)]) }, { fail: { priv: 1 } }), A = row(s, "同名的");
+  ok("同名不同年、分不出來的：列出來，不默默不見", (await A.innerText()).includes("2 部・1 部對不到片名"), await A.innerText());
+  await A.getByText("公開", { exact: true }).click(); await s.locator(".toast").waitFor(); ok("查不到有沒有私人的片：不改成公開", (await A.locator(".lb-seg button.on").innerText()) === "只有自己看得到");
+  await A.getByText("公開", { exact: true }).click(); await s.waitForTimeout(600); ok("再按一次查到了：改公開、有提醒", (await A.innerText()).includes("有 1 部你設成只有自己看得到"), await A.innerText()); await s.context().close();
+  const u = await start(files, { fail: { match: 1 } }); ok("對照失敗：說幾份片單沒匯入", (await u.locator(".page").last().innerText()).includes("檔案裡的 4 份片單還沒對完片名"), await u.locator(".page").last().innerText()); await u.context().close();
 })()]);
 await b.close(); console.log(bad ? `${bad} 項沒過` : "都通過"); process.exit(bad ? 1 : 0);

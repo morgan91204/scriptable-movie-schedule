@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-1408
+// @movie-schedule-app 電影行程 v2027.01.02-1414
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3689,7 +3689,7 @@ document.addEventListener('focusout',function(e){var el=e.target;if(!waits(el)||
 document.addEventListener('input',function(e){if(waits(e.target)&&isLive(e.target)&&document.activeElement===e.target&&e.target.__orig!==undefined){e.target.__n=(e.target.__n||0)+1;return;}if(isLive(e.target)&&!composing)liveGo(e.target);if(e.target&&e.target.tagName==='TEXTAREA')growArea(e.target);});
 // 選檔案（data-file）：把選的檔案讀進記憶體放在 window.__files，再通知 App（檔案只留在這一頁裡，不會上傳）
 document.addEventListener('change',function(e){var el=e.target;if(!el||el.type!=='file'||!el.getAttribute||!el.getAttribute('data-file'))return;
-  var id=el.getAttribute('data-file'),fs=[].slice.call(el.files||[],0,8);if(!fs.length)return;
+  var id=el.getAttribute('data-file'),fs=[].slice.call(el.files||[],0,60);if(!fs.length)return;
   Promise.all(fs.map(function(f){return f.arrayBuffer().then(function(b){return{name:f.name,data:b};});})).then(function(list){window.__files=list;
     var n=0,t=setInterval(function(){if(window.__pending){clearInterval(t);send(id);}else if(++n>60)clearInterval(t);},100);});});
 function copyAttrs(from,to){var i,a=to.attributes;for(i=a.length-1;i>=0;i--)to.removeAttribute(a[i].name);a=from.attributes;for(i=0;i<a.length;i++)to.setAttribute(a[i].name,a[i].value);}
@@ -4195,6 +4195,7 @@ var CHANGELOG = [
       { kind: "new", text: "電影頁多了「加入片單」：打勾就放進去，也可以當場新增一份" },
       { kind: "new", text: "片單可以匯出給 Letterboxd：設定的「匯出我的資料」選「給 Letterboxd」，一份片單一個檔" },
       { kind: "new", text: "從 Letterboxd 匯入時，你做的片單也會一起帶進來：每一份自己選要公開，還是只有自己看得到" },
+      { kind: "better", text: "從 Letterboxd 匯入時，片名對得更準，不會再配到別部片" },
       { kind: "better", text: "編輯片單：每部片前面多了移除的按鈕，不用再打開「⋯」找" },
       { kind: "better", text: "「新增紀錄」變簡單了：拿掉多餘的說明，看完的感覺收成一行，選了日期才問在哪裡看、跟誰看" },
       { kind: "better", text: "在「新增紀錄」記特典，領取日期會跟觀看日期同一天，也可以自己改；選好的海報照原本的形狀顯示，不再裁成方形" },

@@ -3724,8 +3724,8 @@ class App {
     /** Letterboxd 的待看清單：對到台灣片名、還沒在片刻待看清單裡也還沒看過的（on = 要不要加）；had = 已經在待看或看過、略過的部數；wmiss = 對不到片名的 */
     want: { it: LbxWant; title: string; k: string; imdb: string; on: boolean }[]; had: number; wmiss: LbxWant[];
     /** 自己做的片單：films = 對到的片（on = 要放進去）、miss = 對不到片名的部數、cut = 超過上限沒放的、dup = 片刻已經有同名的、pv = 有幾部自己設成只有自己看得到；priv 預設開（使用者同意的） */
-    lists: { t: string; x: string; noX: boolean; films: { f: ListFilm; en: string; on: boolean }[]; miss: string[]; cut: number; dup: boolean; pv: Record<string, 1>; on: boolean; priv: boolean; open: boolean }[];
-    room: number; noName: boolean; // 還能再建幾份；還沒取暱稱（片單要有暱稱才能建）
+    lists: { t: string; x: string; noX: boolean; films: { f: ListFilm; en: string; y: number; on: boolean }[]; miss: string[]; cut: number; dup: boolean; pv: Record<string, 1> | null /* 選公開時才查 */; on: boolean; priv: boolean; open: boolean }[];
+    room: number; lost: number /* 沒讀完的片單有幾份 */; noName: boolean; // 還能再建幾份；還沒取暱稱（片單要有暱稱才能建）
     done: number; total: number; ticks: Promise<void>[]; bump: () => void;
     result: { ok: number; have: number; noNote: number; fail: number; why: string[]; want: number; full: number; lists: number; lwhy: string[] };
     err: string; all: boolean;
@@ -3742,13 +3742,18 @@ class App {
     type Ask = { it?: LbxItem; w?: LbxWant; n: string; y: string };
     const fkey = (n: string, y: string) => n.toLowerCase() + "|" + y, queue: Ask[] = [...items.map((it) => ({ it, n: it.name, y: it.year })), ...want.map((w) => ({ w, n: w.name, y: w.year }))], asked = new Set(queue.map((p) => fkey(p.n, p.y)));
     for (const l of lists) for (const f of l.films.slice(0, LIST_FILMS)) { const k = fkey(f.name, f.year); if (!asked.has(k)) { asked.add(k); queue.push({ n: f.name, y: f.year }); } }
+    // 問得太快被自己的伺服器擋下（一分鐘有次數上限）：等一下再接著問，不要整批停掉
+    const ask = async (list: { n: string; y: string }[]): Promise<{ list: ({ zh: string; imdb: string; y: number } | null)[] }> => {
+      for (let n = 0; n < 4; n++) { const r = await socialCall("lbx-match", { items: list }); if (r.status === 200 && r.data) return r.data; if (r.status !== 429) break; await sleep(20e3); if (this.lbx !== st) return { list: [] }; }
+      return social("lbx-match", { items: list });
+    };
     const found: Record<string, { title: string; imdb: string; y: number }> = {};
     const BATCH = 12, steps = Math.ceil(queue.length / BATCH) + 1;
     // 每做完一批就讓畫面重畫一次：先準備好「每一批一個」的通知，畫面第一次畫的時候全部掛上去
     const fire: (() => void)[] = [];
     const ticks = Array.from({ length: steps }, () => new Promise<void>((ok) => fire.push(ok)));
     let at = 0;
-    const st = (this.lbx = { stage: "match" as const, rows: [], miss: [], want: [], had: 0, wmiss: [], lists: [], room: 0, noName: false, done: 0, total: queue.length, ticks, bump: () => { const f = fire[at++]; if (f) f(); }, result: { ok: 0, have: 0, noNote: 0, fail: 0, why: [], want: 0, full: 0, lists: 0, lwhy: [] }, err: "", all: false, edit: "" }) as NonNullable<App["lbx"]>;
+    const st = (this.lbx = { stage: "match" as const, rows: [], miss: [], want: [], had: 0, wmiss: [], lists: [], room: 0, lost: lists.length, noName: false, done: 0, total: queue.length, ticks, bump: () => { const f = fire[at++]; if (f) f(); }, result: { ok: 0, have: 0, noNote: 0, fail: 0, why: [], want: 0, full: 0, lists: 0, lwhy: [] }, err: "", all: false, edit: "" }) as NonNullable<App["lbx"]>;
     void (async () => {
       try {
         const [years, mine] = await Promise.all([loadYearRatings().catch(() => null), this.myFilms().catch(() => [] as DiaryEntry[])]);
@@ -3759,7 +3764,7 @@ class App {
                 for (let i = 0; i < queue.length; i += BATCH) {
           if (this.lbx !== st) return; // 使用者重來或離開了
           const part = queue.slice(i, i + BATCH);
-          const r = await social<{ list: ({ zh: string; imdb: string; y: number } | null)[] }>("lbx-match", { items: part.map((p) => ({ n: p.n, y: p.y })) });
+          const r = await ask(part.map((p) => ({ n: p.n, y: p.y })));
           part.forEach((p, j) => {
             const m = r.list[j];
             if (m && m.zh) { const kn = m.imdb ? byImdb[m.imdb] : ""; found[fkey(p.n, p.y)] = { title: kn && kn !== lbxNorm(m.zh) ? kn : m.zh, imdb: /^tt\d{6,10}$/.test(m.imdb || "") ? m.imdb : "", y: m.y || Number(p.y) || 0 }; }
@@ -3808,15 +3813,19 @@ class App {
       for (const f of l.films.slice(0, LIST_FILMS)) {
         const en = f.name + (f.year ? `（${f.year}）` : ""), m = find(f.name, f.year);
         if (!m) { miss.push(en); continue; }
-        const x = await listFilmOf(m.title, m.y ? `${m.y}-01-01` : undefined, m.imdb || undefined);
-        if (!films.some((o) => (o.f.i && x.i ? o.f.i === x.i : o.f.k === x.k))) films.push({ f: x, en, on: true });
+        // 先照片刻自己的認定；認到的年份對不上（同名的別部片）、或沒有編號，才用對照時 TMDB 給的
+        const rel = m.y ? `${m.y}-01-01` : undefined, own = await listFilmOf(m.title, rel), oy = own.i ? listFilmInfo(own).y : 0;
+        const x = m.imdb && (!own.i || (oy && m.y && Math.abs(oy - m.y) > 1)) ? { k: own.k, t: own.t, i: m.imdb } : own;
+        // 同一份裡的同一部只留一筆（條件跟伺服器的 sameFilm 一樣）；同名不同年、分不出來而放不進去的要列出來
+        const twin = films.find((o) => isMono(o.f.t) === isMono(x.t) && (o.f.i && x.i && o.f.i.slice(0, 2) === x.i.slice(0, 2) ? o.f.i === x.i : o.f.k === x.k && !(o.f.y && x.y && Math.abs(o.f.y - x.y) > 1)));
+        if (!twin) films.push({ f: x, en, y: m.y, on: true });
+        else if (twin.y && m.y && Math.abs(twin.y - m.y) > 1) miss.push(en);
       }
       const dup = have.some((c) => c.t === tx.t), on = !st.noName && !dup && !!films.length && left > 0;
       if (on) left--;
-      const pv: Record<string, 1> = {};
-      if (films.length) for (const k of (await social<{ pv: string[] }>("list-priv", { films: films.map((x) => x.f) }).catch(() => ({ pv: [] as string[] }))).pv || []) pv[k] = 1;
-      st.lists.push({ ...tx, films, miss, cut: Math.max(0, l.films.length - LIST_FILMS), dup, pv, on, priv: true, open: false });
+      st.lists.push({ ...tx, films, miss, cut: Math.max(0, l.films.length - LIST_FILMS), dup, pv: null, on, priv: true, open: false });
     }
+    st.lost = 0;
   }
   /** 建立勾選的片單，一份一份來。一天、總數滿了就停，其他的照樣試下一份 */
   async lbxListSend(st: NonNullable<App["lbx"]>): Promise<void> {
@@ -3999,7 +4008,7 @@ class App {
     const any = picked.length + wanted + lsOn, say = [picked.length + wanted ? `${picked.length + wanted} 部` : "", lsOn ? `${lsOn} 份片單` : ""].filter(Boolean).join("、");
     const meU = (this.meNow() || { user: null }).user;
     const listRow = (l: (typeof st.lists)[number]) => {
-      const n = l.films.filter((x) => x.on).length, hid = l.films.filter((x) => x.on && l.pv[x.f.k]).length;
+      const n = l.films.filter((x) => x.on).length, hid = l.films.filter((x) => x.on && l.pv && l.pv[x.f.k]).length;
       return (
         <div class={"lb" + (l.on ? "" : " off")}>
           <button class="lb-ck" aria-pressed={l.on ? "true" : "false"} aria-label={`匯入片單「${l.t}」`} onTap={tap(() => {
@@ -4015,7 +4024,11 @@ class App {
             {l.x ? <div class="lb-sub">{esc(l.x)}</div> : l.noX ? <div class="lb-sub">介紹裡有連結，不會帶進來。</div> : null}
             {l.on ? (
               <div class="lb-seg" role="group" aria-label={`「${l.t}」誰看得到`}>
-                <button class={l.priv ? "" : "on"} aria-pressed={l.priv ? "false" : "true"} onTap={tap(() => { l.priv = false; })}>{meU && !meU.pub ? "不公開帳號" : "公開"}</button>
+                <button class={l.priv ? "" : "on"} aria-pressed={l.priv ? "false" : "true"} onTap={async (v: Record<string, string>) => {
+                  keepEdit(v);
+                  if (!l.pv) try { l.pv = {}; const r = await social<{ pv: string[] }>("list-priv", { films: l.films.map((x) => x.f) }); for (const k of r.pv || []) l.pv[k] = 1; } catch (e) { l.pv = null; this.ui.toast(`沒有改成公開：${String((e as Error)?.message || e)}`); return; } // 不知道有沒有私人的片：先不改
+                  l.priv = false;
+                }}>{meU && !meU.pub ? "不公開帳號" : "公開"}</button>
                 <button class={l.priv ? "on" : ""} aria-pressed={l.priv ? "true" : "false"} onTap={tap(() => { l.priv = true; })}>只有自己看得到</button>
               </div>
             ) : null}
@@ -4062,6 +4075,7 @@ class App {
             <div class="lb-list">{st.lists.map(listRow)}</div>
           </Section>
         ) : null}
+        {st.lost && !st.lists.length ? <Section><Note kind="warn" text={`檔案裡的 ${st.lost} 份片單還沒對完片名，這次不會匯入。請過一會再匯一次。`} /></Section> : null}
         {!st.rows.length && !st.want.length && !st.lists.length && !st.err ? <Section><Note text="沒有對到任何一部片。" /></Section> : null}
         {st.rows.length || st.want.length || st.lists.length ? <Section><div class="nt-form"><Button label={any ? `匯入 ${say}` : "先勾選要匯入的"} onTap={go} /></div></Section> : null}
         {st.miss.length || st.wmiss.length ? <Section title={`對不到台灣片名（${st.miss.length + st.wmiss.length} 部，不會匯入）`}><div class="lb-list">{[...st.miss, ...st.wmiss].slice(0, 60).map((m) => <div class="lb-sub" style="padding:5px 0">{esc(m.name)}{m.year ? `（${m.year}）` : ""}</div>)}</div></Section> : null}
