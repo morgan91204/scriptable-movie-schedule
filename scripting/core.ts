@@ -2841,16 +2841,21 @@ export async function imdbRuntime(id: string): Promise<number> {
   return 0;
 }
 /** 從 IMDb 找到的片，TMDB 上是不是也有（同一個 IMDb 編號）：有就回傳那一部（片名、年份、海報、類別、片長），沒有是 null */
-export async function tmdbOfImdb(tt: string): Promise<(GenreCandidate & { rt: number }) | null> {
+export async function tmdbOfImdb(tt: string): Promise<(GenreCandidate & { rt: number; d?: string /* 導演 */ }) | null> {
   const r = await socialCall("genre-tt", { tt });
   if (r.status === 429) throw new Error("今天查詢的次數到上限了");
   if (r.status !== 200 || !r.data) throw new Error("TMDB 暫時查不到");
-  return (r.data.hit || null) as (GenreCandidate & { rt: number }) | null;
+  return (r.data.hit || null) as (GenreCandidate & { rt: number; d?: string }) | null;
 }
 /** 修正資料：選的那一部（TMDB 編號）的片長，帶進表單用；查不到就是 0 */
 export async function tmdbRuntimeOf(tid: number): Promise<number> {
   const r = await socialCall("genre-rt", { tid }).catch(() => null);
   return r && r.status === 200 && r.data ? Number(r.data.rt) || 0 : 0;
+}
+/** 這一部（TMDB 編號）的導演：回報審核頁比對是不是同一部用；查不到是空字串 */
+export async function tmdbDirOf(tid: number): Promise<string> {
+  const r = await socialCall("genre-rt", { tid }).catch(() => null);
+  return r && r.status === 200 && r.data ? String(r.data.d || "") : "";
 }
 /** IMDb 的海報（不需要金鑰）：評分查詢已經對到 IMDb 編號，用編號再問一次搜尋建議就有海報圖。
  *  場次通、開眼都沒建檔的片（動畫特別場、演唱會電影）常常只有這裡有 */

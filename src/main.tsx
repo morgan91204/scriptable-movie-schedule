@@ -15,7 +15,7 @@ import { scriptablePlatform } from "./platform-scriptable";
 import {
   Cinema, Settings, Movie, Version, EXTRA, CITY_ORDER, AD_STEPS,
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, fmtShow, byShowtime, loadWeekFilms, weekRailTitle, isNextWeek, loadUpcoming, hotFilms, type WeekFilm,
-  syncRead, syncJoin, syncSent, syncGuess, syncInto, syncSig, SYNC_ONE, type SyncTimes, runtimeOver, runtimeLabel, identOverOf, isOffline, OFFLINE, netNote, netRetry, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, railSnapGet, railSnapSet, railKeep, type RailSnap, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
+  syncRead, syncJoin, syncSent, syncGuess, syncInto, syncSig, SYNC_ONE, type SyncTimes, runtimeOver, runtimeLabel, identOverOf, tmdbDirOf, isOffline, OFFLINE, netNote, netRetry, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, railSnapGet, railSnapSet, railKeep, type RailSnap, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, showOver, lastNight, nightShort, nightLong, showWhen, shareText,
   dataLate, moviesReading, feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, votesShort, popcornShort, rateNotes, festivalAllLine, boxRunTag, boxStatusNote, statusText, PersonNow, faceOf, faceAsk, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, type FavLike, favApart, favDrop, favFill, favJoin, favNamed, favRelease, favSure, favTwin, filmIndexReady, favSame, isMono, origTitle, monoTwin, audioTwin, isAudio, twInfo, deviceId, nowTag, nextShow, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, FACE_ERR, faceWhole, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyScope, notifyEndPick, notifyEvPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, loadThemeExtra, ThemeFilm, ThemeList, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, splitFids, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
@@ -28,6 +28,7 @@ import type { InviteInfo, InviteWho } from "./core";
 import type { StreamAt, FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setPageTop, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
 import { storeUrl, testOpen, APP_ID } from "./stores";
+import { loadOverAll, filmIdOf, movieGenreCodes } from "./core";
 import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
 import { nowLinkQuery, nowLinkRead, nowLinkTitle, NOW_SHOWS_MAX, type NowLink, type NowShow } from "./nowlink";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
@@ -38,6 +39,7 @@ const DATE_KEY = "if(event.key==='Enter'||event.key===' '){event.preventDefault(
 import type { TwMovie, TwMovieCinema, Format, LatLng, Hit } from "./core";
 
 import { stubStyleOf, stubHasOwn, STUB_PLAIN, STUB_PAPER, STUB_DIR, STUB_COLORS, STUB_NOTE_MAX, type StubSpec } from "./stub";
+import { reportPick, reportState, reviewIdent, reviewLabel, reviewRows, rowsNow, sameGenres, type ReportFilm, type ReportNow, type ReportPick, type ReportState, type ReviewRow, type RowKey } from "./report-review";
 import { AGES, PICK_FIRST, PICK_MOODS, PICK_PLACES, PICK_TIMES, pickFilter, pickLoad, pickRelax, pickSay, pickWhere, placesOf, shuffled, streamCount, streamFail, streamWhy, type PickFilm, type PickSet, type PickWant } from "./pick";
 import { NOW_MOODS, nowFilms, nowHits, nowMoods, nowOf, nowSkip, type NowFilm, type NowGroup } from "./pick-now";
 import { BADGES, BADGE_RULE, MONTH_RULE, THEMES, badgeDark, badgeOf, badgePic, badgeSq, isNight, badgeSvg, monthBadge, ownBadge, themeOf } from "./badge";
@@ -664,6 +666,7 @@ type UpRow = { id: number; url: string; del: string; gone: number; rm?: number; 
 type UpList = { list: UpRow[]; fails?: { at: number; st: number; msg: string; kb: number }[] };
 const PAGE_SHEETS = /^(luck|box\.|rate\.src|fest\.log|film\.stream|tv\.stream)/; // 屬於那一頁的面板：離開那一頁就收掉，不會在下一部片自己跳出來
 
+interface GrCard { t: string; y: number; d: string; src: string } // 回報審核：不同部時並排的其中一張
 class App {
   ui = new UI();
   stack: View[] = [];
@@ -2460,7 +2463,7 @@ class App {
     return [
       { id: "fb", icon: "💬", title: "意見回饋", unit: "則", open: () => { this.adminFbTab = "open"; this.go(() => this.adminFeedbackView(), "讀取回饋…"); } },
       { id: "notes", icon: "🛡", title: "貼文管理", unit: "則", open: () => { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取貼文…"); } },
-      { id: "genres", icon: "🏷", title: "類別回報", unit: "部", open: () => this.go(() => this.adminGenreView(), "讀取中…") },
+      { id: "genres", icon: "🏷", title: "回報審核", unit: "部", open: () => this.grOpen() },
       { id: "shows", icon: "🎬", title: "特別場回報", unit: "場", open: () => { this.showKindPick = {}; this.showSkip = []; this.go(() => this.adminShowsView(), "讀取中…"); } },
       { id: "stubs", icon: "🎟", title: "票根樣式回報", unit: "則", open: () => this.go(() => this.adminStubView(), "讀取中…") },
       { id: "uploads", icon: "📷", title: "使用者上傳的照片", unit: "張", open: () => this.go(() => this.adminUploadsView(), "讀取中…") },
@@ -6149,87 +6152,115 @@ class App {
       </button>
     );
   }
-  /** 管理員：審核使用者回報的電影類別。把相同的勾選組聚在一起、數人頭，可以套用某一組或忽略 */
+  grQ: ReportFilm[] | null = null; // 回報審核：還沒處理的（第一部就是畫面上這一部；跳過的排到最後）
+  grV = 0; // 這部片有好幾種回報時看第幾種
+  grKeep: number[] | null = null; // 勾到一半的類別（null = 照回報的）
+  grOn: Partial<Record<RowKey, boolean>> = {}; // 動過的開關
+  grAsk = false; // 正在問「不採用？」
+  grBusy = false; // 送出中：連按兩下不會多送一次、也不會動到下一部
+  grMem: Record<string, { now: ReportNow; cur: number[]; src: string }> = {}; // 片刻現在的資料，一部片查一次
+  grIdent: Record<number, IdentOver> = {}; // TMDB 編號 → IMDb 哪一部
+  grPair: Record<string, [GrCard, GrCard]> = {}; // 不同部時左右兩張的海報、年份、導演
+  grOpen(): void { this.grQ = null; this.grMem = {}; this.grPair = {}; this.grIdent = {}; this.grReset(); this.go(() => this.adminGenreView(), "讀取中…"); }
+  grReset(): void { this.grV = 0; this.grKeep = null; this.grOn = {}; this.grAsk = false; this.toTop = true; }
+  /** 片刻現在把這部片當成哪一部、類別海報片長各是什麼 */
+  async grNow(f: ReportFilm): Promise<{ now: ReportNow; cur: number[]; src: string }> {
+    if (this.grMem[f.m]) return this.grMem[f.m];
+    const t = f.title || f.m, cap = <T,>(p: Promise<T>, no: T, ms = 5000): Promise<T> => Promise.race([p.catch(() => no), sleep(ms).then(() => no)]);
+    await Promise.all([cap(loadMovies(), [] as TwMovie[]), cap(loadOverAll().then(() => 0), 0)]); // 上映日、管理員的認定要先有，下面才對得到同一年的那一部
+    const rd = (releaseOf(t) || "").slice(0, 10), rel = rd || undefined;
+    const [id, tm, cur, src, mins] = await Promise.all([
+      comboIs(t) ? null : cap(filmIdOf(t, rel), null), cap(tmdbMovieUrl(t, rel), ""), f.override.length ? f.override : cap(movieGenreCodes(t, rel), [] as number[]),
+      cap<string | null>(moviePoster(t, undefined, undefined, rel), null), cap(filmRuntime(t, rel), 0),
+    ]);
+    const sure = id && /^tt\d+$/.test(id.fid) && !(id.multi && !rel) ? id.fid : "";
+    return (this.grMem[f.m] = { now: { id: sure, tid: Number((tm.match(/\/movie\/(\d+)/) || [])[1]) || 0, over: identOverOf(t, rel), poster: src, rd, rt: runtimeLabel(t, rel, mins) }, cur: cur.filter((c) => GENRES[c]), src: src || "" });
+  }
+  /** 不同部時並排的兩張：海報、片名、年份、導演（查不到的就不寫） */
+  async grCards(f: ReportFilm, pick: ReportPick, now: ReportNow, src: string): Promise<[GrCard, GrCard]> {
+    const key = `${f.m}|${pick.im}|${pick.tid}`;
+    if (this.grPair[key]) return this.grPair[key];
+    const ask = (tt: string) => (tt ? Promise.race([tmdbOfImdb(tt).catch(() => null), sleep(5000).then(() => null)]) : Promise.resolve(null));
+    const [a, b, d] = await Promise.all([ask(now.id), ask(pick.im), pick.im ? "" : Promise.race([tmdbDirOf(pick.tid), sleep(5000).then(() => "")])]);
+    const img = (p: string) => (p ? "https://image.tmdb.org/t/p/w185" + p : "");
+    return (this.grPair[key] = [
+      { t: a ? a.t || a.o : f.title || f.m, y: a ? a.y : 0, d: (a && a.d) || "", src },
+      { t: (b && b.t) || pick.name, y: pick.year || (b ? b.y : 0), d: (b && b.d) || d, src: img((b && b.p) || pick.tp) },
+    ]);
+  }
+  /** 管理員：審核使用者回報的電影資料，一次一部：先看是不是同一部，再決定哪幾項要改（使用者同意的，2027-01-02；判斷在 src/report-review.ts） */
   async adminGenreView(): Promise<string> {
     const sy = this.sync();
-    type Rep = { m: string; n: number; title?: string; override: number[]; reports: { g: number[]; n: number; src?: string; tid?: number; tp?: string; more?: ReportMore }[] };
-    let list: Rep[] = [], failed = "";
-    try { list = (await sy.admin({ op: "genres" })).list || []; } catch (e) { failed = String((e as Error)?.message || e); }
-    const act = (body: Record<string, unknown>, done: string, title?: string, g?: number[], p?: string, im?: IdentOver) => async () => { try { await sy.admin(await withYr(body)); if (title && g) noteGenreOver(title, g, p, im); await this.ui.toast(done); this.go(() => this.adminGenreView(), "讀取中…"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } };
-    const names = (g: number[]) => g.map((c) => GENRES[c]).filter(Boolean).join("・") || "（清空）";
-    // 這部片目前在 App 裡顯示的類別（已核可的優先，其次是 TMDB 自動對到的）：審核時拿來對照
-    const nowOf = await Promise.all(list.map((r) => (r.override.length ? Promise.resolve(genreNames(r.override)) : r.title ? movieGenres(r.title).catch(() => [] as string[]) : Promise.resolve([] as string[]))));
-    // 這部片目前的海報（有的話）：決定要不要按「＋海報」時對照用
-    const curPoster = await Promise.all(list.map((r) => (r.title ? Promise.race([moviePoster(r.title).catch(() => ""), sleep(1500).then(() => "")]) : Promise.resolve(""))));
-    return (
-      <Page title="類別回報" subtitle="管理員專區" onBack={() => this.back()}>
-        {failed ? <Note kind="warn" text={failed} /> : !list.length ? <Note text="目前沒有待審的類別回報。" /> : (
-          <Section hint="每一筆會列出使用者選的是 TMDB 的哪一部（海報、片名、年份），點「在 TMDB 查看」可以核對是不是同一部片。標「＋」的是會多出來的類別、劃掉的是會拿掉的。「套用」把這部片改成那一組；「整部套用」是認定這部片就是那一部：類別、海報、三大評分（IMDb、番茄、爆米花）都照它（這部片沒海報、沒評分，或配到別部片時用；請先點「在 TMDB 查看」確認）；「忽略」清掉回報、不改類別。標「照 IMDb」的是從 IMDb 找的片：「整部套用」照回報選的（簡介、演員照 TMDB 或只用 IMDb）、上映日、片長一起認定。回報裡填的片長、上映日只有「整部套用」才會套用。">
-            <div class="nt-list">{list.map((r, i) => {
-              const cur = nowOf[i];
-              return (
-                <div class="nt">
-                  <div class="nt-head"><span class="en-title">{esc(r.title || r.m)}</span><span class="nt-score">{r.n} 筆回報</span></div>
-                  <div class="nt-meta gr-now">{curPoster[i] ? <img class="gr-poster now" src={curPoster[i]} alt="" loading="lazy" /> : null}<span>目前的海報：{curPoster[i] ? "左邊這張" : "沒有"}</span></div>
-                  <div class="nt-meta">目前：{cur.length ? esc(cur.join("・")) + (r.override.length ? "（管理員核可的）" : "") : "還沒有類別"}</div>
-                  {r.reports.map((rep) => {
-                    const want = rep.g.map((c) => GENRES[c]).filter(Boolean);
-                    const gone = cur.filter((nm) => want.indexOf(nm) < 0);
-                    const im = String(rep.src || "").match(/^IMDb (tt\d{6,10})｜(.*)$/); // 從 IMDb 找的那一部
-                    const mo = rep.more || {};
-                    const via = im ? (mo.via === "t" && rep.tid ? "t" : "i") : "";
-                    const moreLine = [im ? (via === "t" ? "簡介、演員照 TMDB" : "只用 IMDb（不顯示簡介、演員）") : "", mo.rd ? `上映日改成 ${mo.rd.replace(/-/g, "/")}` : "", mo.rt ? `片長 ${mo.rt}${mo.rt2 ? "–" + mo.rt2 : ""} 分鐘` : "", mo.rn ? `補充：${mo.rn}` : ""].filter(Boolean).join("｜");
-                    // 整部套用：從 IMDb 找的照回報的選擇（照 TMDB／只用 IMDb）、上映日、片長一起認定；照 TMDB 找的照原本的做法，再加上片長
-                    const whole = async () => {
-                      const rel = mo.rd || releaseOf(r.title || "") || "";
-                      const ry = Number(String(rel).slice(0, 4)) || 0;
-                      const rtF = { ...(mo.rt ? { rt: mo.rt, ...(mo.rt2 ? { rt2: mo.rt2 } : {}) } : {}), ...(mo.rn ? { rn: mo.rn } : {}) };
-                      let ident: IdentOver | null = null;
-                      if (im) {
-                        const ny = im[2].match(/^(.*)（(\d{4})）$/);
-                        ident = { id: im[1], name: ny ? ny[1] : im[2], year: ny ? Number(ny[2]) : 0, ...(ry ? { ry } : {}), ...(mo.rd ? { rd: mo.rd, ...(mo.rd0 ? { rd0: mo.rd0 } : {}) } : {}), ...(via === "t" ? { tr: 1 } : { nt: 1 }), ...rtF };
-                      } else if (rep.tid) {
-                        const got = await this.identOf(rep.tid, r.title || "");
-                        ident = got ? { ...got, ...rtF } : null;
-                      }
-                      const p = (!im || via === "t") && rep.tp ? rep.tp : undefined;
-                      // 改了上映年的：認定存在那一年的那一筆（同名舊片原本的認定不動），這部片的回報另外清掉
-                      const mk = im && mo.rd ? overWriteKey(r.title || r.m, mo.rd) : r.m;
-                      if (mk !== r.m) {
-                        try { await sy.admin(await withYr({ op: "genre-apply", m: mk, g: rep.g, ...(p ? { p } : {}), ...(ident ? { im: ident } : {}) })); noteGenreOver(r.title || r.m, rep.g, p, ident || undefined, mo.rd); }
-                        catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return; }
-                        await act({ op: "genre-clear", m: r.m }, "整部照回報的認定了；海報、評分、上映日大約 10 分鐘後換過來")();
-                        return;
-                      }
-                      await act({ op: "genre-apply", m: r.m, g: rep.g, ...(p ? { p } : {}), ...(ident ? { im: ident } : {}) }, ident ? (im ? "整部照回報的認定了；海報、評分、上映日大約 10 分鐘後換過來" : "類別、海報、評分、簡介都照這一部了") : "類別和海報套用了（這一部在 IMDb 沒有資料，評分和簡介沒換）", r.title || r.m, rep.g, p, ident || undefined)();
-                    };
-                    return (
-                      <div class="gr-row">
-                        {rep.tp ? <img class="gr-poster" src={"https://image.tmdb.org/t/p/w92" + rep.tp} alt="" loading="lazy" /> : null}
-                        <span class="gr-g">
-                          {want.length ? want.map((nm) => <b class={cur.length && cur.indexOf(nm) < 0 ? "add" : ""}>{cur.length && cur.indexOf(nm) < 0 ? "＋" : ""}{esc(nm)}</b>) : <b>（清空）</b>}
-                          {gone.map((nm) => <s>{esc(nm)}</s>)}
-                          <i>{rep.n} 人</i>
-                          <em>{im ? `照 IMDb：${esc(im[2])}` : rep.src ? `照 TMDB：${esc(rep.src)}` : "使用者自己勾選的（沒有對照 TMDB）"}</em>
-                          {moreLine ? <em>{esc(moreLine)}</em> : null}
-                          {im ? <a class="gr-tmdb" href={`https://www.imdb.com/title/${im[1]}/`} target="_blank" rel="noopener">在 IMDb 查看 ↗</a> : null}
-                          {rep.tid ? <a class="gr-tmdb" href={`https://www.themoviedb.org/movie/${rep.tid}?language=zh-TW`} target="_blank" rel="noopener">在 TMDB 查看 ↗</a> : null}
-                        </span>
-                        <span class="gr-btns">
-                          <button class="gr-apply" onTap={act({ op: "genre-apply", m: r.m, g: rep.g }, "已套用", r.title || r.m, rep.g)}>套用</button>
-                          {rep.tid || im ? <button class="gr-no" onTap={whole}>整部套用</button> : null}
-                        </span>
-                      </div>
-                    );
-                  })}
-                  <div class="nt-acts"><button onTap={act({ op: "genre-clear", m: r.m }, "已忽略")}>忽略這部片的回報</button></div>
-                </div>
-              );
-            })}</div>
+    let failed = "";
+    if (!this.grQ) try { this.grQ = (await sy.admin({ op: "genres" })).list || []; } catch (e) { failed = String((e as Error)?.message || e); }
+    const q = (this.grQ || []).filter((x) => x.reports.length), f = q[0], page = (body: string, right?: string) => <Page title="回報審核" subtitle={f ? `還有 ${q.length} 部` : "管理員專區"} noTabs={!!f} right={right} onBack={() => this.back()}>{body}</Page>;
+    if (failed) return page(<><Note kind="warn" text={failed} /><Button label="再試一次" onTap={() => undefined} /></>);
+    if (!f) return page(await this.noneCard({ t: "都處理完了", x: "有新的回報會列在這裡。", fan: false }));
+    const t = f.title || f.m, v = Math.min(this.grV, f.reports.length - 1), r = f.reports[v], pick = reportPick(r);
+    const [{ now, cur, src }, ident] = await Promise.all([this.grNow(f), !pick || pick.im ? null : this.grIdent[pick.tid] || Promise.race([this.identOf(pick.tid, t), sleep(6000).then(() => null)])]);
+    if (ident && pick) this.grIdent[pick.tid] = ident;
+    const st = reportState(pick, ident, now), pair = pick && (st === "diff" || st === "none" || st === "unsure") ? await this.grCards(f, pick, now, src) : null;
+    const rows = rowsNow(reviewRows(r, pick, st, ident, now), this.grOn), isOn = (x: ReviewRow) => this.grOn[x.k] ?? x.on, on = rows.filter(isOn);
+    const want = r.g.filter((c) => GENRES[c]), keep = this.grKeep || want, all = [...cur, ...want.filter((c) => cur.indexOf(c) < 0)];
+    const changed = !sameGenres(keep, cur), label = keep.length ? reviewLabel(on, changed) : "至少留一個類別";
+    const next = (skip: boolean) => { const l = this.grQ || [], rest = l.filter((x) => x !== f); this.grQ = skip ? [...rest, f] : rest; if (skip) delete this.grMem[f.m]; this.grReset(); };
+    const run = async (job: () => Promise<string>) => {
+      if (this.grBusy) return;
+      this.grBusy = true;
+      try { const say = await job(); this.adminTodo = null; next(false); await this.ui.toast(say); }
+      catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+      finally { this.grBusy = false; }
+    };
+    const apply = () => run(async () => {
+      const has = on.map((x) => x.k), im = reviewIdent(r, pick, ident, now, has);
+      const p = pick && pick.tp && (has.indexOf("film") >= 0 || has.indexOf("poster") >= 0) ? pick.tp : undefined;
+      // 認定存在（更正後的）上映年那一筆，同名舊片原本的認定不動；存在別的鍵時，這部片的回報另外清掉
+      const rel = has.indexOf("rd") >= 0 ? (r.more || {}).rd : now.rd || undefined, m = f.m + overWriteKey(t, rel).slice(overWriteKey(t).length), other = m !== f.m;
+      const g = changed || other ? keep : f.override; // 類別沒改就不另外存一份，照舊跟著資料走
+      await sy.admin(await withYr({ op: "genre-apply", m, g, ...(p ? { p } : {}), ...(im ? { im } : {}) }));
+      noteGenreOver(t, g, p, im || undefined, rel);
+      if (other) await sy.admin({ op: "genre-clear", m: f.m });
+      return im ? `《${t}》改好了，資料大約 10 分鐘後換過來` : `《${t}》改好了`;
+    });
+    const tap = (c: number) => async () => {
+      if (keep.indexOf(c) >= 0) { this.grKeep = keep.filter((x) => x !== c); return; }
+      if (keep.length >= 5) { await this.ui.toast("類別最多 5 個"); return; }
+      this.grKeep = [...keep, c];
+    };
+    if (q[1]) this.grNow(q[1]).catch(() => undefined); // 下一部先讀好，按下去不用等
+    const SAY: Record<ReportState, [string, string]> = { same: ["ok", "✓ 同一部"], diff: ["no", "≠ 不同部"], none: ["no", "片刻還沒認出是哪一部"], unsure: ["no", "比不出是不是同一部"], "": ["", ""] };
+    const link = (href: string, name: string) => <a class="gr-site" href={href} target="_blank" rel="noopener">{name} ↗</a>;
+    const card = (head: string, c: GrCard) => <div class="gr-c"><span>{head}</span>{c.src ? <img src={c.src} alt={`${c.t}海報`} /> : <i class="gr-nopic">沒有海報</i>}<b>{esc(c.t)}</b><small>{esc([c.y ? String(c.y) : "", c.d].filter(Boolean).join("・"))}</small></div>;
+    return page(
+      <>
+        <div class="group">
+          <div class="item tap lg-film" role="button" aria-label={`《${t}》，開電影頁`} onTap={() => this.openTitle(t)}>
+            <span class="en-poster p44">{this.posterBox(t, { src, url: src })}</span>
+            <div class="body"><div class="title">{esc(t)}</div><div class="sub">{f.n} 人回報</div></div>
+            <i class="cv r chev" aria-hidden="true" />
+          </div>
+        </div>
+        {f.reports.length > 1 && f.reports.length < 4 ? <div class="gr-seg"><Seg active={String(v)} items={f.reports.map((x, i) => ({ id: String(i), label: `${x.n} 人這樣改`, aria: `第 ${i + 1} 種，${x.n} 人這樣改` }))} onPick={(id) => { this.grReset(); this.grV = Number(id); }} /></div>
+          : f.reports.length > 3 ? <Section><Item title={`第 ${v + 1} 種改法，共 ${f.reports.length} 種`} subtitle={`${r.n} 人這樣改`} right="看下一種" onTap={() => { this.grReset(); this.grV = (v + 1) % f.reports.length; }} /></Section> : null}
+        {pick ? (
+          <Section title="哪一部片">
+            <div class="gr-same">
+              <div><b class={SAY[st][0]}>{SAY[st][1]}</b>{pair ? null : <small>{esc(pick.name + (pick.year ? `（${pick.year}）` : ""))}</small>}</div>
+              <span>{pick.im ? link(`https://www.imdb.com/title/${pick.im}/`, "IMDb") : null}{pick.tid ? link(`https://www.themoviedb.org/movie/${pick.tid}?language=zh-TW`, "TMDB") : null}</span>
+            </div>
+            {pair ? <div class="gr-two">{card("現在", pair[0])}<i aria-hidden="true">→</i>{card("回報", pair[1])}</div> : null}
+            {rows.map((x) => <Item title={x.t} subtitle={x.sub || undefined} thumb={x.img && st === "same" ? { src: "https://image.tmdb.org/t/p/w154" + x.img } : undefined} sw={isOn(x)} chevron={false} onTap={() => { this.grOn[x.k] = !isOn(x); }} />)}
           </Section>
-        )}
-      </Page>
-    );
+        ) : null}
+        <Section title="類別">
+          <div class="gr-chips">{all.map((c) => { const k = keep.indexOf(c) >= 0, add = cur.indexOf(c) < 0; return <button class={"fl-c" + (!k ? " gr-out" : add ? " gr-add" : "")} aria-pressed={k ? "true" : "false"} onTap={tap(c)}>{k && add ? "＋" : ""}{esc(GENRES[c])}</button>; })}</div>
+        </Section>
+        <div class={"rp-foot pk-foot pk-2 gr-foot" + (label && keep.length ? "" : " none")}>
+          <Button kind="secondary" label="不採用" onTap={() => { this.grAsk = true; }} />
+          <Button label={label || "沒有要改的"} onTap={async () => { if (!label || !keep.length) { await this.ui.toast(label || "沒有要改的，可以按「不採用」"); return; } await apply(); }} />
+        </div>
+        {this.grAsk ? this.askDlg({ title: "不採用這部片的回報？", text: `${f.n} 人的回報會刪掉，片刻上的資料不變。不能復原。`, ok: "不採用", onCancel: () => { this.grAsk = false; }, onOk: () => { this.grAsk = false; return run(async () => { await sy.admin({ op: "genre-clear", m: f.m }); return `《${t}》的回報不採用`; }); } }) : null}
+      </>, q.length > 1 ? <button class="bar-save" onTap={() => next(true)}>跳過</button> : undefined);
   }
   // ── 管理員：帳號（帳號管理和用量裡的帳號清單併成這一頁；使用者同意的，2026-12-29）──
   accF: { st: string; way: string; sy: string; nt: string; so: "last" | "sy" | "en" } = { st: "", way: "", sy: "", nt: "", so: "last" }; // 狀態、登入方式、同步、通知、排序

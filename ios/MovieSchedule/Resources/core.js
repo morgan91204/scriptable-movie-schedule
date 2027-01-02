@@ -599,6 +599,7 @@
     ticketsText: () => ticketsText,
     tidyLabel: () => tidyLabel,
     titleStem: () => titleStem,
+    tmdbDirOf: () => tmdbDirOf,
     tmdbFew: () => tmdbFew,
     tmdbMovieUrl: () => tmdbMovieUrl,
     tmdbOfImdb: () => tmdbOfImdb,
@@ -3959,6 +3960,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function tmdbRuntimeOf(tid) {
     const r = await socialCall("genre-rt", { tid }).catch(() => null);
     return r && r.status === 200 && r.data ? Number(r.data.rt) || 0 : 0;
+  }
+  async function tmdbDirOf(tid) {
+    const r = await socialCall("genre-rt", { tid }).catch(() => null);
+    return r && r.status === 200 && r.data ? String(r.data.d || "") : "";
   }
   async function imdbPoster(title, slug, en, release) {
     const r = await movieRatings(title, en, slug, release);
@@ -9989,7 +9994,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.02-1015",
+    version: "2027.01.02-1052",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

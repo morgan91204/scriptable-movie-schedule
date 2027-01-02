@@ -28,10 +28,18 @@ export function adminDemo(films = ["沙丘：第三部", "復仇者聯盟：末�
     cf: Object.fromEntries(days.map((x, i) => [x.day, { app: 21000 - i * 300, ratings: 4700, other: 0, dobj: 31000, rr: (over && !i ? 3.6e6 : 2.9e6) - i * 5e4, rw: 21000, rrA: 2.4e6 - i * 5e4, rwA: 18000 }])), cfLimit: { req: 1e5, dobj: 1e5, rr: 5e6, rw: 1e5 }, cfAlert: [60, 80] };
   const pick = films.map((t, i) => ({ k: t, t, n: 60 - i * 7, avg: 8.1 - i / 3 }));
   const stats = { dist: [12, 20, 41, 80, 160, 420, 910, 1300, 820, 357], votes: pick, notes: pick };
+  // 回報審核：同一部只差類別、對到別部片、兩種改法
+  const genres = [
+    { m: "沙丘第三部", n: 1, title: "沙丘：第三部", override: [878, 12], reports: [{ g: [12, 18, 28, 878], n: 1, src: "IMDb tt31378509｜Dune: Part Three（2026）", tid: 0, tp: "", more: { tt: "tt31378509", via: "i" } }] },
+    { m: "沙丘第二部", n: 1, title: "沙丘：第二部", override: [878, 12], reports: [{ g: [878, 28], n: 1, src: "IMDb tt1160419｜Dune（2021）", tid: 438631, tp: "/qtSzr3bY8wP3lUDfTx2Qg5y5Qri.jpg", more: { tt: "tt1160419", via: "t", rd: "2021-09-16", rt: 155 } }] },
+    { m: "孤味", n: 3, title: "孤味", override: [], reports: [{ g: [18, 10751], n: 2, src: "" }, { g: [18], n: 1, src: "" }] },
+  ];
   /** 伺服器會回的：路徑、送來的內容 → 回什麼 */
   const reply = (path, body = {}) => {
     const q = body.body || {};
     if (path === "usage") return q.detail ? { ok: true, detail: { accounts, subs, sessions: [] } } : q.more ? { ok: true, more: more[q.more] } : q.days ? { ok: true, today: usage.today, days } : usage;
+    if (path === "admin" && q.op === "genres") return { ok: true, result: { list: genres } };
+    if (path === "admin" && /^genre-(apply|clear)$/.test(q.op)) { const i = genres.findIndex((x) => x.m === q.m); if (i >= 0) genres.splice(i, 1); return { ok: true, result: { ok: true } }; }
     if (path === "admin") return { ok: true, result: q.op === "stats-more" ? { more: stats } : { ok: true, flagged: {}, recent: [], list: [], pend: q.op === "shows" ? [{ t: "甲" }, { t: "乙" }, { t: "丙" }] : [], on: [], stats: { movies: 812, votes: 4120, noteMovies: 301, notes: 1290, hosts: { [day(0)]: [1840, 2310] } } } };
     if (path === "users") {
       const a = accounts.find((x) => x.name && x.name === q.name);

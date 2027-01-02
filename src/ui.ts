@@ -301,20 +301,25 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .gr-no{flex:none;padding:5px 12px;border-radius:var(--r-full);background:var(--line);color:var(--fg);font-size:var(--t-sub2)}
 .gr-link{display:block;margin:2px auto 0;padding:6px 10px;font-size:var(--t-foot);color:var(--accent);text-align:center}
 .gr-link:active{opacity:.6}
-.gr-row{display:flex;align-items:center;gap:10px;padding:7px 0}
-.gr-row+.gr-row{border-top:1px solid var(--line)}
-.gr-g{flex:1;min-width:0;font-size:var(--t-sub);color:var(--fg)}
-.gr-g i{margin-left:8px;font-style:normal;font-size:var(--t-foot);color:var(--fg2)}
-.gr-g em{display:block;margin-top:2px;font-style:normal;font-size:var(--t-cap);color:var(--fg2)}
-.gr-g b{font-weight:400;margin-right:6px}
-.gr-g b.add{font-weight:700;color:var(--accent)}
-.gr-g s{margin-right:6px;color:var(--fg2)}
-.gr-poster{flex:none;width:44px;height:66px;border-radius:var(--r-sm);object-fit:cover;background:var(--line)}
-.gr-btns{flex:none;display:flex;flex-direction:column;gap:6px;align-items:stretch}
-.gr-btns .gr-no{font-size:var(--t-foot);padding:5px 10px}
-.gr-poster.now{width:28px;height:42px}
-.nt-meta.gr-now{align-items:center}
-.gr-tmdb{display:inline-block;margin-top:3px;font-size:12.5px;color:var(--accent);text-decoration:none}
+.gr-same{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-note);padding:var(--gap-note) var(--inset);border-bottom:1px solid var(--line)}
+.gr-same:last-child{border-bottom:0}
+.gr-same b{display:block;font-size:var(--t-call);font-weight:600}.gr-same b.ok{color:var(--green-t)}.gr-same b.no{color:var(--orange-t)}
+.gr-same small{display:block;font-size:var(--t-sub2);color:var(--fg2)}
+.gr-same>span{flex:none;display:flex;gap:var(--gap-m)}
+.gr-site{display:flex;align-items:center;min-height:var(--h-tap);margin:-10px 0;font-size:var(--t-sub);color:var(--accent);text-decoration:none}
+.gr-same:has(+.gr-two){border-bottom:0;padding-bottom:0}
+.gr-two{display:flex;gap:var(--gap-s);padding:var(--gap-note) var(--inset);border-bottom:1px solid var(--line)}
+.gr-two:last-child{border-bottom:0}
+.gr-two>i{flex:none;width:24px;margin-top:84px;font-style:normal;color:var(--fg2)}
+.gr-c{flex:1 1 0;min-width:0;max-width:200px}
+.gr-c span,.gr-c small{display:block;font-size:var(--t-sub2);color:var(--fg2)}.gr-c b{display:block;font-size:var(--t-sub);font-weight:600}
+.gr-c img,.gr-nopic{display:flex;align-items:center;justify-content:center;width:96px;height:144px;margin:var(--gap-xs) 0 var(--gap-s);border-radius:var(--r-md);object-fit:cover;background:var(--chip);color:var(--fg2);font-size:var(--t-cap);font-style:normal}
+.gr-seg{margin-top:var(--gap-m)}.gr-seg .seg{margin:0}
+.gr-chips{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:var(--inset)}
+.gr-chips .fl-c{min-height:var(--h-tap)}
+.gr-chips .gr-add{background:var(--tint);color:var(--accent-c);font-weight:600}.gr-chips .gr-out{background:var(--chip-off);color:var(--fg2);text-decoration:line-through}
+.gr-foot .btn:first-child{flex:0 0 auto;width:auto;padding-left:24px;padding-right:24px}
+.gr-foot.none .btn:last-child{background:var(--chip);color:var(--fg2)}
 .gr-apply{flex:none;padding:5px 16px;border-radius:var(--r-full);background:var(--accent-bg);color:#fff;font-size:var(--t-sub2);font-weight:600}
 .warnbar{display:flex;align-items:center;gap:10px;margin:8px 0 4px;padding:10px 12px;border-radius:var(--r-box);background:rgba(255,159,10,.16);font-size:var(--t-sub2);line-height:1.4}
 .warnbar span{flex:1;min-width:0}

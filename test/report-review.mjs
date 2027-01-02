@@ -1,0 +1,43 @@
+// 回報審核頁的判斷：是不是同一部、哪幾項預設要改、送出的認定。不連網。用法：node test/report-review.mjs
+import { DatabaseSync } from "node:sqlite";
+import { buildSync } from "esbuild";
+import * as S from "../web/social.js";
+const js = buildSync({ entryPoints: [new URL("../src/report-review.ts", import.meta.url).pathname], bundle: true, write: false, format: "esm" }).outputFiles[0].text;
+const R = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));
+let bad = 0;
+const eq = (n, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + n + (ok ? "" : `\n    得到 ${JSON.stringify(got)}\n    應該 ${JSON.stringify(want)}`)); };
+const A = "tt31378509", B = "tt1160419", now = (o = {}) => ({ id: A, tid: 1170608, over: null, poster: "https://image.tmdb.org/t/p/w342/a.jpg", rd: "2026-12-16", rt: "150 分鐘", ...o });
+const run = (r, n, ident = null) => { const p = R.reportPick(r), st = R.reportState(p, ident, n), rows = R.reviewRows(r, p, st, ident, n); return { p, st, rows, on: rows.map((x) => x.k + (x.on ? "+" : "-")).join() }; };
+const im = (id, more = {}, o = {}) => ({ g: [18], n: 1, src: `IMDb ${id}｜Dune: Part Three（2026）`, more: { tt: id, via: "i", ...more }, ...o });
+
+let x = run(im(A), now());
+eq("沙丘那筆：同一部，只用 IMDb 預設關", [x.st, x.on], ["same", "mode-"]);
+eq("只改類別：不動認定", R.reviewIdent(im(A), x.p, null, now(), []), null);
+eq("開了只用 IMDb", R.reviewIdent(im(A), x.p, null, now(), ["mode"]), { id: A, name: "Dune: Part Three", year: 2026, ry: 2026, nt: 1 });
+x = run(im(B), now());
+eq("IMDb 編號不同：換片預設開", [x.st, x.on], ["diff", "film+"]);
+const via = im(B, { via: "t", rd: "2021-09-16", rd0: "2026-12-16", rt: 155 }, { tid: 438631, tp: "/b.jpg" });
+x = run(via, now());
+eq("換片連上映日、片長", [x.on, R.reviewIdent(via, x.p, null, now(), ["film", "rd", "rt"])], ["film+,rd+,rt+", { id: B, name: "Dune: Part Three", year: 2026, ry: 2021, tr: 1, rd: "2021-09-16", rd0: "2026-12-16", rt: 155 }]);
+eq("不換片就不列上映日、片長", R.rowsNow(x.rows, { film: false }).map((r) => r.k), ["film"]);
+const tm = { g: [878], n: 1, src: "沙丘（2021）", tid: 438631, tp: "/b.jpg" }, idB = { id: B, name: "Dune", year: 2021 };
+x = run(tm, now(), idB);
+eq("TMDB 選的：照查到的 IMDb 編號比", [x.st, x.on, R.reviewIdent(tm, x.p, idB, now(), ["film"])], ["diff", "film+", { ...idB, ry: 2026 }]);
+eq("TMDB 選的同一部、海報不同：換海報預設關", run({ ...tm, tid: 1170608 }, now(), { ...idB, id: A }).on, "poster-");
+eq("同一部、沒有海報：預設開", run({ ...tm, tid: 1170608 }, now({ poster: "" }), { ...idB, id: A }).on, "poster+");
+eq("海報沒查成：不當成沒有", run({ ...tm, tid: 1170608 }, now({ poster: null }), { ...idB, id: A }).on, "poster-");
+eq("同一張海報不列", run({ ...tm, tp: "/a.jpg" }, now(), { ...idB, id: A }).on, "");
+eq("查不到編號：比不出來，只能換海報、預設關", [run(tm, now()).st, run(tm, now()).on], ["unsure", "poster-"]);
+eq("片刻還沒認出來", [run(tm, now({ id: "", tid: 0 }), idB).st, run(tm, now({ id: "", tid: 0 }), idB).on], ["none", "film+"]);
+eq("只勾類別：沒有片要比", [run({ g: [18], n: 1 }, now()).st, run({ g: [18], n: 1 }, now()).on], ["", ""]);
+const over = { id: A, name: "Dune", year: 2026, ry: 2026, tr: 1, rd: "2026-12-16", rd0: "2026-12-10", rt: 1, rt2: 9 }, rt = im(A, { via: "t", rt: 150 }, { tid: 1170608 });
+x = run(rt, now({ over }));
+eq("同一部只改片長：其他認定留著", [x.on, R.reviewIdent(rt, x.p, null, now({ over }), ["rt"])], ["rt+", { id: A, name: "Dune", year: 2026, ry: 2026, tr: 1, rd: "2026-12-16", rd0: "2026-12-10", rt: 150 }]);
+eq("按鈕的字", [R.reviewLabel([], false), R.reviewLabel([], true), R.reviewLabel(x.rows, false), R.reviewLabel(x.rows, true), R.reviewLabel(run(tm, now(), idB).rows, true)], ["", "改類別", "改片長", "改 2 項", "換成這一部"]);
+// 伺服器：片長那一個接口多回導演（比對是不是同一部用）
+const db = new DatabaseSync(":memory:"), sql = { exec(q, ...a) { const st = db.prepare(q), rows = st.columns().length ? st.all(...a) : (st.run(...a), []); return { toArray: () => rows, [Symbol.iterator]: () => rows[Symbol.iterator]() }; } };
+S.socialInit(sql);
+globalThis.fetch = async () => Response.json({ id: 438631, title: "沙丘", imdb_id: B, runtime: 155, overview: "一段夠長的簡介，說明這部片在演什麼。", credits: { cast: [], crew: [{ job: "Director", name: "丹尼·維勒納夫" }] } });
+const res = await (await S.social({ state: { storage: { sql, get: async () => null } }, env: { TMDB_TOKEN: "x" } }, "/social/genre-rt", { tid: 438631 })).json();
+eq("伺服器回片長和導演", [res.rt, /維勒納夫/.test(res.d)], [155, true]);
+console.log(bad ? `${bad} 項沒過` : "全部通過"); process.exit(bad ? 1 : 0);

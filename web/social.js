@@ -1709,19 +1709,19 @@ export async function social(hub, path, b, ip = "") {
       if (!d || d.imdb_id !== tt) return json({ ok: true, hit: null });
       const hit = { id, t: String(d.title || "").slice(0, 80), o: String(d.original_title || "").slice(0, 80), y: Number(String(d.release_date || "").slice(0, 4)) || 0,
         p: /^\/[\w.-]+$/.test(d.poster_path || "") ? d.poster_path : "", g: (d.genres || []).map((x) => x && x.id).filter((x) => Number.isInteger(x)).slice(0, 8),
-        rt: Number.isInteger(d.runtime) && d.runtime >= 1 && d.runtime <= 600 ? d.runtime : 0 };
+        rt: Number.isInteger(d.runtime) && d.runtime >= 1 && d.runtime <= 600 ? d.runtime : 0, d: String(d.dir || "").slice(0, 80) };
       return json({ ok: true, hit });
     } catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
   }
   if (op === "genre-rt") {
-    // 修正資料：選的那一部（TMDB 編號）的片長，先帶進表單讓人確認。不用登入；只回片長。用到才查、查了才存（filmDetail，跟其他查詢共用每日上限）
+    // 修正資料：選的那一部（TMDB 編號）的片長，先帶進表單讓人確認；導演給回報審核頁比對是不是同一部。不用登入；只回片長、導演。用到才查、查了才存（filmDetail，跟其他查詢共用每日上限）
     const tid = Number(b.tid);
     if (!Number.isInteger(tid) || tid <= 0 || tid > 1e9) return json({ error: "bad request" }, 400);
     const token = String(hub.env.TMDB_TOKEN || "").trim();
     if (!token) return json({ error: "no tmdb" }, 503);
     try {
       const d = await filmDetail(hub.env, sql, token, tid);
-      return json({ ok: true, rt: d && Number.isInteger(d.runtime) && d.runtime >= 1 && d.runtime <= 600 ? d.runtime : 0 });
+      return json({ ok: true, rt: d && Number.isInteger(d.runtime) && d.runtime >= 1 && d.runtime <= 600 ? d.runtime : 0, d: String((d && d.dir) || "").slice(0, 80) });
     } catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
   }
   if (op === "film-rt") {
