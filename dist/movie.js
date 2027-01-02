@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-1354
+// @movie-schedule-app 電影行程 v2027.01.02-1400
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3084,8 +3084,9 @@ button.item{width:100%;text-align:left}
 :root{--q-seen:#1f9d45;--q-star:#e0a100;--q-list:#7a4fd0}@media(prefers-color-scheme:dark){:root{--q-seen:#30d158;--q-list:#b79cff}}
 /* 沉浸（使用者要的，2027-01-02）：開始、滑片、總結不分深淺色都是暗的，底是這一部海報暈開的光。變數只蓋在這幾塊，面板、確認框照使用者的深淺色 */
 .qd-st,.qd-pg{position:relative;isolation:isolate;background:#0d0d10}html:has(.qd-st,.qd-pg),html:has(.qd-st,.qd-pg) body{background:#0d0d10}
-.qd-st,.qd-pg>.bar,#qk{color-scheme:dark;color:var(--fg);--bg:#0d0d10;--card:rgba(255,255,255,.14);--chip:rgba(255,255,255,.14);--chip-fg:#fff;--fg:#fff;--fg2:#c7c7cc;--accent:#64b0ff;--accent-c:#64b0ff;--red-t:#ff9d96;--q-seen:#30d158;--q-list:#b79cff}
+.qd-st,.qd-pg>.bar,#qk{color-scheme:dark;color:var(--fg);--bg:#0d0d10;--bar:transparent;--card:rgba(255,255,255,.14);--chip:rgba(255,255,255,.14);--chip-fg:#fff;--fg:#fff;--fg2:#c7c7cc;--accent:#64b0ff;--accent-c:#64b0ff;--red-t:#ff9d96;--q-seen:#30d158;--q-list:#b79cff}
 .qd-st>.bar,.qd-pg>.bar{background:none;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}.qd-st>.bar .back,.qd-pg>.bar .back{color:var(--fg)}
+html.peel #root .qd-st{background:none} /* 往右滑返回：底要透明才看得到上一頁，暗色改放在跟著手指走的標題列、內容上 */
 .qd-bg{position:absolute;z-index:-1;inset:0;overflow:hidden;pointer-events:none}.qd-bg img{position:absolute;left:-15%;top:-15%;width:130%;height:130%;object-fit:cover;filter:blur(44px) saturate(1.5) brightness(.42);opacity:0;transition:opacity .6s ease}.qd-bg img.on{opacity:1}.qd-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(13,13,16,.3),rgba(13,13,16,.15) 35%,rgba(13,13,16,.62))}
 .qd-st .seg-thumb{background:rgba(255,255,255,.26)}
 .qd-as,.qd-acts{display:grid;grid-template-columns:repeat(4,1fr);width:100%;margin:0;padding:0;list-style:none}

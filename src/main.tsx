@@ -4923,7 +4923,7 @@ class App {
     this.holdFor(() => this.qk === s && !!this.quickQueue().items.length); // 還沒送完：不自動換新版
     const r = f ? s.rec[f.i] : undefined, no = () => { s.ask = ""; };
     return (
-      <Page cls="qd-pg" title={quickHead(s)[0]} subtitle={quickHead(s)[1]} noTabs still onBack={leave} right={<span class="qd-n">{f ? `${s.i + 1} / ${s.films.length}` : ""}</span>}>
+      <Page cls="qd-pg" title={quickHead(s)[0]} subtitle={quickHead(s)[1]} noTabs still ask={true /* 離開先送紀錄，不是馬上回上一頁 */} onBack={leave} right={<span class="qd-n">{f ? `${s.i + 1} / ${s.films.length}` : ""}</span>}>
         <div id="qk" data-own="1" data-round={String(s.round)}></div>
         <input type="hidden" name="qkop" value="" /><button class="qd-op" hidden onTap={op} />
         {f ? this.listAddSheet(f.t) : ""}
