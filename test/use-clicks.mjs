@@ -48,7 +48,6 @@ const jobs = [
     const t = await p.locator(".hwk-t").first().textContent();
     same("點本週新片", await sent(p, () => p.locator(S + " .hwk-c").first().click()), [/^下週/.test(t) ? "railnext" : "railfilm"]);
     await p.locator("#root .bar .back").last().click(); await settle(p, 1000);
-    if (/・下週/.test(t)) { same("點下週新片", await sent(p, () => p.locator(S + " .hwk-c").last().click()), ["railnext"]); await p.locator("#root .bar .back").last().click(); await settle(p, 1000); }
     same("按即將上映", await sent(p, () => p.locator(".hwk-more", { hasText: "即將上映" }).click()), ["railall"]);
     ok("首頁沒有程式錯誤", !p.errs.length, p.errs); await p.context().close();
     const q = await start("/", { homeRail: "hot" }); await q.locator('[data-k="wk-hot"] img').first().waitFor(); await settle(q, 1500);

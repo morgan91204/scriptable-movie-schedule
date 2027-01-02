@@ -2164,7 +2164,7 @@ class App {
         {week.length || snapRow || weekHold ? (
           <div class="hwk">
             <div class="hwk-h">
-              <h2 class="hwk-t">{rail === "hot" ? "熱映中" : weekRailTitle(week.length ? week : snapRow || []).replace("・", "・<wbr>")}</h2>
+              <h2 class="hwk-t">{rail === "hot" ? "熱映中" : weekRailTitle(week.length ? week : snapRow || [])}</h2>
               {rail === "hot"
                 ? <button class="hwk-more" onTap={() => { useEvent("railall"); this.movieMode = "box"; this.switchTab("movies"); }}>現正上映<i class="cv ar r" aria-hidden="true" /></button>
                 : <button class="hwk-more" onTap={() => { useEvent("railall"); this.openLink("soon"); }}>即將上映<i class="cv ar r" aria-hidden="true" /></button>}
