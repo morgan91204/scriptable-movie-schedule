@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-1440
+// @movie-schedule-app 電影行程 v2027.01.02-1452
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1720,8 +1720,9 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .nt-meta{margin-top:5px;font-size:var(--t-cap);color:var(--fg2);overflow-wrap:anywhere}
 .nt-open{display:block;width:100%;padding:0;background:none;color:inherit;text-align:left;font:inherit}
 .nt-acts{display:flex;gap:var(--gap-s);margin-top:9px}
+.nt-acts>span{align-self:center;font-size:var(--t-sub2);color:var(--fg2)}.gr-same>.nt-adm{flex:1;min-width:0}
 .nt-acts button{padding:7px 14px;border-radius:var(--r-md);background:var(--chip);color:var(--accent-c);font-size:var(--t-sub2);font-weight:600}
-.nt-acts button.danger{color:var(--red-t);margin-left:auto}
+.nt-acts button.danger{color:var(--red-c);margin-left:auto}
 .fb-area{display:block;width:100%;box-sizing:border-box;min-height:120px;padding:12px 14px;border:0;border-radius:var(--r-box);background:var(--chip);color:var(--fg);font:inherit;font-size:var(--t-call);line-height:1.5;margin-top:10px;outline:none;overflow-y:hidden;resize:none;-webkit-appearance:none;appearance:none}
 .wt-pick{position:relative;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:var(--r-box);background:var(--chip);color:var(--fg);overflow:hidden}
 .wt-pick.on{box-shadow:0 0 0 1.5px var(--accent) inset}
@@ -1752,7 +1753,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .fb-st{display:flex;gap:6px;padding:12px var(--inset)}
 .fb-st .cm-tag{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;padding:8px 2px;white-space:nowrap}
 .fb-tag{font-size:var(--t-cap);font-weight:600;padding:1px 7px;border-radius:var(--r-sm);background:var(--chip);color:var(--fg)}
-.fb-tag.new{background:rgba(var(--accent-rgb),.16);color:var(--accent)}
+.fb-tag.new{background:rgba(var(--accent-rgb),.16);color:var(--accent-c)}
 .fb-tag.doing{background:rgba(255,159,10,.2);color:var(--orange-t)}
 .fb-tag.done{background:rgba(48,209,88,.18);color:var(--green-t)}
 @media(prefers-color-scheme:dark){.fb-tag.doing{color:#ffb340}.fb-tag.done{color:#30d158}}
@@ -1773,9 +1774,9 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .fb-step.me .fb-say{background:rgba(var(--accent-rgb),.13)}
 .fb-re{display:flex;align-items:center;justify-content:center;min-height:var(--h-m);margin-top:12px;padding:0 18px;border-radius:var(--r-full);background:rgba(var(--accent-rgb),.13);color:var(--accent);font-size:var(--t-sub2);font-weight:600}
 .fb-wait{margin-top:10px;font-size:var(--t-foot);color:var(--fg2)}
-.fs1 .fb-sh{flex-wrap:wrap;gap:0 8px}.fb-sh>*{white-space:nowrap}
+.fs1 .fb-sh{flex-wrap:wrap;gap:0 8px}.fb-sh:has(.fb-undo){flex-wrap:wrap;gap:0 var(--gap-s)}@media(max-width:359px){.fb-sh:has(.fb-undo)>.fb-dot{top:calc(9px*var(--fb));transform:translateY(-50%)}}.fb-sh>*{white-space:nowrap}
 .nt-form.fbr>.fb-area{margin-top:0}.nt-form.fbr{padding-top:var(--inset);padding-bottom:var(--inset)}.fbr-why{margin:8px 0 0;padding:0}
-.fb-undo{margin-left:auto;display:flex;align-items:center;justify-content:center;font-size:var(--t-foot);padding:2px 10px;border-radius:var(--r-full);background:var(--chip);color:var(--danger,#ff453a)}
+.fb-undo{margin-left:auto;display:flex;align-items:center;justify-content:center;font-size:var(--t-foot);min-height:32px;padding:2px 12px;border-radius:var(--r-full);background:var(--chip);color:var(--red-c)}
 /* 頭像放在哪裡都要一樣高：有大頭貼的頭像用自己專屬的 class（hasph），不可以跟別的元件共用名稱——原本叫 ph，撞到貼文照片格的 .ph（上面多 10px 外距），有照片的頭像就比別人低一截。
    另外頭像不靠文字基準線對齊（裡面沒有字時基準線在最下面）：自己貼齊上緣，包著它的按鈕用 flex 置中 */
 .av{flex:none;display:inline-flex;align-items:center;justify-content:center;position:relative;width:32px;height:32px;border-radius:50%;color:#fff;font-size:15px;font-weight:700;line-height:1;vertical-align:top}

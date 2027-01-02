@@ -26,7 +26,7 @@ async function start(name, o = {}, w = 390, scheme = "light", fs1 = 0) {
   });
   const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); p.setDefaultTimeout(9000);
   await p.goto(url + "?tab=adminaudit");
-  const text = () => p.locator("#root").innerText(), has = async (t) => { try { await p.waitForFunction((x) => document.querySelector("#root").innerText.includes(x), t, { timeout: 9000 }); return true; } catch (_) { return false; } };
+  const text = () => p.locator("#root").innerText(), has = async (t) => { try { await p.waitForFunction((x) => (document.querySelector("#root")?.innerText || "").includes(x), t, { timeout: 9000 }); return true; } catch (_) { return false; } };
   const see = async (n, t) => ok(n, await has(t), SHOT ? "" : (await text()).slice(0, 400));
   const btn = (t) => p.locator("#root button", { hasText: new RegExp(`^${t}$`) }).last().click();
   const shot = async (n) => {
@@ -46,7 +46,7 @@ const full = (w, scheme, size) => async () => {
   for (let i = 0; i < 5; i++) {
     const h = await q(), body = await t.text();
     if (/10號艙房的女人/.test(body)) {
-      await shot("2who"); await btn("是這一部"); ok("認定：記下編號", await p.waitForFunction(() => /認定是《10 號艙房的女人》/.test(document.querySelector("#root").innerText)).then(() => s.over.idents["10號艙房的女人"]?.id === "tt7130300" && s.marks.done.length === 1), s.calls);
+      await shot("2who"); await btn("是這一部"); ok("認定：記下編號", await p.waitForFunction(() => /認定是《10 號艙房的女人》/.test((document.querySelector("#root")?.innerText || ""))).then(() => s.over.idents["10號艙房的女人"]?.id === "tt7130300" && s.marks.done.length === 1), s.calls);
       await shot("3said"); await btn("復原"); await see("復原：回到那一件", "已復原"); ok("復原：認定、海報、類別都拿掉", !s.over.idents["10號艙房的女人"] && !s.over.posters["10號艙房的女人"] && !s.over.over["10號艙房的女人"] && !s.marks.done.length, s.over);
       await see("復原後還是 10 號艙房", "10號艙房的女人"); await btn("是這一部"); seen.who = 1;
     } else if (/片友寫的片名：有了/.test(body) || /《有了》/.test(h)) {

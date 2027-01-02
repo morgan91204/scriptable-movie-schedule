@@ -64,6 +64,7 @@ await call(A, "block", { name: "小美", on: false });
 eq("檢舉一份（重複的不再通知管理員）", [(await call(G, "list-report", { code })).ok, (await call(G, "list-report", { code })).ok, pushed.filter((x) => x.title === "有片單被檢舉").length], [true, true, 1]);
 const adm = async (b) => (await socialAdmin(hub, b)).json();
 eq("管理員看得到是哪一份", (await adm({ op: "lists" })).list.map((x) => [x.t, x.by, x.rep]), [["坐第五排哭出來的片", "阿哲", 1]]);
+eq("管理員看得到裡面全部的片", ((x) => [x.films.length, x.films.length === x.nf])((await adm({ op: "lists" })).list[0]), [(await call(A, "list-get", { code })).list.films.length, true]);
 await adm({ op: "list-hide", code, on: true });
 eq("只隱藏那一份：別人看不到、作者看得到並知道、帳號照常", [(await call(B, "list-get", { code })).st, (await call(A, "list-get", { code })).list.hidden, (await call(B, "profile", { name: "阿哲" })).counts.lists], [404, 1, 0]);
 await adm({ op: "list-hide", code, on: false });

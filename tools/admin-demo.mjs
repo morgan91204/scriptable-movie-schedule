@@ -12,6 +12,41 @@ export function stubsDemo() {
     x(2, 9, { cinema: "天台影城", paper: "card", color: "#A3C9A4", url: pic(320, 480, "#A3C9A4"), done: 2 }), x(1, 40, { cinema: "哈拉影城", paper: "card", dir: "h", color: "#B9A3B8", year: 2025, done: 1 }),
   ];
 }
+/** 貼文管理的示範：兩則別人還看得到、一則自動隱藏、兩則處理過的；帶狀態的假伺服器 */
+export function notesDemo() {
+  const x = (m, id, by, text, hours, more = {}) => [m, { id, x: text, by, at: now - hours * H, sp: 0, hidden: 0, keep: 0, why: {}, ...more }];
+  const rows = [
+    x("沙丘第三部", 11, "電影兔", "最後保羅自己走進沙漠，那一段配樂完全停掉，只剩風聲。前面鋪了兩部的預言在這裡整個翻過來，走出影廳還在想。", 5, { s: 9, why: { spoiler: 2 } }),
+    x("孤味", 12, "大頭", "你根本不懂電影，少在這裡裝懂。", 8, { r: 1, why: { abuse: 1 } }), x("沙丘第三部", 13, "", "便宜電影票加我，全台影城都有，名額有限。", 12, { hidden: 1, why: { spam: 5 } }),
+    x("神隱少女", 14, "阿哲", "小時候看覺得湯婆婆可怕，現在看覺得是白龍忘了名字比較可怕。", 40, { s: 10, keep: 1, why: { spoiler: 1 } }), x("孤味", 15, "小企鵝", "買票找我。", 60, { hidden: 1, keep: 2, why: { spam: 2 } }),
+  ];
+  const recent = [x("沙丘第二部", 21, "小美", "重看還是覺得沙蟲那場最震撼。", 2, { s: 9 }), x("神隱少女", 22, "夜貓子看片", "大銀幕看海上列車，值得。", 6, { s: 10 })];
+  return (q) => {
+    const at = rows.findIndex(([m, n]) => m === q.m && n.id === q.id), n = at >= 0 ? rows[at][1] : null;
+    if (q.op === "hide" && n) Object.assign(n, { hidden: 1, keep: 2 }); if (q.op === "restore" && n) Object.assign(n, { hidden: 0, keep: 1 }); if (q.op === "delete" && n) rows.splice(at, 1);
+    if (/^(hide|restore|delete)$/.test(q.op)) return { ok: true };
+    if (q.op === "recent") return { recent: recent.map(([m, y]) => ({ ...y, m })), total: recent.length };
+    if (q.op === "flagged") { const flagged = {}; for (const [m, y] of rows) (flagged[m] ||= []).push({ ...y, keep: y.keep ? 1 : 0 }); return { flagged }; }
+  };
+}
+/** 被檢舉的片單的示範 */
+export function listsDemo() {
+  const f = (t, i, y) => ({ k: t.replace(/[^\p{L}\p{N}]/gu, ""), t, i, y }), x = (code, t, by, films, more = {}) => ({ code, t, by, nf: films.length, n: 0, up: now - H, f: films.slice(0, 5), films, rep: 1, ...more });
+  let l = [x("AAAAAAAA", "看了會睡著的片", "大頭", [f("沙丘：第三部", "tt31378509", 2026), f("沙丘：第二部", "tt15239678", 2024), f("孤味", "tt13271694", 2020), f("神隱少女", "tt0245429", 2001)], { rep: 2, x: "喜歡這些的人品味都有問題。" }), x("BBBBBBBB", "便宜票加我", "", [f("神隱少女", "tt0245429", 2001)]), x("CCCCCCCC", "不適當的名字", "阿凱", [f("孤味", "tt13271694", 2020)], { hidden: 1, rep: 0 })];
+  return (q) => { const y = l.find((z) => z.code === q.code); if (q.op === "list-hide") { y.hidden = q.on ? 1 : 0; y.rep = 0; } if (q.op === "list-clear") y.rep = 0; l = l.filter((z) => z.hidden || z.rep); return { ok: true, list: l }; };
+}
+/** 意見回饋的示範：沒看過的兩則、處理中一則、處理好一則 */
+export function fbDemo() {
+  const x = (id, cat, text, hours, who, more = {}) => ({ id, cat, text, ver: "2027.01.02", plat: "iPhone", os: "", at: now - hours * H, status: "new", reply: "", rat: 0, log: [], who, in: 1, ...more });
+  let l = [x("demo-fb-01", "bug", "分享圖卡存到相簿之後，海報是一片灰色，重開 App 就好了。", 30, "小美"), x("demo-fb-02", "idea", "希望待看清單可以照上映日期排。", 6, "", { in: 0, plat: "Android" }), x("demo-fb-03", "data", "全美戲院今天的場次好像少一場。", 50, "阿哲", { status: "doing", log: [{ at: now - 40 * H, status: "doing", text: "收到，我查一下。" }] }), x("demo-fb-04", "other", "謝謝你做這個 App。", 90, "電影兔", { status: "done", log: [{ at: now - 80 * H, status: "done", text: "謝謝你。" }] })];
+  return (q) => {
+    const f = l.find((y) => y.id === q.id); if (/^(update|delete)$/.test(q.op) && !f) return { error: "找不到這一則" };
+    if (q.op === "delete") l = l.filter((y) => y !== f);
+    if (q.op === "update" && q.unlog !== undefined) f.log = f.log.filter((e) => e.at !== q.unlog); else if (q.op === "update") f.log = [...f.log, { at: Date.now(), status: q.status, text: q.reply }];
+    if (q.op === "update") f.status = f.log.length ? f.log.at(-1).status : "new";
+    return { ok: true, list: l.map((y) => ({ ...y })).sort((a, b) => b.at - a.at), open: l.filter((y) => /new|doing/.test(y.status)).length, ...(q.op === "update" && q.unlog === undefined ? { push: { sent: 1 } } : {}) };
+  };
+}
 /** 使用者上傳的照片的示範：照片是畫出來的色塊（寫明示範）。被檢舉兩張、要手動刪一張，其他是一般的 */
 export function uploadsDemo() {
   const pic = (w, h, c, n) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="${c}"/><circle cx="${w * 0.62}" cy="${h * 0.4}" r="${w * 0.2}" fill="#ffffff55"/><text x="24" y="${h - 28}" font-size="30" fill="#fff">示範照片 ${n}</text></svg>`);
@@ -37,6 +72,7 @@ export function showsDemo(data, names = {}) {
   return { pend, on };
 }
 export function adminDemo(films = ["沙丘：第三部", "復仇者聯盟：末日", "魔法壞女巫：第二部", "名偵探柯南：高速公路的墮天使"], over = false, shows = { pend: [], on: [] }) {
+  const dn = notesDemo(), dl = listsDemo(), df = fbDemo();
   const days = Array.from({ length: 14 }, (_, i) => ({ day: day(i), devices: 305 - i * 6, accounts: 96 - i * 2, n: N(i) }));
   const top = (l) => l.map((x, i) => ({ id: x, label: x, n: 41 - i }));
   const accounts = Array.from({ length: 60 }, (_, i) => { const k = i % 10, name = NAMES[k] && NAMES[k] + (i >= 10 ? Math.floor(i / 10) : ""), ds = Array.from({ length: [3, 1, 2, 1, 0, 1, 2, 0, 1, 0][k] }, (_, j) => ({ at: now - i * 19 * H - j * 3 * DAY, ...(j === 1 ? { qr: 1 } : {}) })), dv = Array.from({ length: [2, 1, 0, 1, 0, 0, 1, 0, 1, 0][k] }, (_, j) => ({ plat: PLATS[(i + j * 2) % 5], favs: 3 + i, kinds: ["open", "pre", "reply", "news"].slice(j), at: now - i * 7 * H }));
@@ -75,16 +111,17 @@ export function adminDemo(films = ["沙丘：第三部", "復仇者聯盟：末�
     if (path === "admin" && /^genre-(apply|clear)$/.test(q.op)) { const i = genres.findIndex((x) => x.m === q.m); if (i >= 0) genres.splice(i, 1); return { ok: true, result: { ok: true } }; }
     if (path === "admin" && q.op === "shows") return { ok: true, result: { pend: shows.pend, on: shows.on } };
     if (path === "admin" && /^show-(set|drop)$/.test(q.op)) { const id = (x) => [x.c, x.d, x.t, x.k, x.l].join("|"), ids = q.s.map(id), out = (x) => ids.indexOf(id(x)) < 0; shows.pend = shows.pend.filter(out); if (q.op === "show-set") shows.on = [...shows.on.filter(out), ...(q.e ? q.s.map((x) => ({ ...x, e: q.e })) : [])]; return { ok: true, result: { ok: true, n: ids.length } }; }
+    { const r = path === "admin" && dn(q); if (r) return { ok: true, result: r }; }
     if (path === "admin") return { ok: true, result: q.op === "stats-more" ? { more: stats } : { ok: true, flagged: {}, recent: [], list: [], stats: { movies: 812, votes: 4120, noteMovies: 301, notes: 1290, hosts: { [day(0)]: [1840, 2310] } } } };
     if (path === "users") {
       const a = accounts.find((x) => x.name && x.name === q.name);
       if (a && q.op === "hide") a.hidden = !!q.on; if (a && q.op === "clear") delete a.reports; if (a && q.op === "rename") a.name = q.to;
       if (q.op === "app-live") return { ok: true, site: "2026.12.28-2140", app: process.env.LIVE_SAME ? "2026.12.28-2140" : "2026.12.28-0500", run: null, auto: true };
-      if (/^list/.test(q.op) && q.op !== "list") return { ok: true, list: [{ code: "demo0001", t: "名稱被檢舉的片單", x: "這裡是介紹，最多兩百字。", nf: 6, n: 3, up: Date.now(), f: [], by: "示範帳號", rep: 2 }, { code: "demo0002", t: "已經隱藏的那一份", nf: 3, n: 0, up: Date.now(), hidden: 1, f: [], by: "示範帳號", rep: 0 }] };
+      if (/^list/.test(q.op) && q.op !== "list") return dl(q);
       if (q.op === "film-can") return { ok: true, found: Object.fromEntries(q.list.map((x) => [x.k, x.k === "神隱少女" ? [] : [{ id: 1290879, t: "10 號艙房的女人", o: "The Woman in Cabin 10", y: 2025, p: "/9oPpcS03a2gcgKE3UYJlpGos7ya.jpg", g: [53], im: true }]])) };
       return { ok: true, list: q.op === "film-audit" ? ["romyandmicheleshighschoolreunion", "10號艙房的女人", "神隱少女"].map((t, i) => ({ k: t, title: t, diary: 3 - i, rated: 3 - i, notes: i, gifts: 0, favs: 0, fest: 0 })) : accounts.filter((x) => x.name && (x.reports || x.hidden)).map((x) => ({ name: x.name, color: x.color, pub: x.pub, hidden: x.hidden, films: x.entries, reports: x.reports || {} })), users: 48, merges: [], marks: { later: [], done: [{ c: "none|有了", k: "有了", t: "有了", name: "有了？！", g: [], p: "", at: Date.now() }] } };
     }
-    if (path === "fb") return { ok: true, list: [], open: 2 };
+    if (path === "fb") return df(q);
     if (path === "admins") return { ok: true, root: ["owner@example.com"], extra: [] };
     return null;
   };

@@ -676,6 +676,10 @@ type UpRow = { id: number; url: string; del: string; gone: number; rm?: number; 
 type UpList = { list: UpRow[]; fails?: { at: number; st: number; msg: string; kb: number }[] };
 const PAGE_SHEETS = /^(luck|box\.|rate\.src|fest\.log|film\.list|film\.stream|tv\.stream)/; // 屬於那一頁的面板：離開那一頁就收掉，不會在下一部片自己跳出來
 
+type AdmList = Omit<ListCard, "by"> & { by: string; films?: ListFilm[] }; // 被檢舉的片單：films = 裡面全部的片（只有自己看得到的不帶）
+/** 貼文管理的一則：r = 留言、why = 檢舉原因和次數、hidden = 別人看不到、keep = 管理員處理過了 */
+type AdmNote = { m: string; id: number; x: string; sp?: number; s?: number; at: number; r?: number; by?: string; hidden?: number; keep?: number; why?: Record<string, number> };
+const NOTE_WHY: Record<string, string> = { spoiler: "劇透", abuse: "不當內容", spam: "廣告" };
 interface GrCard { t: string; y: number; d: string; src: string } // 回報審核：不同部時並排的其中一張
 // 「確認電影」（管理員）
 const AUDIT_Q: Record<AuditItem["kind"], string> = { none: "這是哪一部電影？", merge: "是同一部電影嗎？", split: "片名一樣，要分開嗎？", combo: "這個連映場放哪幾部？" };
@@ -2474,13 +2478,13 @@ class App {
   /** 會有人回報、要審的八種：首頁「待處理」只列有事的，全部的收在「全部回報與審核」 */
   adminQueue(): { id: "fb" | "notes" | "genres" | "shows" | "stubs" | "uploads" | "lists" | "same"; icon: string; title: string; unit: string; open: () => void }[] {
     return [
-      { id: "fb", icon: "💬", title: "意見回饋", unit: "則", open: () => { this.adminFbTab = "open"; this.go(() => this.adminFeedbackView(), "讀取回饋…"); } },
-      { id: "notes", icon: "🛡", title: "貼文管理", unit: "則", open: () => { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取貼文…"); } },
+      { id: "fb", icon: "💬", title: "意見回饋", unit: "則", open: () => this.fbOpen() },
+      { id: "notes", icon: "🛡", title: "貼文管理", unit: "則", open: () => this.ntOpen() },
       { id: "genres", icon: "🏷", title: "回報審核", unit: "部", open: () => this.grOpen() },
       { id: "shows", icon: "🎬", title: "特別場回報", unit: "場", open: () => this.srOpen() },
       { id: "stubs", icon: "🎟", title: "票根樣式回報", unit: "則", open: () => this.tkOpen() },
       { id: "uploads", icon: "📷", title: "使用者上傳的照片", unit: "張", open: () => this.upOpen() },
-      { id: "lists", icon: "🔖", title: "被檢舉的片單", unit: "份", open: () => this.go(() => this.adminListsView(), "讀取中…") },
+      { id: "lists", icon: "🔖", title: "被檢舉的片單", unit: "份", open: () => this.lsOpen() },
       { id: "same", icon: "🧾", title: "確認電影", unit: "件", open: () => this.openAudit() },
     ];
   }
@@ -2492,23 +2496,52 @@ class App {
       </Page>
     );
   }
-  /** 被檢舉、已經隱藏的片單：看內容，隱藏或標成沒問題（只隱藏那一份，不動帳號） */
+  /** 管理員：被檢舉的片單。一次審一份，直接列出裡面的片；已經隱藏的另外放（使用者要的，2027-01-02） */
+  lsQ: AdmList[] | null = null; // 還沒處理的：第一份就是畫面上這一份
+  lsOff: AdmList[] = []; // 已經隱藏的
+  lsMax = 24; // 裡面的片先列幾部
+  lsOpen(): void { this.lsQ = null; this.go(() => this.adminListsView(), "讀取中…"); }
+  async lsSet(x: AdmList, op: "list-hide" | "list-clear", on: boolean, say: string): Promise<void> {
+    if (this.upBusy) return;
+    this.upBusy = true;
+    try {
+      const r = await this.sync().adm("users", { op, code: x.code, on: on ? 1 : 0 }), rest = (this.lsQ || []).filter((y) => y.code !== x.code);
+      this.lsOff = ((r.list || []) as AdmList[]).filter((y) => y.hidden); this.lsQ = rest.length ? rest : null; this.adminTodo = null; this.listMem = null; this.lsMax = 24; this.toTop = true;
+      await this.ui.toast(say);
+    } catch (e) { const m = String((e as Error)?.message || e); if (/找不到/.test(m)) this.lsQ = null; /* 對方剛刪掉：重讀 */ await this.ui.toast(m); } finally { this.upBusy = false; }
+  }
   async adminListsView(): Promise<string> {
-    const sy = this.sync();
-    let list: (Omit<ListCard, "by"> & { by: string })[] = [], failed = "";
-    try { list = (await sy.adm("users", { op: "lists" })).list || []; } catch (e) { failed = String((e as Error)?.message || e); }
-    const run = (op: string, code: string, on: boolean, done: string) => async () => { try { await sy.adm("users", { op, code, on: on ? 1 : 0 }); this.adminTodo = null; this.listMem = null; await this.ui.toast(done); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } };
-    return (
-      <Page title="被檢舉的片單" subtitle="管理員專區" onBack={() => this.back()}>
-        {failed ? <Section><Note kind="warn" text={failed} /></Section> : list.length ? list.map((l) => (
-          <Section>
-            <div class="ls-hd"><h1>{esc(l.t)}</h1>{l.x ? <p>{esc(l.x)}</p> : null}<small>{[l.by || "（沒有暱稱）", `${l.nf} 部`, l.rep ? `被檢舉 ${l.rep} 次` : "", l.hidden ? "已隱藏" : ""].filter(Boolean).join("・")}</small></div>
-            <div class="pf-btns">
-              <button class="pf-btn" onTap={run("list-hide", l.code, !l.hidden, l.hidden ? "已恢復" : "已隱藏")}>{l.hidden ? "恢復" : "隱藏"}</button>
-              {l.hidden ? null : <button class="pf-btn" onTap={run("list-clear", l.code, false, "已標成沒問題")}>沒問題</button>}
-            </div>
+    let failed = "";
+    if (!this.lsQ) try { const l = ((await this.sync().adm("users", { op: "lists" })).list || []) as AdmList[]; this.lsQ = l.filter((x) => !x.hidden); this.lsOff = l.filter((x) => x.hidden); } catch (e) { failed = String((e as Error)?.message || e); }
+    const q = this.lsQ || [], x = q[0];
+    const page = (body: string, right?: string) => <Page title="被檢舉的片單" subtitle={x ? `還有 ${q.length} 份` : "管理員專區"} noTabs={!!x} right={right} onBack={() => this.back()}>{body}</Page>;
+    const off = this.lsOff.length ? <Section><Item title="已隱藏的" right={`${this.lsOff.length} 份`} onTap={() => this.go(() => this.adminListsOffView())} /></Section> : "";
+    if (failed) return page(<><Note kind="warn" text={failed} /><Button label="再試一次" onTap={() => undefined} /></>);
+    if (!x) return page(<>{await this.noneCard({ t: "都處理完了", x: "被檢舉的片單會列在這裡。", fan: false })}{off}</>);
+    const films = (x.films || []).slice(0, this.lsMax), thumb = await this.listFilmThumbs(films), left = (x.films || []).length - films.length;
+    return page(
+      <>
+        <Section>
+          <div class="gr-same"><div><b class="no">被檢舉 {x.rep || 0} 次</b><small>{esc([x.by || "沒有暱稱的人", `${x.nf} 部`].join("・"))}</small></div></div>
+          <div class="ls-hd"><h1>{esc(x.t)}</h1>{x.x ? <p>{esc(x.x)}</p> : null}</div>
+        </Section>
+        {x.priv ? <Section><Note text="對方已經改成只有自己看得到，這裡不列裡面的片。" /></Section> : films.length ? (
+          <Section title="裡面的片">
+            {films.map((f) => <div class="ls-f"><span class="ls-fm"><span class="en-poster p44">{this.posterBox(f.t, thumb(f))}</span><span class="ls-ft"><b>{esc(f.t)}{this.tvPill(f.k)}</b></span></span></div>)}
+            {left > 0 ? <Item title={`再列出 ${left} 部`} chevron={false} accent onTap={() => { this.lsMax = 999; }} /> : null}
           </Section>
-        )) : <Section><Note text="目前沒有被檢舉的片單。" /></Section>}
+        ) : null}
+        {off}
+        <div class="rp-foot pk-foot pk-2 gr-foot">
+          <Button kind="secondary" label="沒問題" onTap={() => this.lsSet(x, "list-clear", false, "已標成沒問題")} />
+          <Button label="隱藏這份" onTap={() => this.lsSet(x, "list-hide", true, "已隱藏，可以從「已隱藏的」恢復")} />
+        </div>
+      </>, q.length > 1 ? <button class="bar-save" onTap={() => { if (!this.upBusy) { this.lsQ = [...q.slice(1), x]; this.lsMax = 24; this.toTop = true; } }}>跳過</button> : undefined);
+  }
+  adminListsOffView(): string {
+    return (
+      <Page title="已隱藏的" subtitle="被檢舉的片單" onBack={() => this.back()}>
+        <Section>{this.lsOff.length ? this.lsOff.map((x) => <Item title={x.t} subtitle={[x.by || "沒有暱稱的人", `${x.nf} 部`].join("・")} chevron={false} action={{ label: "恢復", hint: `恢復顯示「${x.t}」`, onTap: () => this.lsSet(x, "list-hide", false, "已恢復") }} />) : <Note text="沒有隱藏中的片單。" />}</Section>
       </Page>
     );
   }
@@ -2530,7 +2563,7 @@ class App {
           <Item icon="📈" title="用量" onTap={() => this.openUsage()} />
         </Section>
         <Section title="內容">
-          <Item icon="🎁" title="海報特典" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
+          <Item icon="🎁" title="海報特典" onTap={() => { this.bnDel = null; this.go(() => this.adminBonusView(), "讀取中…"); }} />
           <Item icon="🖼" title="特典配圖" onTap={() => { this.adminGiftQ = ""; this.go(() => this.adminGiftsView(), "讀取中…"); }} />
           <Item icon="🗓" title="徽章主題活動" onTap={() => this.go(() => this.adminMonthView(), "讀取中…")} />
           <Item icon="📣" title="公告" onTap={() => { this.newsMem = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
@@ -4165,8 +4198,9 @@ class App {
     if (tag === "admin:upload") this.upOpenAll(); // 有人傳了新照片：看全部
     else if (/^admin:upload-(rm|report)$/.test(tag)) this.upOpen();
     else if (tag === "admin:stub") this.tkOpen();
-    else if (tag.startsWith("admin:note:")) { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取貼文…"); }
+    else if (tag.startsWith("admin:note:")) this.ntOpen();
     else if (tag === "admin:user") this.openAccounts("rep");
+    else if (tag === "admin:list") this.lsOpen();
     else if (tag === "admin:live") this.openLive();
     else if (tag === "admin-mac" || tag === "admin-flow") this.go(() => this.dataStatusView(true), "讀取中…");
   }
@@ -4207,22 +4241,9 @@ class App {
     else if (tab === "adminaudit") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.openAudit(); } } // 從「有新的電影要確認」的通知點進來：直接開那一頁
     else if (tab === "adminusage") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.openUsage("sys"); } } // 從「用量提醒」的通知點進來：直接開用量的「系統」（額度在那裡）
     else if (tab === "adminfb") {
-      // 從「新的意見回饋」的通知點進來：直接開管理員的回饋清單；網址帶了是哪一則（&fb=…）就再開那一則
+      // 從「新的意見回饋」的通知點進來：網址帶了是哪一則（&fb=…）就排第一則
       this.switchTab("settings");
-      const sy = this.sync();
-      if (sy) {
-        this.adminFbTab = "open"; this.adminFbFor = ""; // 同一則可能因為對方補充又點進來：狀態、打到一半的回覆重新帶
-        this.go(() => this.adminFeedbackView(), "讀取回饋…");
-        const id = (/[?&]fb=([\w-]{6,40})/.exec(from !== undefined ? from : String((globalThis as any).location?.search || "")) || [])[1];
-        // 兩頁一次疊好（清單在下、那一則在上）：按返回會回到清單。找不到那一則（被刪了）就顯示清單
-        if (id) this.go(async () => {
-          const r: any = await sy.adm("fb", { op: "list" }).catch(() => null);
-          const f = ((r && r.list) || []).find((x: Feedback) => x.id === id);
-          if (!f) return this.adminFeedbackView();
-          if (this.adminFbFor !== id) { this.adminFbFor = id; this.adminFbStatus = f.status; this.adminFbReply = null; this.adminFbUndo = 0; }
-          return this.adminFeedbackItemView(f);
-        }, "讀取回饋…");
-      }
+      if (this.sync()) this.go(() => this.adminHomeView(), "讀取中…"), this.fbOpen((/[?&]fb=([\w-]{6,40})/.exec(from !== undefined ? from : String((globalThis as any).location?.search || "")) || [])[1] || "");
     }
     else if (tab === "year") { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); } // 從站長公告點進來
     else if (tab === "month") { this.switchTab("home"); this.monthOpen(/^news(:|$)/.test(tag) ? "monthnews" : undefined); } // 從站長公告點進來：這個月的主題和片單，沒登入也看得到
@@ -9466,58 +9487,75 @@ class App {
   }
 
   // ── 管理員專區：意見回饋、管理員名單 ──
-  adminFbTab = "open"; // open 還沒處理完的／all 全部
-  adminFbFor = ""; // 從通知直接開的是哪一則（只在第一次畫的時候帶入它現在的狀態，之後不蓋掉管理員正在選的）
-  adminFbStatus = ""; // 處理某一則時選的狀態
-  adminFbReply: string | null = null; // 處理某一則時打到一半的回覆
-  adminFbUndo = 0; // 按了哪一筆紀錄的「收回」（再按一次才真的收回）
+  fbQ: Feedback[] | null = null; // 還沒處理完的：第一則就是畫面上這一則
+  fbDrafts: Record<string, { r: string; s: string }> = {}; // 每一則打到一半的回覆、選的狀態（跳過、返回再進來都還在）
+  fbFirst = ""; // 從通知點進來的是哪一則：排第一
+  fbUndo = 0; // 按了哪一筆紀錄的「收回」（再按一次才真的收回）
+  fbDel = false; // 正在問「刪除這則回饋？」
+  fbAll: Feedback[] | null = null; // 「全部回饋」那一份
+  fbOpen(first = ""): void { this.fbQ = null; this.fbFirst = first; this.fbUndo = 0; this.fbDel = false; this.leaveAsk = ""; this.go(() => this.adminFeedbackView(), "讀取回饋…"); }
+  fbOpenAll(): void { this.fbAll = null; this.go(() => this.adminFbAllView(), "讀取回饋…"); }
+  /** 管理員：意見回饋。一次處理一則，送出就接下一則（使用者要的，2027-01-02） */
   async adminFeedbackView(): Promise<string> {
-    const sy = this.sync();
-    let list: Feedback[] = [], open = 0, failed = "";
-    try { const r = await sy.adm("fb", { op: "list" }); list = r.list || []; open = r.open || 0; } catch (e) { failed = String((e as Error)?.message || e); }
-    const shown = this.adminFbTab === "open" ? list.filter((f) => f.status === "new" || f.status === "doing") : list;
+    let failed = "";
+    if (!this.fbQ) try {
+      const l = ((await this.sync().adm("fb", { op: "list" })).list || []) as Feedback[], rank = (f: Feedback) => (f.id === this.fbFirst ? 0 : f.status === "new" ? 1 : 2);
+      this.fbQ = l.filter((f) => f.id === this.fbFirst || f.status === "new" || f.status === "doing").sort((a, b) => rank(a) - rank(b) || a.at - b.at); // 還沒看過的先、早送來的先，處理中的最後
+    } catch (e) { failed = String((e as Error)?.message || e); }
+    const f = (this.fbQ || [])[0];
+    if (f) return this.adminFbOneView(f, this.fbQ!.length);
+    return <Page title="意見回饋" subtitle="管理員專區" onBack={() => this.back()}>{failed ? <><Note kind="warn" text={failed} /><Button label="再試一次" onTap={() => undefined} /></> : <>{await this.noneCard({ t: "都看過了", x: "新的回饋會列在這裡，處理中的下次進來會再列。", fan: false })}<Section><Item title="全部回饋" onTap={() => this.fbOpenAll()} /></Section></>}</Page>;
+  }
+  async adminFbAllView(): Promise<string> {
+    let failed = "";
+    if (!this.fbAll) try { this.fbAll = (await this.sync().adm("fb", { op: "list" })).list || []; } catch (e) { failed = String((e as Error)?.message || e); }
+    const l = failed ? [] : this.fbAll || [];
     return (
-      <Page title="意見回饋" subtitle="管理員專區" onBack={() => this.back()}>
-        <Chips tabs>
-          <Chip label={`待處理（${open}）`} muted={this.adminFbTab !== "open"} onTap={() => { this.adminFbTab = "open"; }} />
-          <Chip label={`全部（${list.length}）`} muted={this.adminFbTab !== "all"} onTap={() => { this.adminFbTab = "all"; }} />
-        </Chips>
-        {failed ? <Note kind="warn" text={failed} /> : (
-          <Section hint="點一則進去新增處理紀錄（改狀態、回覆）。使用者會在他的「設定 → 意見回饋」看到每一筆的時間、狀態和回覆，也可以接著補充：已處理的會回到待處理，暫不處理的維持原樣、只通知。">
-            {shown.length ? <div class="nt-list">{shown.map((f) => this.feedbackRow(f, () => { this.adminFbStatus = f.status; this.adminFbReply = null; this.adminFbUndo = 0; this.go(() => this.adminFeedbackItemView(f)); }))}</div> : <Note text={this.adminFbTab === "open" ? "目前沒有待處理的回饋。" : "還沒有人送回饋。"} />}
-          </Section>
-        )}
+      <Page title="全部回饋" subtitle="意見回饋" onBack={() => this.back()}>
+        {failed ? <><Note kind="warn" text={failed} /><Button label="再試一次" kind="secondary" onTap={() => undefined} /></> : <Section title={l.length ? `${l.length} 則` : undefined}>{l.length ? <div class="nt-list">{l.map((f) => this.feedbackRow(f, () => { this.fbUndo = 0; this.fbDel = false; this.leaveAsk = ""; this.go(() => this.adminFbOneView((this.fbAll || []).find((y) => y.id === f.id) || f)); }))}</div> : <Note text="還沒有人送回饋。" />}</Section>}
       </Page>
     );
   }
-  adminFeedbackItemView(f: Feedback): string {
-    const sy = this.sync();
-    const reply = this.adminFbReply || "";
-    const keep = (v?: Record<string, string>) => { if (v && typeof v.r === "string") this.adminFbReply = v.r; };
-    const run = async (body: Record<string, unknown>, ok: string) => {
-      try { const r = await sy.adm("fb", { op: "update", id: f.id, ...body }); const p = r && r.push; await this.ui.toast(ok + (p ? (p.sent ? `，已通知對方（${p.sent} 台）` : "，對方沒開通知，打開 App 才會看到") : "")); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+  /** 一則回饋：內容和處理紀錄在上，狀態、回覆在下。left = 排隊處理時還有幾則；沒給 = 從「全部回饋」點進來的，做完回清單 */
+  adminFbOneView(f: Feedback, left = 0): string {
+    const d = (this.fbDrafts[f.id] ||= { r: "", s: f.status }), top = this.stack[this.stack.length - 1];
+    const keep = (v?: Record<string, string>) => { if (v && typeof v.r === "string") d.r = v.r; };
+    const dirty = () => !!d.r.trim() || d.s !== f.status;
+    const clear = () => { this.fbUndo = 0; this.fbDel = false; this.leaveAsk = ""; };
+    const leave = () => { clear(); this.back(); };
+    const run = async (body: Record<string, unknown>, ok: string, stay = false) => {
+      if (this.upBusy) return;
+      this.upBusy = true;
+      try {
+        const r = await this.sync().adm("fb", { id: f.id, ...body }), p = r && r.push, now = ((r.list || []) as Feedback[]).find((y) => y.id === f.id);
+        this.adminTodo = null; this.fbAll = this.fbAll ? r.list || null : null; clear();
+        if (stay && now) { if (left) this.fbQ = (this.fbQ || []).map((y) => (y.id === f.id ? now : y)); d.s = now.status; }
+        else { delete this.fbDrafts[f.id]; if (left) { this.fbQ = (this.fbQ || []).filter((y) => y.id !== f.id); this.toTop = true; } else if (this.stack[this.stack.length - 1] === top) this.back(); }
+        await this.ui.toast(ok + (p ? (p.sent ? `，已通知對方（${p.sent} 台）` : "，對方沒開通知，打開 App 才會看到") : ""));
+      } catch (e) {
+        const m = String((e as Error)?.message || e);
+        if (/剛剛又補充/.test(m)) { const l = await this.sync().adm("fb", { op: "list" }).then((r: any) => (r.list || []) as Feedback[], () => null as Feedback[] | null), now = l && l.find((y: Feedback) => y.id === f.id); if (now) { if (left) this.fbQ = (this.fbQ || []).map((y) => (y.id === f.id ? now : y)); this.fbAll = l; this.toTop = true; await this.ui.toast("對方剛剛又補充了，先看一下再送"); return; } }
+        if (/找不到這一則/.test(m)) { this.fbQ = this.fbAll = null; if (!left) this.back(); }
+        await this.ui.toast(m);
+      } finally { this.upBusy = false; }
+    };
+    const send = async (v?: Record<string, string>) => {
+      keep(v); this.leaveAsk = "";
+      if (!dirty()) { await this.ui.toast("先選狀態，或寫回覆"); return; }
+      await run({ op: "update", last: Math.max(0, ...feedbackLog(f).map((e) => e.at)), status: d.s, reply: d.r }, "已送出");
     };
     return (
-      <Page title="處理回饋" onBack={() => this.back()}>
-        <Section title="使用者寫的和處理紀錄">
-          <div class="nt-list">{this.feedbackRow(f, undefined, async (at) => { if (this.adminFbUndo !== at) { this.adminFbUndo = at; return; } this.adminFbUndo = 0; await run({ unlog: at }, "已收回"); }, this.adminFbUndo)}</div>
+      <Page title="意見回饋" subtitle={left ? `還有 ${left} 則` : "全部回饋"} noTabs onBack={(v) => { keep(v); if (dirty()) { this.leaveAsk = "fb"; return; } leave(); }}
+        right={left > 1 ? <button class="bar-save" onTap={(v: Record<string, string>) => { keep(v); if (this.upBusy) return; this.fbQ = [...this.fbQ!.slice(1), f]; clear(); this.toTop = true; }}>跳過</button> : undefined}>
+        <Section><div class="nt-list">{this.feedbackRow(f, undefined, async (at) => { if (this.fbUndo !== at) { this.fbUndo = at; return; } await run({ op: "update", unlog: at }, "已收回", true); }, this.fbUndo)}</div></Section>
+        <Section title="狀態和回覆" hint="對方看得到每一筆，有開通知的會收到推播。回覆可以留空，只改狀態。">
+          <div class="fb-st">{Object.keys(FEEDBACK_STATUS).map((st) => <button class={"cm-tag" + (st === d.s ? " on" : "")} aria-pressed={st === d.s ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); d.s = st; }}>{esc(FEEDBACK_STATUS[st])}</button>)}</div>
+          <div class="nt-form"><textarea class="fb-area" name="r" aria-label="回覆" maxlength={String(FEEDBACK_MAX)} placeholder="寫給對方的回覆（可以留空）">{esc(d.r)}</textarea></div>
         </Section>
-        <Section title="新增一筆紀錄" hint="每按一次多一筆（時間、狀態、回覆），使用者在他的「設定 → 意見回饋」看得到，有開通知的還會收到推播。回覆可以留空（只改狀態）；狀態不變、只寫回覆也可以。寫錯了按那一筆旁邊的「收回」（按兩次）。">
-          <div class="fb-st">
-            {Object.keys(FEEDBACK_STATUS).map((s) => <button class={"cm-tag" + (s === this.adminFbStatus ? " on" : "")} aria-pressed={s === this.adminFbStatus ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.adminFbStatus = s; }}>{esc(FEEDBACK_STATUS[s])}</button>)}
-          </div>
-          <div class="nt-form">
-            <textarea class="fb-area" name="r" maxlength={String(FEEDBACK_MAX)} placeholder="寫給這位使用者的回覆（可以留空）">{esc(reply)}</textarea>
-            <Button label="新增這筆紀錄" onTap={async (v) => {
-              keep(v);
-              if (!String(this.adminFbReply || "").trim() && this.adminFbStatus === f.status) { await this.ui.toast("狀態沒有變，也沒有寫回覆"); return; }
-              await run({ last: Math.max(0, ...feedbackLog(f).map((e) => e.at)), status: this.adminFbStatus, reply: String(this.adminFbReply || "") }, "已新增");
-            }} />
-            <Button label="刪除這則回饋" kind="danger" onTap={async () => {
-              try { await sy.adm("fb", { op: "delete", id: f.id }); await this.ui.toast("已刪除"); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-            }} />
-          </div>
-        </Section>
+        <Section>{left ? <Item title="全部回饋" onTap={(v) => { keep(v); this.fbOpenAll(); }} /> : null}<Item danger title="刪除這則回饋" chevron={false} onTap={(v) => { keep(v); this.fbDel = true; }} /></Section>
+        <div class="rp-foot pk-foot"><Button label="送出" onTap={send} /></div>
+        {this.fbDel ? this.askDlg({ title: "刪除這則回饋？", text: "對方也會看不到這則和你的回覆，不能復原。", ok: "刪除", onCancel: () => { this.fbDel = false; }, onOk: () => { this.fbDel = false; return run({ op: "delete" }, "已刪除"); } }) : null}
+        {this.leaveDlg("fb", { title: "回覆還沒送出", text: "現在離開的話，這次寫的不會送出。", ok: "送出", onOk: () => send(), no: "不送了", onNo: () => { delete this.fbDrafts[f.id]; leave(); }, stay: "繼續寫" })}
       </Page>
     );
   }
@@ -9590,7 +9628,7 @@ class App {
           <Section title="各分數幾次">{d.dist.map((n, i) => <Item kv title={`${i + 1} 分`} right={`${useNum(n)} 次・${sum ? Math.round((n / sum) * 100) : 0}%`} chevron={false} />).reverse()}</Section>
           <div class="ad-rank"><Section title={`最多人評分的電影，前 ${d.votes.length}`}>{d.votes.length ? d.votes.map((x, i) => <Item rank={i + 1} title={x.t || x.k} subtitle={`平均 ${x.avg.toFixed(1)} 分`} right={`${useNum(x.n)} 人`} onTap={talk(x.k)} />) : <Note text="沒有資料。" />}</Section></div>
         </> : <>
-          <Section><Item title="最近的貼文" onTap={() => { this.adminTab = "recent"; this.go(() => this.adminNotesView(), "讀取貼文…"); }} /></Section>
+          <Section><Item title="最近的貼文" onTap={() => this.ntOpenRows("recent")} /></Section>
           <div class="ad-rank"><Section title={`最多貼文的電影，前 ${d.notes.length}`} hint="貼文和留言一起算。">{d.notes.length ? d.notes.map((x, i) => <Item rank={i + 1} title={x.t || x.k} right={`${useNum(x.n)} 則`} onTap={talk(x.k)} />) : <Note text="沒有資料。" />}</Section></div>
         </>}
       </Page>
@@ -10022,7 +10060,7 @@ class App {
             <Item kv title="看過的紀錄" right={`${num(z.entries)} 筆（有貼文 ${num(z.notes)}）`} onTap={more("entries", "看過的紀錄")} />
             <Item kv title="追蹤關係" right={`${num(z.follows)} 筆（等待同意 ${num(z.reqs)}）`} onTap={more("follows", "追蹤關係")} />
             <Item kv title="通知紀錄" right={`${num(z.activity)} 筆`} onTap={more("activity", "通知紀錄")} />
-            <Item kv title="意見回饋" right={`${num(z.feedback)} 則`} onTap={() => { this.adminFbTab = "all"; this.go(() => this.adminFeedbackView(), "讀取回饋…"); }} />
+            <Item kv title="意見回饋" right={`${num(z.feedback)} 則`} onTap={() => this.fbOpenAll()} />
             {rstats ? <>
               <Item kv title="有評分的片" right={`${num(rstats.movies)} 部`} onTap={stats("votes")} />
               <Item kv title="評分總人次" right={`${num(rstats.votes)} 次${rstats.movies ? `（平均每部 ${(rstats.votes / rstats.movies).toFixed(1)} 人）` : ""}`} onTap={stats("votes")} />
@@ -10333,7 +10371,9 @@ class App {
       ok: "拿掉", onCancel, onOk: run(async () => { const d = await social<{ removed?: boolean }>("upload-drop", { id: x.id }); removed = !!d.removed; return removed ? "已拿掉，ImgBB 上也刪了" : "已拿掉；ImgBB 上沒刪成功，請點刪除頁"; }, () => removed),
     });
   }
+  bnDel: { y: number; w: number; v: number } | null = null; // 正在問要不要刪的那一個連結
   async adminBonusView(): Promise<string> {
+    const del = this.bnDel;
     let list: { y: number; w: number; v: number; url: string }[] = [], failed = "";
     try { list = await bonusPosts(true); } catch (e) { failed = String((e as Error)?.message || e); }
     // 以前照短連結存的：請伺服器補展開成文章網址，有改到就重讀一次
@@ -10364,10 +10404,11 @@ class App {
         </Section>
         {weeks.map((g) => (
           <Section title={`${g.y} 年第 ${g.w} 週`}>
-            {g.posts.map((p) => <Item icon="🔗" title={p.v ? `第 ${p.v} 版` : "沒標版本"} subtitle={p.url.replace(/^https:\/\/www\./, "")} chevron={false} onTap={() => Safari.open(p.url)} action={{ label: "刪除", hint: `刪除第 ${g.w} 週${p.v ? `第 ${p.v} 版` : "沒標版本"}的連結`, onTap: async () => { try { await social("bonus-del", { y: p.y, w: p.w, v: p.v }); await this.ui.toast("已刪除"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } } }} />)}
+            {g.posts.map((p) => <Item icon="🔗" title={p.v ? `第 ${p.v} 版` : "沒標版本"} subtitle={p.url.replace(/^https:\/\/www\./, "")} chevron={false} onTap={() => Safari.open(p.url)} action={{ label: "刪除", hint: `刪除第 ${g.w} 週${p.v ? `第 ${p.v} 版` : "沒標版本"}的連結`, onTap: () => { this.bnDel = p; } }} />)}
           </Section>
         ))}
         {!weeks.length && !failed ? <Section><Empty icon="🎁" text="還沒有貼過文章連結" /></Section> : null}
+        {del ? this.askDlg({ title: "刪除這個連結？", text: `${del.y} 年第 ${del.w} 週${del.v ? `第 ${del.v} 版` : "沒標版本"}的文章連結會拿掉，不能復原。`, ok: "刪除", onCancel: () => { this.bnDel = null; }, onOk: async () => { this.bnDel = null; try { await social("bonus-del", { y: del.y, w: del.w, v: del.v }); await this.ui.toast("已刪除"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } } }) : null}
       </Page>
     );
   }
@@ -10407,61 +10448,86 @@ class App {
       </Page>
     );
   }
-  adminTab = "flagged"; // 貼文管理看哪一份：flagged 被檢舉的／recent 最近的
-  /** 管理員專區：貼文的人工審核。「待複查」是被檢舉過或被自動隱藏的；「最近的貼文」是全部看得到的（新的在前），可以主動巡。
-   *  每則可以隱藏、還原（之後不再被自動隱藏）、刪除。只有管理員名單裡的 Google 帳號進得來，伺服器每個動作都會再驗一次 */
-  async adminNotesView(): Promise<string> {
-    const sy = this.sync();
-    const WHY: Record<string, string> = { spoiler: "劇透", abuse: "不當內容", spam: "廣告" };
-    type Row = { m: string; id: number; x: string; sp?: number; s?: number; at: number; r?: number; by?: string; hidden?: number; keep?: number; why?: Record<string, number> };
-    let rows: Row[] = [], total = 0, failed = "";
+  ntQ: AdmNote[] | null = null; // 貼文管理：還沒處理的，第一則就是畫面上這一則
+  ntRows: { kind: "done" | "recent"; list: AdmNote[]; total: number } | null = null; // 「處理過的」「最近的貼文」那一份
+  ntDel: AdmNote | null = null; // 正在問「刪除這則？」
+  ntOpen(): void { this.ntQ = null; this.ntRows = null; this.ntDel = null; this.go(() => this.adminNotesView(), "讀取貼文…"); }
+  ntOpenRows(kind: "done" | "recent"): void { this.ntRows = null; this.ntDel = null; this.go(() => this.adminNotesRowsView(kind), "讀取貼文…"); }
+  async ntFlagged(): Promise<AdmNote[]> { const r = await this.sync().admin({ op: "flagged" }); return Object.keys(r.flagged || {}).flatMap((k) => (r.flagged[k] as AdmNote[]).map((n) => ({ ...n, m: k }))); }
+  ntWhy(n: AdmNote): string { return Object.keys(n.why || {}).map((w) => `${NOTE_WHY[w] || w} ${n.why![w]}`).join("、"); }
+  ntWho(n: AdmNote): string { return [n.by || "沒登入的訪客", `《${shownTitle(n.m)}》${n.r ? "的留言" : ""}`, noteDate(n.at), n.s ? `${n.s} 分` : ""].filter(Boolean).join("・"); }
+  /** 到那部片的討論區，捲到那一則（留言就打開它所在那則貼文的留言面板）。被隱藏的在討論區看不到 */
+  ntGo(n: AdmNote): void { this.noteReset(); this.noteFocus = { x: n.x, at: Date.now(), head: true, sheet: !!n.r }; this.go(() => this.notesView(n.m), "讀取貼文…"); }
+  async ntSet(n: AdmNote, op: "hide" | "restore" | "delete", say: string): Promise<void> {
+    if (this.upBusy) return;
+    this.upBusy = true; this.ntDel = null;
     try {
-      if (this.adminTab === "recent") { const r = await sy.admin({ op: "recent" }); rows = r.recent || []; total = r.total || rows.length; }
-      else {
-        const r = await sy.admin({ op: "flagged" });
-        for (const k of Object.keys(r.flagged || {})) for (const n of r.flagged[k]) rows.push({ m: k, ...n });
-        rows.sort((a, b) => (a.keep ? 1 : 0) - (b.keep ? 1 : 0) || b.at - a.at); // 還沒處理的在前
-        total = rows.length;
-      }
-    } catch (e) { failed = String((e as Error)?.message || e); }
-    const act = (op: string, n: Row, done: string) => async () => {
-      try { await sy.admin({ op, m: n.m, id: n.id }); await this.ui.toast(done); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-    };
-    // 點內文：到那部片的討論區，捲到那一則（留言就打開它所在那則貼文的留言面板）。被隱藏的在討論區看不到，只會開到討論區
-    const open = (n: Row) => () => { this.noteReset(); this.noteFocus = { x: n.x, at: Date.now(), head: true, sheet: !!n.r }; this.go(() => this.notesView(n.m), "讀取貼文…"); };
-    const row = (n: Row) => {
-      const why = Object.keys(n.why || {}).map((w) => `${WHY[w] || w} ${n.why![w]}`).join("、");
-      const state = n.hidden ? "已隱藏" : n.keep ? "已還原" : "顯示中";
-      return (
-        <div class="nt">
-          <div class="nt-head">
-            <span class={"nt-score" + (n.hidden ? " bad" : n.keep ? " good" : "")}>{state}</span>
-            {n.sp ? <span class="nt-sp">可能有雷</span> : null}
-            <span class="nt-date">{esc(noteDate(n.at))}{n.s ? `｜${n.s} 分` : ""}</span>
-          </div>
-          <button type="button" class="nt-open" aria-label="到討論區看這一則" onTap={open(n)}>
-            <div class="nt-text">{esc(n.x)}</div>
-            <div class="nt-meta">{esc([n.by || "沒登入的訪客", n.m + (n.r ? "・留言" : "")].join("｜"))}{why ? `｜檢舉：${why}` : ""}</div>
-          </button>
-          <div class="nt-acts">
-            {n.hidden ? <button onTap={act("restore", n, "已還原，之後不會再被自動隱藏")}>還原</button> : <button onTap={act("hide", n, "已隱藏")}>隱藏</button>}
-            {!n.hidden && !n.keep && why ? <button onTap={act("restore", n, "已標成沒問題，之後不會再被自動隱藏")}>沒問題</button> : null}
-            <button class="danger" onTap={act("delete", n, "已刪除")}>刪除</button>
-          </div>
+      await this.sync().admin({ op, m: n.m, id: n.id });
+      const rest = (this.ntQ || []).filter((y) => y.m !== n.m || y.id !== n.id);
+      this.ntQ = rest.length ? rest : null; if (!this.ntRows) this.toTop = true; /* 在清單裡改的留在原來的位置 */ this.ntRows = null; this.adminTodo = null;
+      await this.ui.toast(say);
+    } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } finally { this.upBusy = false; }
+  }
+  ntDelDlg(): string {
+    const n = this.ntDel;
+    return n ? this.askDlg({ title: n.r ? "刪除這則留言？" : "刪除這則貼文？", text: "作者自己也會看不到，不能復原。只是不想讓別人看到的話，用「隱藏」就好。", ok: "刪除", onCancel: () => { this.ntDel = null; }, onOk: () => this.ntSet(n, "delete", "已刪除") }) : "";
+  }
+  /** 管理員：貼文管理。一次審一則：先看檢舉原因，再看全文（使用者要的，2027-01-02） */
+  async adminNotesView(): Promise<string> {
+    let failed = "";
+    if (!this.ntQ) try { this.ntQ = (await this.ntFlagged()).filter((n) => !n.keep).sort((a, b) => (a.hidden || 0) - (b.hidden || 0) || b.at - a.at); } catch (e) { failed = String((e as Error)?.message || e); } // 別人還看得到的先
+    const q = this.ntQ || [], n = q[0];
+    const page = (body: string, right?: string) => <Page title="貼文管理" subtitle={n ? `還有 ${q.length} 則` : "管理員專區"} noTabs={!!n} right={right} onBack={() => { this.ntDel = null; this.back(); }}>{body}</Page>;
+    const more = <Section><Item title="處理過的" onTap={() => this.ntOpenRows("done")} /><Item title="最近的貼文" onTap={() => this.ntOpenRows("recent")} /></Section>;
+    if (failed) return page(<><Note kind="warn" text={failed} /><Button label="再試一次" onTap={() => undefined} /></>);
+    if (!n) return page(<>{await this.noneCard({ t: "都處理完了", x: "被檢舉的貼文和留言會列在這裡。", fan: false })}{more}</>);
+    const sum = Object.values(n.why || {}).reduce((a, b) => a + b, 0), why = this.ntWhy(n);
+    return page(
+      <>
+        <Section>
+          <div class="gr-same"><div><b class="no">{why || "已經被隱藏"}</b><small>{esc([sum ? `被檢舉 ${sum} 次` : "", n.hidden ? "別人現在看不到" : "別人現在看得到"].filter(Boolean).join("・"))}</small></div></div>
+          <div class="gr-same"><div class="nt-adm"><small>{esc(this.ntWho(n))}{n.sp ? "・標了有雷" : ""}</small><div class="nt-text">{esc(n.x)}</div></div></div>
+        </Section>
+        <Section>
+          {n.hidden ? null : <Item title="到討論區看前後文" onTap={() => this.ntGo(n)} />}
+          <Item danger title={n.r ? "刪除這則留言" : "刪除這則貼文"} chevron={false} onTap={() => { this.ntDel = n; }} />
+        </Section>
+        {more}
+        <div class="rp-foot pk-foot pk-2 gr-foot">
+          <Button kind="secondary" label={n.hidden ? "恢復顯示" : "沒問題"} onTap={() => this.ntSet(n, "restore", n.hidden ? "已恢復，之後不會再被自動隱藏" : "已標成沒問題，之後不會再被自動隱藏")} />
+          <Button label={n.hidden ? "維持隱藏" : "隱藏"} onTap={() => this.ntSet(n, "hide", "已隱藏，作者自己還看得到")} />
         </div>
-      );
-    };
+        {this.ntDelDlg()}
+      </>, q.length > 1 ? <button class="bar-save" onTap={() => { if (!this.upBusy) { this.ntQ = [...q.slice(1), n]; this.toTop = true; } }}>跳過</button> : undefined);
+  }
+  /** 處理過的（按過沒問題、隱藏的）、最近的貼文：清單，每一則可以再改 */
+  async adminNotesRowsView(kind: "done" | "recent"): Promise<string> {
+    const title = kind === "done" ? "處理過的" : "最近的貼文"; let failed = "";
+    if (!this.ntRows || this.ntRows.kind !== kind) try {
+      if (kind === "done") { const list = (await this.ntFlagged()).filter((n) => n.keep).sort((a, b) => b.at - a.at); this.ntRows = { kind, list, total: list.length }; }
+      else { const r = await this.sync().admin({ op: "recent" }); this.ntRows = { kind, list: r.recent || [], total: r.total || (r.recent || []).length }; }
+    } catch (e) { failed = String((e as Error)?.message || e); }
+    const rows = failed || !this.ntRows ? [] : this.ntRows.list;
     return (
-      <Page title="貼文管理" onBack={() => this.back()}>
-        <Chips tabs>
-          <Chip label="待複查" muted={this.adminTab !== "flagged"} onTap={() => { this.adminTab = "flagged"; }} />
-          <Chip label="最近的貼文" muted={this.adminTab !== "recent"} onTap={() => { this.adminTab = "recent"; }} />
-        </Chips>
-        {failed ? <Note kind="warn" text={failed} /> : (
-          <Section title={this.adminTab === "recent" ? `最近的貼文（${total}）` : `被檢舉或被隱藏的（${total}）`} hint={this.adminTab === "recent" ? "所有看得到的貼文，新的在前（最多列 200 則）。" : "隱藏：別人看不到，作者自己看得到提示。還原／沒問題：恢復顯示，之後不再被自動隱藏。刪除：直接拿掉，救不回來。"}>
-            {rows.length ? <div class="nt-list">{rows.map(row)}</div> : <Note text={this.adminTab === "recent" ? "還沒有人發文。" : "目前沒有要複查的貼文。"} />}
+      <Page title={title} subtitle="貼文管理" onBack={() => { this.ntDel = null; this.back(); }}>
+        {failed ? <><Note kind="warn" text={failed} /><Button label="再試一次" kind="secondary" onTap={() => undefined} /></> : (
+          <Section title={rows.length ? (kind === "recent" ? `共 ${this.ntRows!.total} 則${this.ntRows!.total > rows.length ? `，列最新的 ${rows.length} 則` : ""}` : `${rows.length} 則`) : undefined}>
+            {rows.length ? <div class="nt-list">{rows.map((n) => (
+              <div class="nt">
+                <button type="button" class="nt-open" aria-label="到討論區看這一則" onTap={() => this.ntGo(n)}>
+                  <div class="nt-meta">{esc(this.ntWho(n))}{this.ntWhy(n) ? `｜檢舉：${this.ntWhy(n)}` : ""}</div>
+                  <div class="nt-text">{esc(n.x)}</div>
+                </button>
+                <div class="nt-acts">
+                  {kind === "done" ? <span>{n.hidden ? "已隱藏" : "沒問題"}</span> : null}
+                  {n.hidden ? <button onTap={() => this.ntSet(n, "restore", "已恢復，之後不會再被自動隱藏")}>恢復顯示</button> : <button onTap={() => this.ntSet(n, "hide", "已隱藏，作者自己還看得到")}>隱藏</button>}
+                  <button class="danger" onTap={() => { this.ntDel = n; }}>刪除</button>
+                </div>
+              </div>
+            )).join("")}</div> : <Note text={kind === "recent" ? "還沒有人發文。" : "還沒有處理過的。"} />}
           </Section>
         )}
+        {this.ntDelDlg()}
       </Page>
     );
   }

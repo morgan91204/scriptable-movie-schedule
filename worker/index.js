@@ -956,9 +956,9 @@ export class Movie extends DurableObject {
     }
     return this.listNotes(dev, withAuthor);
   }
-  /** 站長管理：隱藏、還原（還原後不再被自動隱藏）、刪除 */
+  /** 站長管理：隱藏、還原（還原後不再被自動隱藏）、刪除。keep 不是 0 = 站長處理過了（1 沒問題、2 隱藏）：不再算待處理；被檢舉自動隱藏的 keep 是 0，還要審 */
   async moderate(op, id, key) {
-    if (op === "hide") this.sql.exec("UPDATE notes SET hidden = 1, keep = 0 WHERE id = ?", id);
+    if (op === "hide") this.sql.exec("UPDATE notes SET hidden = 1, keep = 2 WHERE id = ?", id);
     if (op === "restore") this.sql.exec("UPDATE notes SET hidden = 0, keep = 1 WHERE id = ?", id);
     if (op === "delete") this.dropNotes([id]);
     await this.syncNotes(key, true);
