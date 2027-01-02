@@ -17,9 +17,11 @@ import { DOMParser } from "linkedom";
 import { atCodeOf, loadKnown } from "./film-id.mjs";
 import { eventDays, eventKinds, evReady } from "./notify-ev.mjs";
 import { idFinder, carry, slots } from "./notify-id.mjs";
+import { MIN_CINEMAS, seedCinemas } from "./tw-cinemas.mjs";
 
 const [prevPath, festPath, outPath = "notify.json", nearPath = "", officialPath = "", upcomingPath = "", metaPath = "", showPath = "", farPath = ""] = process.argv.slice(2);
 const mem = {};
+seedCinemas(mem); // 場次通連不上時用上一份影城清單
 const built = buildSync({ stdin: { contents: 'export * from "./core"; export { setPlatform } from "./platform";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
 const core = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
 core.setPlatform({
@@ -38,6 +40,8 @@ const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } cat
 const prev = read(prevPath) || { movies: {} };
 const list = await core.loadMovies();
 if (list.length < 20) { console.log(`片單太短（${list.length}），這次不更新通知資料`); process.exit(0); }
+const cinemas = await core.loadCinemas().catch(() => []);
+if (cinemas.filter((c) => c.source === "tw").length < MIN_CINEMAS) { console.log("影城清單讀不到：這次不更新通知資料（沒有各影城明細的不可以蓋掉上一份）"); process.exit(0); }
 const upFile = read(upcomingPath), metaFile = read(metaPath), off = read(officialPath), todayISO = core.todayTPE();
 const known = await loadKnown(core, ["meta", "upcoming", "official"]).catch(() => null);
 const idOf = idFinder(core, { meta: metaFile, up: upFile, off, known });
@@ -72,7 +76,7 @@ const cs = [], cc = [], cn = []; // cn = 影城名稱（「收藏影城每週新
 try {
   const today = core.todayTPE();
   const cityOf = {}, nameOf = {};
-  for (const c of await core.loadCinemas()) { cityOf[c.id] = c.city; nameOf[c.id] = c.name; }
+  for (const c of cinemas) { cityOf[c.id] = c.city; nameOf[c.id] = c.name; }
   const idxOf = (cinemaId) => { let idx = cs.indexOf(cinemaId); if (idx < 0) { idx = cs.push(cinemaId) - 1; cc.push(cityOf[cinemaId] || ""); cn.push(nameOf[cinemaId] || ""); } return idx; };
   /** 一間影城某一天的片單：isToday 的記進 i（今天有場次，只算已上映的片）；每一天都記進 j（這幾天有場次）和 f（特殊廳） */
   // 同名的兩部同時在演時，影城的片單分不出是哪一部的先照編號問；問不出來的兩邊都不算

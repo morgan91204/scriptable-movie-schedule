@@ -1,6 +1,6 @@
 // 短評管理（站長用）：列出被檢舉的短評、隱藏、還原、刪除，或從備份匯回。
 // 只由 GitHub Actions 的「短評管理」執行：它每次臨時產生一把金鑰、設到評分伺服器上、做完就換掉，金鑰不存在任何地方。
-// 用法：ADMIN_KEY=… node tools/moderate.mjs <flagged|hide|restore|delete|import> [片名鍵] [短評編號] [備份的 notes.json]
+// 用法：ADMIN_KEY=… node tools/moderate.mjs <flagged|hide|restore|delete|import> [片名鍵] [短評編號] [要匯回的貼文檔，tools/notes-of-backup.mjs 產生的]
 import fs from "node:fs";
 const API = "https://ratings.movietimetw.com/admin";
 const [op = "flagged", movie = "", id = "", file = ""] = process.argv.slice(2);
@@ -46,8 +46,7 @@ else if (op === "hide" || op === "restore" || op === "delete") {
   for (const [k, notes] of Object.entries(data)) {
     if (movie && k !== movie) continue;
     const r = await call({ op: "import", m: k, notes });
-    if (r.added) say(`「${k}」匯回 ${r.added} 則`);
-    total += r.added || 0;
+    total += r.added || 0; // 執行紀錄是公開的：只印總數
   }
   say(`共匯回 ${total} 則短評（已經有的不會重複加）。`);
 } else throw new Error("不認得的動作：" + op);

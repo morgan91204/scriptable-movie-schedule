@@ -70,7 +70,9 @@ for (const [name, url] of [["showtimes", core.SHOWTIMES_URL], ["official", core.
 }
 
 // 片單：場次通上映中＋即將上映（加上只在官網場次出現的片），加上票房榜上場次通沒有的片
+// 場次通連不上時這裡會出錯、整支停下來不寫檔，由 tools/keep-prev.sh 沿用上一份。回得來但幾乎是空的也一樣：不要只用官網場次的片組出不完整的總表
 const list = await core.loadMovies();
+if (list.filter((m) => !core.isChainSlug(m.slug)).length < 20) throw new Error("場次通的片單太短，可能是暫時有問題，這次不更新");
 console.log(`片單：場次通 ${list.filter((m) => !core.isChainSlug(m.slug)).length} 部、只在官網場次的 ${list.filter((m) => core.isChainSlug(m.slug)).length} 部`);
 const todo = list.map((m) => ({ title: m.title, slug: m.slug, en: m.en, runtime: m.runtime, soon: m.comingSoon, slot: (m.onlyAt || []).includes("tfai") }));
 try {

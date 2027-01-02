@@ -1,9 +1,10 @@
 // 場次通場次總表：把 60 多間連鎖影城的片單抓好，App 一兩個請求就拿到全部，不用一間一間、一天一天各讀一頁
 // （「現在有什麼可以看」查一個縣市要讀幾十頁，是它慢的主因）。直接重用 App 的資料層（src/core.ts）。
-// 用法：node tools/tw.mjs <上一次的近期檔> <上一次的遠期檔> <近期輸出檔> <遠期輸出檔> [上一次的官網檔] [官網輸出檔]      USE_CURL=1：改用 curl 連線
+// 用法：node tools/tw.mjs <上一次的近期檔> <上一次的遠期檔> <近期輸出檔> <遠期輸出檔> [上一次的官網檔] [官網輸出檔] [片單輸出檔] [影城清單輸出檔]      USE_CURL=1：改用 curl 連線
 //   官網檔 official.json：誠品、光點、真善美的整份時刻表（光點華山要一部片讀一頁）。
 //   近期檔 tw-near.json：今天、明天，每次都重抓。
 //   遠期檔 tw-far.json：後天起 5 天，6 小時重抓一次（還新就不輸出，沿用線上的）。
+//   場次通連不上時：近期、遠期、片單都不寫（沿用上一份），官網檔照常更新，最後結束代碼 1（tools/keep-prev.sh 會記下來）。
 import fs from "node:fs";
 import { execFile } from "node:child_process";
 import { buildSync } from "esbuild";
@@ -13,8 +14,9 @@ import { loadKnown } from "./film-id.mjs";
 import { cleanIntro, creditsOf } from "./intro-text.mjs";
 import { tfai as parseTfai } from "./mac-sites.mjs";
 import { KEEP_MS, keepDay } from "./spare.mjs";
+import { MIN_CINEMAS } from "./tw-cinemas.mjs";
 
-const [prevNearPath, prevFarPath, nearOut = "tw-near.json", farOut = "tw-far.json", prevOfficialPath = "", officialOut = "official.json", moviesOut = ""] = process.argv.slice(2);
+const [prevNearPath, prevFarPath, nearOut = "tw-near.json", farOut = "tw-far.json", prevOfficialPath = "", officialOut = "official.json", moviesOut = "", cinemasOut = ""] = process.argv.slice(2);
 const viaCurl = (url, headers) =>
   new Promise((res, rej) =>
     execFile("curl", ["-sS", "-m", "30", "--retry", "1", ...Object.entries(headers || {}).flatMap(([k, v]) => ["-H", `${k}: ${v}`]), "-w", "\n__CODE__%{http_code}", url], { maxBuffer: 30e6 }, (e, out) => {
@@ -54,8 +56,10 @@ core.setMetaEnabled(false); // 不讀自己上一次的結果，全部直接讀�
 const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return null; } };
 const prevNear = read(prevNearPath), prevFar = read(prevFarPath);
 const today = core.todayTPE();
-const cinemas = (await core.loadCinemas()).filter((c) => c.source === "tw");
-if (cinemas.length < 30) throw new Error("場次通影城清單太短（" + cinemas.length + "），這次不更新");
+let twDown = false; // 場次通這次連不上（或只讀到一點點）：後面不再一頁一頁試，場次沿用上一份
+const cinemas = (await core.loadCinemas().catch((e) => { console.log("場次通影城清單讀不到：" + ((e && e.message) || e)); return []; })).filter((c) => c.source === "tw");
+if (cinemas.length < MIN_CINEMAS) { twDown = true; console.log(`::error::場次通影城清單太短（${cinemas.length}），近期、遠期場次這次不更新`); }
+else if (cinemasOut) fs.writeFileSync(cinemasOut, JSON.stringify({ updated: Date.now(), list: cinemas.map(({ source, url, ...c }) => c) }) + "\n");
 
 /** 抓一批：offsets 是「今天起第幾天」。回傳 影城代碼 → 日期 → 片單 */
 async function grab(offsets) {
@@ -65,6 +69,7 @@ async function grab(offsets) {
   const queue = cinemas.slice();
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let c = queue.shift(); c; c = queue.shift()) {
+      if (!ok && fail >= 8) return; // 一開始連續 8 間都讀不到：場次通斷線，不用一間一間等到逾時（整輪只有 30 分鐘）
       const mine = {};
       let good = false;
       for (const i of offsets) {
@@ -91,17 +96,18 @@ async function grab(offsets) {
   return { days, ok, fail, pages };
 }
 const write = (path, r, label) => {
-  if (r.ok < cinemas.length * 0.6) return console.log(`${label}：讀到的太少（${r.ok}/${cinemas.length}），可能是場次通暫時有問題，這次不更新（App 會自己讀）`);
+  if (r.ok < cinemas.length * 0.6) return (twDown = true), console.log(`::error::${label}：讀到的太少（${r.ok}/${cinemas.length}），可能是場次通暫時有問題，這次不更新（App 會自己讀）`);
   fs.writeFileSync(path, JSON.stringify({ updated: Date.now(), days: r.days }) + "\n");
   const n = Object.values(r.days).reduce((a, d) => a + Object.keys(d).length, 0);
   console.log(`${label}：影城 ${cinemas.length} 間，讀到 ${r.ok}、失敗 ${r.fail}，共 ${r.pages} 頁；寫出 ${n} 天的片單，檔案 ${Math.round(fs.statSync(path).size / 1024)}KB`);
 };
 
-write(nearOut, await grab([0, 1]), "近期（今天、明天）");
+if (!twDown) write(nearOut, await grab([0, 1]), "近期（今天、明天）");
 // 遠期的場次變動少：6 小時抓一次；換日後（上一份的第一天已經變成「明天」）也重抓
 const keptOver = Object.values(prevFar?.days || {}).some((ds) => Object.values(ds).some((d) => d?.kept && Date.now() - d.kept >= KEEP_MS)); // 沿用的到期了：重抓一次，不多留
 const farFresh = prevFar && Date.now() - prevFar.updated < 6 * 3600e3 && prevFar.from === core.addDays(today, 2) && !keptOver;
-if (farFresh && process.env.FORCE !== "1") console.log("遠期（後天起 5 天）：上一份還新，這次不重抓");
+if (twDown) console.log("遠期（後天起 5 天）：場次通連不上，這次不重抓");
+else if (farFresh && process.env.FORCE !== "1") console.log("遠期（後天起 5 天）：上一份還新，這次不重抓");
 else {
   const r = await grab([2, 3, 4, 5, 6]);
   if (r.ok >= cinemas.length * 0.6) {
@@ -147,7 +153,9 @@ try {
   const TMDB_TOKEN = (process.env.TMDB_TOKEN || "").trim();
   const DAY = 86400e3;
   const prevIdent = (prevOfficial && prevOfficial.ident) || {};
-  const list = await core.loadMovies().catch(() => []);
+  const list = twDown ? [] : await core.loadMovies().catch(() => []);
+  const noList = list.length < 20; // 場次通的片單沒讀到：認過的沿用，新的等讀得到再認——照「片單上沒有」去問會認成別的片名，還會記 7 天
+  if (noList) console.log("場次通片單沒讀到：官網來源的片沿用上一份的認定");
   const known = await loadKnown(core, ["official"]);
   const boxNames = {}; // 片名鍵|年 → { name, release }
   try { const by = JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8")).years; for (const y of Object.keys(by)) for (const f of by[y]) boxNames[core.yearRatingKey(f.name, f.release)] = { name: f.name, release: f.release }; } catch (_) {}
@@ -243,6 +251,7 @@ try {
       for (const m of official[cid].schedules[day]) {
         const key = `${m.title}|${m.runtime || 0}`;
         if (identOut[key]) continue;
+        if (noList) { if (prevIdent[key]) identOut[key] = prevIdent[key]; continue; }
         const { base, deco } = decoOf(m.title);
         const tw = core.findListedMovie(list, m.title, m.runtime || 0) || (deco ? core.findListedMovie(list, base, m.runtime || 0) : undefined);
         if (tw) { identOut[key] = { t: tw.title, at: Date.now(), ...(deco ? { d: deco } : {}) }; byList++; continue; }
@@ -287,7 +296,7 @@ if (got) {
 
 // 片單＋每部片的抬頭（片名、簡介、導演、演員、可選日期）存成一份，App 的清單和電影頁先讀這份，
 // 就不用每個人各自去場次通讀一次（每讀一次都算網頁伺服器的一次請求）。
-if (moviesOut) {
+if (moviesOut && !twDown) {
   try {
     const list = await core.twMoviesRaw();
     const heads = {};
@@ -306,4 +315,4 @@ if (moviesOut) {
     } else console.log(`片單：${list.length} 部、抬頭 ${n}/${slugs.length}，太少不更新`);
   } catch (e) { console.log(`片單：讀不到（${e.message || e}），不更新`); }
 }
-process.exit(0);
+process.exit(twDown ? 1 : 0);

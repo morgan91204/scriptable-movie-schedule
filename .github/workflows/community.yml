@@ -24,10 +24,9 @@ jobs:
       - name: 讀評分總表
         run: |
           node tools/community.mjs "$RUNNER_TEMP/community.json"
-          node tools/community.mjs "$RUNNER_TEMP/community10.json" v2 "$RUNNER_TEMP/notes.json"
+          node tools/community.mjs "$RUNNER_TEMP/community10.json" v2
       - name: 有變化才發佈到 data 分支
         run: |
           tools/publish-data.sh "$RUNNER_TEMP/community.json" community.json "更新資料"
           tools/publish-data.sh "$RUNNER_TEMP/community10.json" community10.json "更新資料"
-          tools/publish-data.sh "$RUNNER_TEMP/notes.json" notes.json "更新資料"
-          tools/publish-data.sh --flush # 三個檔一次推
+          tools/publish-data.sh --flush # 兩個檔一次推

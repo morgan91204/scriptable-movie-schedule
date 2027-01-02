@@ -19,7 +19,7 @@ on:
         description: 短評編號（hide／restore／delete 要填）
         required: false
       backup:
-        description: import 用哪一份備份：留空 = data 分支目前的 notes.json；或填標籤，例如 backup/monthly-2026-11-data
+        description: import 用哪一天的備份（不公開的那一個程式庫，留 30 天）：留空 = 最新的；或填台灣日期，例如 2027-01-02
         required: false
       idents:
         description: ident-check／ident-apply 用，用分號隔開：片名|上映日=IMDb 編號（片名、日期照票房資料，例如 光|2025-10-03=tt31116299）
@@ -49,6 +49,26 @@ jobs:
         run: |
           npm ci --silent
           node tools/ident-set.mjs check "$IDENTS"
+      # 要在設金鑰之前做：拿不到備份就停，不用動到評分伺服器。執行紀錄是公開的，這裡不印內容、不印片名
+      - name: 取備份檔（只有 import 需要）
+        if: inputs.op == 'import'
+        env:
+          BACKUP: ${{ inputs.backup }}
+          BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
+          BACKUP_REPO: ${{ vars.BACKUP_REPO || format('{0}/twmovietime-backup', github.repository_owner) }}
+        run: |
+          set -e
+          case "$BACKUP" in ""|20[0-9][0-9]-[01][0-9]-[0-3][0-9]) ;; *) echo "日期不對，要像 2027-01-02"; exit 1;; esac
+          git clone -q --no-checkout "https://x-access-token:${BACKUP_TOKEN}@github.com/${BACKUP_REPO}.git" "$RUNNER_TEMP/bk"
+          C=HEAD
+          if [ -n "$BACKUP" ]; then
+            C=$(git -C "$RUNNER_TEMP/bk" rev-list -1 --since="${BACKUP}T00:00:00+08:00" --until="${BACKUP}T23:59:59+08:00" HEAD)
+            [ -n "$C" ] || { echo "沒有 $BACKUP 的備份（只留最近 30 天）"; exit 1; }
+          fi
+          echo "用 $(TZ=Asia/Taipei git -C "$RUNNER_TEMP/bk" log -1 --date=format-local:'%Y-%m-%d %H:%M' --format=%cd "$C") 的備份"
+          git -C "$RUNNER_TEMP/bk" show "$C:ratings/movies.json" > "$RUNNER_TEMP/movies.json"
+          node tools/notes-of-backup.mjs "$RUNNER_TEMP/movies.json" "$RUNNER_TEMP/notes.json"
+          rm -rf "$RUNNER_TEMP/bk" "$RUNNER_TEMP/movies.json"
       - name: 產生這一次用的管理金鑰
         if: inputs.op != 'ident-check'
         working-directory: worker
@@ -57,15 +77,6 @@ jobs:
           echo "::add-mask::$KEY"
           echo "ADMIN_KEY=$KEY" >> "$GITHUB_ENV"
           printf '%s' "$KEY" | npx wrangler@4 secret put ADMIN_KEY > /dev/null
-      - name: 取備份檔（只有 import 需要）
-        if: inputs.op == 'import'
-        env:
-          BACKUP: ${{ inputs.backup }}
-        run: |
-          REF="${BACKUP:-data}"
-          case "$REF" in *[!A-Za-z0-9/_.-]*) echo "備份名稱不對"; exit 1;; esac
-          if [ "$REF" = data ]; then git fetch -q origin data; else git fetch -q origin "refs/tags/$REF"; fi
-          git show FETCH_HEAD:notes.json > "$RUNNER_TEMP/notes.json"
       - name: 套用電影編號
         if: inputs.op == 'ident-apply'
         env:

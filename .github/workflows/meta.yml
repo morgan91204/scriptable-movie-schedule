@@ -41,7 +41,8 @@ jobs:
           tools/prev-data.sh "meta.json" "$RUNNER_TEMP/prev.json"
           tools/prev-data.sh "intro-now.json" "$RUNNER_TEMP/prev-intro.json"
       - name: 查資料
-        run: node tools/meta.mjs "$RUNNER_TEMP/prev.json" "$RUNNER_TEMP/meta.json" "$RUNNER_TEMP/prev-intro.json" "$RUNNER_TEMP/intro-now.json"
+        # 這一步、開眼場次、場次通場次要用到場次通：連不上時沿用上一份、後面照常發佈，最後一步再讓整輪顯示失敗（tools/keep-prev.sh）
+        run: tools/keep-prev.sh 電影資料 "$RUNNER_TEMP/prev.json:$RUNNER_TEMP/meta.json" "$RUNNER_TEMP/prev-intro.json:$RUNNER_TEMP/intro-now.json" -- node tools/meta.mjs "$RUNNER_TEMP/prev.json" "$RUNNER_TEMP/meta.json" "$RUNNER_TEMP/prev-intro.json" "$RUNNER_TEMP/intro-now.json"
         env:
           RECHECK: ${{ inputs.recheck && '1' || '' }}
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # 只用來補片長；沒設定就跳過這一步
@@ -52,12 +53,13 @@ jobs:
       - name: 取上一次的開眼場次
         run: tools/prev-data.sh "at.json" "$RUNNER_TEMP/prev-at.json"
       - name: 抓開眼場次（只有開眼有的戲院、要補頂級影廳的威秀）
-        run: node tools/at.mjs "$RUNNER_TEMP/prev-at.json" "$RUNNER_TEMP/at.json"
+        run: tools/keep-prev.sh 開眼場次 "$RUNNER_TEMP/prev-at.json:$RUNNER_TEMP/at.json" -- node tools/at.mjs "$RUNNER_TEMP/prev-at.json" "$RUNNER_TEMP/at.json"
       - name: 取上一次的場次通場次
         run: |
           tools/prev-data.sh "tw-near.json" "$RUNNER_TEMP/prev-tw-near.json"
           tools/prev-data.sh "tw-far.json" "$RUNNER_TEMP/prev-tw-far.json"
           tools/prev-data.sh "official.json" "$RUNNER_TEMP/prev-official.json"
+          tools/prev-data.sh "tw-cinemas.json" "$RUNNER_TEMP/prev-tw-cinemas.json"
       - name: 取站長的 Mac Mini 傳上來的官網內容（秀泰、新光、威秀、樂聲和其他擋雲端機房的影城；見 tools/mac.mjs）
         env:
           MAC_KEY: ${{ secrets.MAC_KEY }}
@@ -75,10 +77,11 @@ jobs:
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # 官網來源的片（誠品…）用英文片名＋片長認出是哪一部
           MAC_DIR: ${{ runner.temp }}/mac # 樂聲官網只接受台灣的連線：用 Mac Mini 讀的那份
-        run: node tools/tw.mjs "$RUNNER_TEMP/prev-tw-near.json" "$RUNNER_TEMP/prev-tw-far.json" "$RUNNER_TEMP/tw-near.json" "$RUNNER_TEMP/tw-far.json" "$RUNNER_TEMP/prev-official.json" "$RUNNER_TEMP/official.json" "$RUNNER_TEMP/tw-movies.json"
+        run: tools/keep-prev.sh 場次通場次 "$RUNNER_TEMP/prev-tw-near.json:$RUNNER_TEMP/tw-near.json" "$RUNNER_TEMP/prev-official.json:$RUNNER_TEMP/official.json" "$RUNNER_TEMP/prev-tw-cinemas.json:$RUNNER_TEMP/tw-cinemas.json" -- node tools/tw.mjs "$RUNNER_TEMP/prev-tw-near.json" "$RUNNER_TEMP/prev-tw-far.json" "$RUNNER_TEMP/tw-near.json" "$RUNNER_TEMP/tw-far.json" "$RUNNER_TEMP/prev-official.json" "$RUNNER_TEMP/official.json" "$RUNNER_TEMP/tw-movies.json" "$RUNNER_TEMP/tw-cinemas.json"
       - name: 讀秀泰、國賓、in89、威秀、新光、喜樂、百老匯、中影官網的場次（補場次通沒有的日期、場次和片）
         env:
           MAC_KEY: ${{ secrets.MAC_KEY }} # 站長的 Mac Mini 讀的官網內容（秀泰、新光、威秀擋雲端機房；見 tools/mac.mjs）
+          TW_CINEMAS: ${{ runner.temp }}/tw-cinemas.json # 場次通的影城清單（連不上時是上一份）
           ZS73_JSON: ${{ runner.temp }}/zs73.json # 中山73 的場次（上一步讀圖的結果）
         run: |
           NEAR="$RUNNER_TEMP/tw-near.json"; [ -f "$NEAR" ] || NEAR="$RUNNER_TEMP/prev-tw-near.json"
@@ -188,6 +191,8 @@ jobs:
           tools/prev-data.sh "seats.json" "$RUNNER_TEMP/prev-seats.json"
           node tools/seats.mjs "$RUNNER_TEMP/prev-seats.json" "$RUNNER_TEMP/seats.json" || echo "座位建議這次略過"
       - name: 通知用的精簡資料（收藏電影的通知每小時用它判斷）
+        env:
+          TW_CINEMAS: ${{ runner.temp }}/tw-cinemas.json # 場次通的影城清單（連不上時是上一份）
         run: |
           tools/prev-data.sh "notify.json" "$RUNNER_TEMP/prev-notify.json"
           # 特別場的通知要看官網和後天以後的場次：遠期檔 6 小時才重抓一次，這次沒有新的就用上一份
@@ -226,6 +231,7 @@ jobs:
           tools/publish-data.sh "$RUNNER_TEMP/tw-near.json" tw-near.json "更新資料"
           tools/publish-data.sh "$RUNNER_TEMP/tw-far.json" tw-far.json "更新資料"
           tools/publish-data.sh "$RUNNER_TEMP/official.json" official.json "更新資料"
+          if [ -s "$RUNNER_TEMP/tw-cinemas.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/tw-cinemas.json" tw-cinemas.json "更新資料"; fi
           if [ -s "$RUNNER_TEMP/tw-movies.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/tw-movies.json" tw-movies.json "更新資料"; fi
           tools/publish-data.sh "$RUNNER_TEMP/showtimes.json" showtimes.json "更新資料"
           tools/publish-data.sh "$RUNNER_TEMP/festival.json" festival.json "更新資料"
@@ -335,3 +341,6 @@ jobs:
       - name: 檢查手機讀的電影資料有沒有分出來（沒有的話 App 會一直用舊的；放最後，不擋其他資料發佈）
         if: always()
         run: '[ -s "$RUNNER_TEMP/meta-app.json" ] && [ -s "$RUNNER_TEMP/cast-now.json" ]'
+      - name: 檢查有沒有哪一步沒讀到、沿用上一份（放最後：資料都發佈了，這裡讓整輪顯示失敗，落後的通知才會發）
+        if: always()
+        run: tools/keep-prev.sh --check

@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { buildSync } from "esbuild";
+import { seedCinemas } from "./tw-cinemas.mjs";
 
 export const KEEP_MS = 26 * 3600e3;
 /** 這間影城這一天，上一份裡有片、還沒過期的那一筆（帶 kept＝真的讀到的時間）；沒有就是 null。prevs＝上一次的近期檔、遠期檔 */
@@ -85,6 +86,7 @@ async function main([dir, stPath]) {
   const core = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
   const { DOMParser } = await import("linkedom");
   const mem = {};
+  seedCinemas(mem); // 場次通連不上時用上一份影城清單
   core.setPlatform({
     fetchText: async (url, headers) => { const r = await fetch(url, { headers, signal: AbortSignal.timeout(30000) }); return { status: r.status, body: await r.text() }; },
     runInWebView: async (body) => new Function("DOMParser", body)(DOMParser),

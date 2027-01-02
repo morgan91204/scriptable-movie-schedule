@@ -26,6 +26,10 @@ shrunk() {
   echo "::error::$1 從 $3 位元組變成 $new 位元組（不到一半），不發佈"
 }
 
+# 停用的檔：分支會保留上面原有的檔，所以不再發佈的檔要列在這裡才會真的拿掉（每次推送時檢查），也不准再發佈。
+# notes.json（片友貼文的文字）2027-01-02 起不放在公開的程式庫，備份在不公開的那一個（backup-user.yml）
+RETIRED="notes.json"
+
 # 把資料夾裡的檔一次推上 data 分支。用法：flush <資料夾>
 flush() {
   D="$1"; IDX="$D/.index"; MSG="更新資料"; [ -f "$D/.msg" ] && MSG=$(cat "$D/.msg")
@@ -45,6 +49,7 @@ flush() {
     # 用另外一份索引（不是工作目錄的那一份）組出新的內容：分支上現有的檔全部留著，再換上這一輪的檔
     rm -f "$IDX"; base=""
     if [ $got -eq 1 ]; then base=$(git rev-parse FETCH_HEAD); GIT_INDEX_FILE="$IDX" git read-tree "$base"; fi
+    for f in $RETIRED; do GIT_INDEX_FILE="$IDX" git update-index --force-remove "$f"; done
     bad=0; names=""
     for f in "$D"/*; do
       [ -f "$f" ] || continue
@@ -87,6 +92,7 @@ fi
 SRC="$1"; NAME="$2"; MSG="$3"
 if [ ! -f "$SRC" ]; then echo "沒有要發佈的檔案"; exit 0; fi
 case "$NAME" in ""|.*|*/*|versions.json) echo "::error::檔名不對：$NAME"; exit 1;; esac # 只發佈到分支最上層；「.」開頭的留給暫存資料夾自己用
+for f in $RETIRED; do [ "$NAME" != "$f" ] || { echo "::error::$NAME 已經停用，不可以再放上公開的 data 分支"; exit 1; }; done
 
 if [ -n "${DATA_STAGE:-}" ]; then
   # 先放著，等 --flush。縮太多的當場就擋（跟以前一樣讓這一步失敗、後面的步驟不做）：
