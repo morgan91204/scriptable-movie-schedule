@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-1427
+// @movie-schedule-app 電影行程 v2027.01.02-1458
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2716,8 +2716,8 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .po-film{gap:10px;padding:0;border-radius:0;background:none} /* 不加底色：卡片裡不再包一張卡片 */
 .po-film .po-poster,.po-film .po-poster .thumb{width:34px;height:50px;border-radius:var(--r-sm)}
 .po-film .po-fi b{font-size:var(--t-sub);font-weight:600}
-.po-film>.cv{flex:none;display:flex;align-items:center;justify-content:center;width:12px;height:12px;color:var(--fg2);opacity:.7}
-.po-film>.cv::before{width:7px;height:7px;border-width:2px}
+.po-film>.cv,.pm-go>.cv{flex:none;display:flex;align-items:center;justify-content:center;width:12px;height:12px;color:var(--fg2);opacity:.7}
+.po-film>.cv::before,.pm-go>.cv::before{width:7px;height:7px;border-width:2px}
 .po>.po-with{margin-top:10px}
 .po-tx[role=button]{cursor:pointer}
 .po .nt-cover{margin-top:10px}
@@ -2982,11 +2982,16 @@ button.item{width:100%;text-align:left}
 .po-mini{padding-top:10px;padding-bottom:10px}
 .pm-row{display:flex;align-items:center;gap:10px}
 .pm-body{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:0;text-align:left;color:var(--fg)}
-.pm-l1{max-width:100%;font-size:var(--t-foot);line-height:1.35;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-l1 b{font-weight:700;color:var(--fg)}.pm-l1 em{font-style:normal}
-.pm-l2{max-width:100%;font-size:var(--t-sub);font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-l1{max-width:100%;font-size:var(--t-foot);line-height:1.35;color:var(--fg2);overflow-wrap:anywhere}
+.pm-l1 b{font-weight:700;color:var(--fg)}.pm-l1 em{font-style:normal;white-space:nowrap}html.fs2 .pm-l1 em{white-space:normal}
+.pm-l2{max-width:100%;font-size:var(--t-sub);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .pm-row>.nt-score{flex:none;white-space:nowrap}
-.pm-vote{flex:none}
+.pm-vote{flex:none}.pm-vote .po-v{min-width:0;padding:0 var(--gap-s)}
+/* 窄螢幕、大字：推數移到下一行，片名才有位置 */
+/* 箭頭佔的寬度跟貼文卡的「⋯」一樣：上下幾張卡片的分數才會在同一條線上 */
+.pm-go{flex:none;display:flex;align-items:center;justify-content:flex-end;width:32px;height:32px;margin-right:-6px;padding:0 6px 0 0}
+@media (max-width:359px){.pm-row{gap:var(--gap-s)}.pm-row>.nt-score{padding:1px 5px}.pm-row{flex-wrap:wrap}.pm-body{flex-basis:110px}.pm-vote{order:1;margin-left:40px}}
+html.fs2 .pm-row{flex-wrap:wrap}html.fs2 .pm-body{flex-basis:110px}html.fs2 .pm-vote{order:1;margin-left:48px}
 /* 合併的卡片 */
 .pg-head{display:block;max-width:100%;font-size:var(--t-sub);font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-faces{flex:none;display:flex;align-items:center}
@@ -4199,7 +4204,8 @@ var CHANGELOG = [
       { kind: "better", text: "「新增紀錄」變簡單了：拿掉多餘的說明，看完的感覺收成一行，選了日期才問在哪裡看、跟誰看" },
       { kind: "better", text: "在「新增紀錄」記特典，領取日期會跟觀看日期同一天，也可以自己改；選好的海報照原本的形狀顯示，不再裁成方形" },
       { kind: "better", text: "記特典選海報圖時，「背景圖」改叫「橫式海報」" },
-      { kind: "better", text: "貼文的文字不再另外匯出到公開的 GitHub，只留統計數字；隱私權政策同步更新" }
+      { kind: "better", text: "貼文的文字不再另外匯出到公開的 GitHub，只留統計數字；隱私權政策同步更新" },
+      { kind: "better", text: "社群：只評分的那一列，分數跟其他貼文對齊了；片名太長會換行，不再被截掉" }
     ]
   },
   {

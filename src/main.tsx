@@ -7254,15 +7254,16 @@ class App {
         <div class="pm-row">
           <button class="po-av" aria-label={`${by.name} 的個人頁`} onTap={() => this.go(() => this.profileView(by.name), "讀取個人頁…")}>{this.avatar(by)}</button>
           <button class="pm-body" aria-label={`《${e.title}》`} onTap={() => this.openTitle(e.title, e.fid)}>
-            <span class="pm-l1"><b>{esc(by.name)}</b>{e.s ? " 評了" : " 看了"}<em>・{esc(ago)}</em></span>
+            <span class="pm-l1"><b>{esc(by.name)}</b> <em>{e.s ? "評了" : "看了"}・{esc(ago)}</em></span>
             <span class="pm-l2">{esc(e.title)}</span>
           </button>
-          {e.s ? <span class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</span> : null}
           {lk && !e.mine ? (
             <span class={"po-vote pm-vote" + (lk.my === 1 ? " up" : "")}>
               <button class="po-v u" aria-label="推" aria-pressed={lk.my === 1 ? "true" : "false"} onTap={() => this.feedVote(e, 1)}>{ARROW_UP}<b aria-label={`推減噓：${lk.n}`}>{lk.n}</b></button>
             </span>
           ) : null}
+          {e.s ? <span class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</span> : null}
+          <button class="pm-go" aria-hidden="true" tabindex="-1" onTap={() => this.openTitle(e.title, e.fid)}><i class="cv r" /></button>
         </div>
       </article>
     );

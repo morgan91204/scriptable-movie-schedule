@@ -20,6 +20,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "在「新增紀錄」記特典，領取日期會跟觀看日期同一天，也可以自己改；選好的海報照原本的形狀顯示，不再裁成方形" },
       { kind: "better", text: "記特典選海報圖時，「背景圖」改叫「橫式海報」" },
       { kind: "better", text: "貼文的文字不再另外匯出到公開的 GitHub，只留統計數字；隱私權政策同步更新" },
+      { kind: "better", text: "社群：只評分的那一列，分數跟其他貼文對齊了；片名太長會換行，不再被截掉" },
     ],
   },
   {
