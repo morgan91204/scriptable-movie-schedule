@@ -28,7 +28,8 @@ import type { InviteInfo, InviteWho } from "./core";
 import type { StreamAt, FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setPageTop, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
 import { storeUrl, testOpen, APP_ID } from "./stores";
-import { loadOverAll, filmIdOf, movieGenreCodes } from "./core";
+import type { FilmIdent } from "./core";
+import { loadOverAll, loadMeta, filmIdOf, movieGenreCodes } from "./core";
 import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
 import { nowLinkQuery, nowLinkRead, nowLinkTitle, NOW_SHOWS_MAX, type NowLink, type NowShow } from "./nowlink";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
@@ -6159,9 +6160,10 @@ class App {
   grAsk = false; // 正在問「不採用？」
   grBusy = false; // 送出中：連按兩下不會多送一次、也不會動到下一部
   grMem: Record<string, { now: ReportNow; cur: number[]; src: string }> = {}; // 片刻現在的資料，一部片查一次
-  grIdent: Record<number, IdentOver> = {}; // TMDB 編號 → IMDb 哪一部
+  grOrder: string[] = []; // 從審核頁點進電影頁時的順序：回來重讀後照舊（跳過的還是在最後）
+  grIdent: Record<number, IdentOver | null> = {}; // TMDB 編號 → IMDb 哪一部（null = 查不到，這一輪不重查；跳過再回來會重查）
   grPair: Record<string, [GrCard, GrCard]> = {}; // 不同部時左右兩張的海報、年份、導演
-  grOpen(): void { this.grQ = null; this.grMem = {}; this.grPair = {}; this.grIdent = {}; this.grReset(); this.go(() => this.adminGenreView(), "讀取中…"); }
+  grOpen(): void { this.grQ = null; this.grOrder = []; this.grMem = {}; this.grPair = {}; this.grIdent = {}; this.grReset(); this.go(() => this.adminGenreView(), "讀取中…"); }
   grReset(): void { this.grV = 0; this.grKeep = null; this.grOn = {}; this.grAsk = false; this.toTop = true; }
   /** 片刻現在把這部片當成哪一部、類別海報片長各是什麼 */
   async grNow(f: ReportFilm): Promise<{ now: ReportNow; cur: number[]; src: string }> {
@@ -6169,12 +6171,15 @@ class App {
     const t = f.title || f.m, cap = <T,>(p: Promise<T>, no: T, ms = 5000): Promise<T> => Promise.race([p.catch(() => no), sleep(ms).then(() => no)]);
     await Promise.all([cap(loadMovies(), [] as TwMovie[]), cap(loadOverAll().then(() => 0), 0)]); // 上映日、管理員的認定要先有，下面才對得到同一年的那一部
     const rd = (releaseOf(t) || "").slice(0, 10), rel = rd || undefined;
-    const [id, tm, cur, src, mins] = await Promise.all([
-      comboIs(t) ? null : cap(filmIdOf(t, rel), null), cap(tmdbMovieUrl(t, rel), ""), f.override.length ? f.override : cap(movieGenreCodes(t, rel), [] as number[]),
-      cap<string | null>(moviePoster(t, undefined, undefined, rel), null), cap(filmRuntime(t, rel), 0),
+    const no = { lost: true } as const; // 逾時或出錯：跟「查了、真的沒有」分開
+    const [id, tm, cur, src, mins, meta] = await Promise.all([
+      cap<FilmIdent | typeof no>(filmIdOf(t, rel), no), cap(tmdbMovieUrl(t, rel), ""), cap<number[] | typeof no>(movieGenreCodes(t, rel), no),
+      cap<string | null>(moviePoster(t, undefined, undefined, rel), null), cap(filmRuntime(t, rel), 0), cap(loadMeta(), null),
     ]);
-    const sure = id && /^tt\d+$/.test(id.fid) && !(id.multi && !rel) ? id.fid : "";
-    return (this.grMem[f.m] = { now: { id: sure, tid: Number((tm.match(/\/movie\/(\d+)/) || [])[1]) || 0, over: identOverOf(t, rel), poster: src, rd, rt: runtimeLabel(t, rel, mins) }, cur: cur.filter((c) => GENRES[c]), src: src || "" });
+    const over = identOverOf(t, rel), kind = comboIs(t) ? "combo" : isMono(t) ? "mono" : "";
+    const sure = kind ? (kind === "mono" && over ? over.id : "") : !("lost" in id) && /^tt\d+$/.test(id.fid) && !(id.multi && !rel) ? id.fid : "";
+    const out = { now: { kind, fail: "lost" in id || "lost" in cur || !meta, id: sure, tid: kind ? 0 : Number((tm.match(/\/movie\/(\d+)/) || [])[1]) || 0, over, poster: src, rd, rt: runtimeLabel(t, rel, mins) }, cur: "lost" in cur ? [] : cur.filter((c) => GENRES[c]), src: src || "" } as { now: ReportNow; cur: number[]; src: string };
+    return (this.grMem[f.m] = out);
   }
   /** 不同部時並排的兩張：海報、片名、年份、導演（查不到的就不寫） */
   async grCards(f: ReportFilm, pick: ReportPick, now: ReportNow, src: string): Promise<[GrCard, GrCard]> {
@@ -6192,18 +6197,24 @@ class App {
   async adminGenreView(): Promise<string> {
     const sy = this.sync();
     let failed = "";
-    if (!this.grQ) try { this.grQ = (await sy.admin({ op: "genres" })).list || []; } catch (e) { failed = String((e as Error)?.message || e); }
-    const q = (this.grQ || []).filter((x) => x.reports.length), f = q[0], page = (body: string, right?: string) => <Page title="回報審核" subtitle={f ? `還有 ${q.length} 部` : "管理員專區"} noTabs={!!f} right={right} onBack={() => this.back()}>{body}</Page>;
+    if (!this.grQ) try {
+      const all: ReportFilm[] = (await sy.admin({ op: "genres" })).list || [], was = this.grOrder, at = (x: ReportFilm) => (was.indexOf(x.m) + 1 || was.length + 1);
+      for (const x of all) if (!x.reports.length) { this.adminTodo = null; await sy.admin({ op: "genre-clear", m: x.m }).catch(() => undefined); } // 回報已經清掉、只剩數字的：順手清，待處理的數字才會對
+      this.grQ = all.filter((x) => x.reports.length).sort((a, b) => at(a) - at(b));
+      if (was.length && !(this.grQ[0] && this.grQ[0].m === was[0])) this.grReset(); // 在電影頁處理掉了：從下一部重新開始
+      this.grOrder = [];
+    } catch (e) { failed = String((e as Error)?.message || e); }
+    const q = this.grQ || [], f = q[0], page = (body: string, right?: string) => <Page title="回報審核" subtitle={f ? `還有 ${q.length} 部` : "管理員專區"} noTabs={!!f} right={right} onBack={() => this.back()}>{body}</Page>;
     if (failed) return page(<><Note kind="warn" text={failed} /><Button label="再試一次" onTap={() => undefined} /></>);
     if (!f) return page(await this.noneCard({ t: "都處理完了", x: "有新的回報會列在這裡。", fan: false }));
     const t = f.title || f.m, v = Math.min(this.grV, f.reports.length - 1), r = f.reports[v], pick = reportPick(r);
-    const [{ now, cur, src }, ident] = await Promise.all([this.grNow(f), !pick || pick.im ? null : this.grIdent[pick.tid] || Promise.race([this.identOf(pick.tid, t), sleep(6000).then(() => null)])]);
-    if (ident && pick) this.grIdent[pick.tid] = ident;
-    const st = reportState(pick, ident, now), pair = pick && (st === "diff" || st === "none" || st === "unsure") ? await this.grCards(f, pick, now, src) : null;
+    const [{ now, cur, src }, ident] = await Promise.all([this.grNow(f), !pick || pick.im ? null : this.grIdent[pick.tid] !== undefined ? this.grIdent[pick.tid] : Promise.race([this.identOf(pick.tid, t), sleep(6000).then(() => null)])]);
+    if (pick && !pick.im) this.grIdent[pick.tid] = ident;
+    const st = reportState(pick, ident, now), pair = pick && st !== "same" && st !== "combo" ? await this.grCards(f, pick, now, src) : null;
     const rows = rowsNow(reviewRows(r, pick, st, ident, now), this.grOn), isOn = (x: ReviewRow) => this.grOn[x.k] ?? x.on, on = rows.filter(isOn);
     const want = r.g.filter((c) => GENRES[c]), keep = this.grKeep || want, all = [...cur, ...want.filter((c) => cur.indexOf(c) < 0)];
     const changed = !sameGenres(keep, cur), label = keep.length ? reviewLabel(on, changed) : "至少留一個類別";
-    const next = (skip: boolean) => { const l = this.grQ || [], rest = l.filter((x) => x !== f); this.grQ = skip ? [...rest, f] : rest; if (skip) delete this.grMem[f.m]; this.grReset(); };
+    const next = (skip: boolean) => { const l = this.grQ || [], rest = l.filter((x) => x !== f); this.grQ = skip ? [...rest, f] : rest; if (skip) { delete this.grMem[f.m]; for (const x of f.reports) delete this.grIdent[Number(x.tid) || 0]; } this.grReset(); };
     const run = async (job: () => Promise<string>) => {
       if (this.grBusy) return;
       this.grBusy = true;
@@ -6215,7 +6226,7 @@ class App {
       const has = on.map((x) => x.k), im = reviewIdent(r, pick, ident, now, has);
       const p = pick && pick.tp && (has.indexOf("film") >= 0 || has.indexOf("poster") >= 0) ? pick.tp : undefined;
       // 認定存在（更正後的）上映年那一筆，同名舊片原本的認定不動；存在別的鍵時，這部片的回報另外清掉
-      const rel = has.indexOf("rd") >= 0 ? (r.more || {}).rd : now.rd || undefined, m = f.m + overWriteKey(t, rel).slice(overWriteKey(t).length), other = m !== f.m;
+      const rel = has.indexOf("rd") >= 0 ? (r.more || {}).rd : now.rd || undefined, m = overWriteKey(t, rel), other = m !== f.m;
       const g = changed || other ? keep : f.override; // 類別沒改就不另外存一份，照舊跟著資料走
       await sy.admin(await withYr({ op: "genre-apply", m, g, ...(p ? { p } : {}), ...(im ? { im } : {}) }));
       noteGenreOver(t, g, p, im || undefined, rel);
@@ -6228,13 +6239,13 @@ class App {
       this.grKeep = [...keep, c];
     };
     if (q[1]) this.grNow(q[1]).catch(() => undefined); // 下一部先讀好，按下去不用等
-    const SAY: Record<ReportState, [string, string]> = { same: ["ok", "✓ 同一部"], diff: ["no", "≠ 不同部"], none: ["no", "片刻還沒認出是哪一部"], unsure: ["no", "比不出是不是同一部"], "": ["", ""] };
+    const SAY: Record<ReportState, [string, string]> = { same: ["ok", "✓ 同一部"], diff: ["no", "≠ 不同部"], none: ["no", "片刻還沒認出是哪一部"], unsure: ["no", "比不出是不是同一部"], combo: ["no", "這是連映場，不能認定成某一部"], mono: ["no", "這是黑白版，跟原版分開算"], "": ["", ""] };
     const link = (href: string, name: string) => <a class="gr-site" href={href} target="_blank" rel="noopener">{name} ↗</a>;
     const card = (head: string, c: GrCard) => <div class="gr-c"><span>{head}</span>{c.src ? <img src={c.src} alt={`${c.t}海報`} /> : <i class="gr-nopic">沒有海報</i>}<b>{esc(c.t)}</b><small>{esc([c.y ? String(c.y) : "", c.d].filter(Boolean).join("・"))}</small></div>;
     return page(
       <>
         <div class="group">
-          <div class="item tap lg-film" role="button" aria-label={`《${t}》，開電影頁`} onTap={() => this.openTitle(t)}>
+          <div class="item tap lg-film" role="button" aria-label={`《${t}》，開電影頁`} onTap={() => { this.grOrder = q.map((x) => x.m); this.grQ = null; this.grMem = {}; this.grPair = {}; return this.openTitle(t); /* 在電影頁可能會改資料：回來重讀，不拿舊的蓋回去 */ }}>
             <span class="en-poster p44">{this.posterBox(t, { src, url: src })}</span>
             <div class="body"><div class="title">{esc(t)}</div><div class="sub">{f.n} 人回報</div></div>
             <i class="cv r chev" aria-hidden="true" />
@@ -6242,6 +6253,7 @@ class App {
         </div>
         {f.reports.length > 1 && f.reports.length < 4 ? <div class="gr-seg"><Seg active={String(v)} items={f.reports.map((x, i) => ({ id: String(i), label: `${x.n} 人這樣改`, aria: `第 ${i + 1} 種，${x.n} 人這樣改` }))} onPick={(id) => { this.grReset(); this.grV = Number(id); }} /></div>
           : f.reports.length > 3 ? <Section><Item title={`第 ${v + 1} 種改法，共 ${f.reports.length} 種`} subtitle={`${r.n} 人這樣改`} right="看下一種" onTap={() => { this.grReset(); this.grV = (v + 1) % f.reports.length; }} /></Section> : null}
+        {now.fail ? <><Note kind="warn" text="片刻現在的資料沒有讀完整，先不要照這一頁判斷。" /><Button kind="secondary" label="再讀一次" onTap={() => { delete this.grMem[f.m]; }} /></> : null}
         {pick ? (
           <Section title="哪一部片">
             <div class="gr-same">

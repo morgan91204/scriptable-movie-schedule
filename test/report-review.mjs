@@ -6,7 +6,7 @@ const js = buildSync({ entryPoints: [new URL("../src/report-review.ts", import.m
 const R = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));
 let bad = 0;
 const eq = (n, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + n + (ok ? "" : `\n    得到 ${JSON.stringify(got)}\n    應該 ${JSON.stringify(want)}`)); };
-const A = "tt31378509", B = "tt1160419", now = (o = {}) => ({ id: A, tid: 1170608, over: null, poster: "https://image.tmdb.org/t/p/w342/a.jpg", rd: "2026-12-16", rt: "150 分鐘", ...o });
+const A = "tt31378509", B = "tt1160419", now = (o = {}) => ({ kind: "", fail: false, id: A, tid: 1170608, over: null, poster: "https://image.tmdb.org/t/p/w342/a.jpg", rd: "2026-12-16", rt: "150 分鐘", ...o });
 const run = (r, n, ident = null) => { const p = R.reportPick(r), st = R.reportState(p, ident, n), rows = R.reviewRows(r, p, st, ident, n); return { p, st, rows, on: rows.map((x) => x.k + (x.on ? "+" : "-")).join() }; };
 const im = (id, more = {}, o = {}) => ({ g: [18], n: 1, src: `IMDb ${id}｜Dune: Part Three（2026）`, more: { tt: id, via: "i", ...more }, ...o });
 
@@ -29,6 +29,9 @@ eq("海報沒查成：不當成沒有", run({ ...tm, tid: 1170608 }, now({ poste
 eq("同一張海報不列", run({ ...tm, tp: "/a.jpg" }, now(), { ...idB, id: A }).on, "");
 eq("查不到編號：比不出來，只能換海報、預設關", [run(tm, now()).st, run(tm, now()).on], ["unsure", "poster-"]);
 eq("片刻還沒認出來", [run(tm, now({ id: "", tid: 0 }), idB).st, run(tm, now({ id: "", tid: 0 }), idB).on], ["none", "film+"]);
+eq("資料沒讀到：不說成還沒認出來，換片預設關", [run(tm, now({ id: "", tid: 0, fail: true }), idB).st, run(tm, now({ id: "", tid: 0, fail: true }), idB).on], ["unsure", "film-"]);
+eq("連映場：不能認定成某一部", [run(im(B), now({ kind: "combo", id: "", tid: 0 })).st, run(im(B), now({ kind: "combo", id: "", tid: 0 })).on], ["combo", ""]);
+eq("黑白版：沒認定過的預設關；認定過的照常比", [run(im(B), now({ kind: "mono", id: "", tid: 0 })).on, run(im(A), now({ kind: "mono", tid: 0 })).st], ["film-", "same"]);
 eq("只勾類別：沒有片要比", [run({ g: [18], n: 1 }, now()).st, run({ g: [18], n: 1 }, now()).on], ["", ""]);
 const over = { id: A, name: "Dune", year: 2026, ry: 2026, tr: 1, rd: "2026-12-16", rd0: "2026-12-10", rt: 1, rt2: 9 }, rt = im(A, { via: "t", rt: 150 }, { tid: 1170608 });
 x = run(rt, now({ over }));
@@ -37,7 +40,7 @@ eq("按鈕的字", [R.reviewLabel([], false), R.reviewLabel([], true), R.reviewL
 // 伺服器：片長那一個接口多回導演（比對是不是同一部用）
 const db = new DatabaseSync(":memory:"), sql = { exec(q, ...a) { const st = db.prepare(q), rows = st.columns().length ? st.all(...a) : (st.run(...a), []); return { toArray: () => rows, [Symbol.iterator]: () => rows[Symbol.iterator]() }; } };
 S.socialInit(sql);
-globalThis.fetch = async () => Response.json({ id: 438631, title: "沙丘", imdb_id: B, runtime: 155, overview: "一段夠長的簡介，說明這部片在演什麼。", credits: { cast: [], crew: [{ job: "Director", name: "丹尼·維勒納夫" }] } });
+globalThis.fetch = async () => Response.json({ id: 438631, title: "沙丘", imdb_id: B, runtime: 155, overview: "一段夠長的簡介，說明這部片在演什麼。", credits: { cast: [], crew: [{ id: 137427, job: "Director", name: "丹尼·維勒納夫" }] } });
 const res = await (await S.social({ state: { storage: { sql, get: async () => null } }, env: { TMDB_TOKEN: "x" } }, "/social/genre-rt", { tid: 438631 })).json();
 eq("伺服器回片長和導演", [res.rt, /維勒納夫/.test(res.d)], [155, true]);
 console.log(bad ? `${bad} 項沒過` : "全部通過"); process.exit(bad ? 1 : 0);

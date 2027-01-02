@@ -2446,7 +2446,7 @@ function fixListRelease(m?: MetaFile | null): void {
 }
 /** 讀伺服器資料（記憶體 30 分鐘、手機 1 小時；超過 3 天沒更新就不用）。最多等 4 秒，讀不到回傳 null。
  *  early = 提早開始讀（還沒輪到用它）：4 秒等真的有人來要（early 不是 true 的呼叫）才開始算，見 earlyClock */
-function loadMeta(early = false): Promise<MetaFile | null> {
+export function loadMeta(early = false): Promise<MetaFile | null> {
   if (!metaOn) return Promise.resolve(null);
   const wait = metaPatchPending(); // 有等伺服器跟上的認定：5 分鐘重抓一次（平常記憶體 30 分鐘、手機 1 小時）
   if (metaMem && Date.now() - metaMem.at < (wait ? 300e3 : 1800e3)) { if (!early) metaMem.arm(); return metaMem.job; }
