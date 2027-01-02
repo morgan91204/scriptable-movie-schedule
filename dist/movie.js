@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-1400
+// @movie-schedule-app 電影行程 v2027.01.02-1408
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2556,12 +2556,13 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .lb-haveline{display:flex;align-items:center;gap:var(--gap-s);font-size:var(--t-foot);color:var(--fg2)}
 .lb-havex{margin-top:5px;font-size:var(--t-sub2);line-height:1.45;color:var(--fg2);overflow-wrap:anywhere}
 .lb-seg{display:flex;margin-top:9px;padding:2px;border-radius:var(--r-ctl);background:var(--chip)}
-.lb-seg button{flex:1 1 0;min-width:0;padding:6px 4px;border-radius:var(--r-md);font-size:var(--t-foot);color:var(--fg2);white-space:nowrap}
+.lb-seg button{flex:1 1 0;min-width:0;text-align:center;padding:6px 4px;border-radius:var(--r-md);font-size:var(--t-foot);color:var(--fg2);white-space:nowrap}
 .lb-seg button.on{background:var(--card);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .lb-edit{margin-top:8px}
 .lb-edit textarea{display:block;width:100%;box-sizing:border-box;min-height:120px;margin:0}
 .lb-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .lb-opts .cm-tag{padding:4px 10px;font-size:var(--t-foot)}
+.lb-films{margin-top:var(--gap-s)}.lb-films button{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--h-tap);padding:6px 0;border-top:1px solid var(--line);font-size:var(--t-sub)}.lb-films button.off span{opacity:.45}.lb-films span{flex:1;min-width:0;overflow-wrap:anywhere}.lb-films small{display:block;font-size:var(--t-cap);color:var(--fg2)}
 .lb-bar{display:flex;flex-wrap:wrap;gap:6px;padding:12px var(--inset) 2px}
 .nb{display:flex;align-items:center;gap:10px;margin:var(--gap-s) 0 0;padding:11px var(--inset);border-radius:var(--r-card);background:rgba(var(--accent-rgb),.14)}
 .nb-top{margin-top:12px}
@@ -4193,6 +4194,7 @@ var CHANGELOG = [
       { kind: "new", text: "快速紀錄：一次滑 20 部熱門電影，看過、分數、收藏、待看、片單一路按下去就記好。從個人頁或「新增紀錄」的選片頁進去，可以整輪都只有自己看得到" },
       { kind: "new", text: "電影頁多了「加入片單」：打勾就放進去，也可以當場新增一份" },
       { kind: "new", text: "片單可以匯出給 Letterboxd：設定的「匯出我的資料」選「給 Letterboxd」，一份片單一個檔" },
+      { kind: "new", text: "從 Letterboxd 匯入時，你做的片單也會一起帶進來：每一份自己選要公開，還是只有自己看得到" },
       { kind: "better", text: "編輯片單：每部片前面多了移除的按鈕，不用再打開「⋯」找" },
       { kind: "better", text: "「新增紀錄」變簡單了：拿掉多餘的說明，看完的感覺收成一行，選了日期才問在哪裡看、跟誰看" },
       { kind: "better", text: "在「新增紀錄」記特典，領取日期會跟觀看日期同一天，也可以自己改；選好的海報照原本的形狀顯示，不再裁成方形" },

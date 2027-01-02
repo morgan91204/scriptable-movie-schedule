@@ -6,6 +6,9 @@
 //   reviews.csv  Date,Name,Year,Letterboxd URI,Rating,Rewatch,Review,Tags,Watched Date
 //   watched.csv  Date,Name,Year,Letterboxd URI
 //   watchlist.csv Date,Name,Year,Letterboxd URI                                    （待看清單；Date 是加進去的那一天）
+//   lists/*.csv  自己做的片單，一份一個檔（2027/01 實際看過的；檔名可能是 null-數字，名稱要讀裡面的）：
+//                第一行「Letterboxd list export v7」，接著 Date,Name,Tags,URL,Description 和一列內容，
+//                空一行，再來 Position,Name,Year,URL,Description，一部一列
 // 同一部片在不同檔案裡的網址不一樣（一個是片、一個是那一筆日記），所以用「片名＋年份」併在一起。
 // 壓縮檔裡還有 likes/、deleted/、orphaned/ 這些資料夾，裡面有同名的檔案（按過愛心的、刪掉的），那些不讀。
 
@@ -20,6 +23,9 @@ export interface LbxItem {
 
 /** Letterboxd 待看清單的一部：片名、首映年、加進去的日期（YYYY-MM-DD，沒有就空白） */
 export interface LbxWant { name: string; year: string; at: string }
+
+/** Letterboxd 上自己做的一份片單：名稱、介紹、日期、照順序的片 */
+export interface LbxList { t: string; x: string; at: string; films: { name: string; year: string }[] }
 
 /** 讀 CSV：欄位可以用雙引號包起來，裡面可以有逗號、換行，"" 代表一個引號 */
 export function parseCsv(text: string): string[][] {
@@ -85,23 +91,46 @@ const wanted = (path: string): string => {
   return file;
 };
 
+/** 是不是自己做的片單（最外層的 lists/ 裡；likes/、deleted/、orphaned/ 裡的不算，likes/lists.csv 是按過愛心的別人的片單） */
+const listFile = (path: string): boolean => { const p = path.split("/"), d = p.slice(0, -1); return /\.csv$/i.test(path) && !/^\._/.test(p[p.length - 1]) && /^lists$/i.test(d[d.length - 1] || "") && !d.some((x) => /^(likes|deleted|orphaned|__MACOSX)$/i.test(x)); };
+/** 讀一份片單檔；不是片單就回 null */
+export function readLbxList(text: string): LbxList | null {
+  const rows = parseCsv(text), low = (r: string[]) => r.map((c) => c.trim().toLowerCase());
+  if (!/^letterboxd list export/i.test((rows[0] || [""])[0].trim())) return null;
+  const at = rows.findIndex((r) => low(r)[0] === "position"), hi = rows.findIndex((r, i) => i > 0 && (at < 0 || i < at) && low(r).indexOf("name") >= 0);
+  if (at < 0) return null;
+  const cell = (h: string[], r: string[] | undefined, k: string) => { const i = h.indexOf(k); return i < 0 || !r ? "" : String(r[i] || "").trim(); };
+  const info = hi > 0 ? low(rows[hi]) : [], one = hi > 0 && hi + 1 < at ? rows[hi + 1] : undefined, head = low(rows[at]);
+  const plain = (v: string) => v.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
+  const films = rows.slice(at + 1).map((r) => ({ name: cell(head, r, "name"), year: /^\d{4}$/.test(cell(head, r, "year")) ? cell(head, r, "year") : "" })).filter((f) => f.name);
+  return { t: plain(cell(info, one, "name")), x: plain(cell(info, one, "description")), at: okDate(cell(info, one, "date")), films };
+}
+/** 片單的名稱、介紹放進片刻：太長截掉；介紹有連結或聯絡方式的不帶（片刻不放連結） */
+export function lbxListText(l: LbxList, maxT: number, maxX: number): { t: string; x: string; noX: boolean } {
+  const cut = (v: string, n: number) => { const c = Array.from(v); return c.length <= n ? v : c.slice(0, n - 1).join("").trim() + "…"; };
+  const link = /https?:|www\.|@|\b[a-z0-9-]+\.(com|net|org|tw|it|co|io|me|tv|ly|app|info|cc|gg|link|page|site|xyz|ai|be|jp|uk|us)\b/i.test(l.x);
+  return { t: cut(l.t, maxT) || "Letterboxd 片單", x: link ? "" : cut(l.x, maxX), noX: link };
+}
+
 /** 0.5～5 顆星 → 1～10 分 */
 const toScore = (stars: string): number => { const n = Math.round(Number(stars) * 2); return n >= 1 && n <= 10 ? n : 0; };
 const okDate = (d: string): string => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : "");
 
 /** 把使用者選的檔案（一個 .zip，或幾個 .csv）整理成一部片一筆。同一部片有好幾筆日記的話：分數用 ratings.csv 的（那是目前的評分），
  *  觀影日期和影評用最新的那一筆 */
-export async function readLetterboxd(files: { name: string; data: ArrayBuffer }[]): Promise<{ items: LbxItem[]; want: LbxWant[] }> {
-  const texts: Record<string, string> = {};
+export async function readLetterboxd(files: { name: string; data: ArrayBuffer }[]): Promise<{ items: LbxItem[]; want: LbxWant[]; lists: LbxList[] }> {
+  const texts: Record<string, string> = {}, lists: LbxList[] = [];
+  const addList = (d: Uint8Array) => { const l = readLbxList(dec.decode(d)); if (l && l.films.length) lists.push(l); return !!l; };
   const dec = new (globalThis as any).TextDecoder();
   for (const f of files) {
     if (/\.zip$/i.test(f.name)) {
-      const got = await unzip(f.data, (p) => !!wanted(p));
+      const got = await unzip(f.data, (p) => !!wanted(p) || listFile(p));
       // 同名的取路徑最短的那個（最外層的）
-      for (const path of Object.keys(got).sort((a, b) => a.length - b.length)) { const k = wanted(path); if (k && !(k in texts)) texts[k] = dec.decode(got[path]); }
-    } else { const k = wanted(f.name); if (k) texts[k] = dec.decode(new Uint8Array(f.data)); }
+      for (const path of Object.keys(got).sort((a, b) => a.length - b.length)) { const k = wanted(path); if (k && !(k in texts)) texts[k] = dec.decode(got[path]); else if (!k && listFile(path)) addList(got[path]); }
+    } else if (/\.csv$/i.test(f.name) && addList(new Uint8Array(f.data))) continue; // 只選了片單的檔
+    else { const k = wanted(f.name); if (k) texts[k] = dec.decode(new Uint8Array(f.data)); }
   }
-  if (!Object.keys(texts).length) throw new Error("裡面找不到 Letterboxd 的資料（ratings.csv、diary.csv、reviews.csv、watched.csv、watchlist.csv）。請選 Letterboxd 匯出的那個 zip 檔。");
+  if (!Object.keys(texts).length && !lists.length) throw new Error("裡面找不到 Letterboxd 的資料（ratings.csv、diary.csv、reviews.csv、watched.csv、watchlist.csv）。請選 Letterboxd 匯出的那個 zip 檔。");
   const table = (file: string): Record<string, string>[] => {
     const rows = parseCsv(texts[file] || "");
     if (rows.length < 2) return [];
@@ -133,7 +162,8 @@ export async function readLetterboxd(files: { name: string; data: ArrayBuffer }[
   const list = Array.from(items.values())
     .sort((a, b) => (b.seen === "?" ? "" : b.seen).localeCompare(a.seen === "?" ? "" : a.seen) || a.name.localeCompare(b.name))
     .map(({ at: _at, ...it }) => ({ ...it, views: it.views.slice().sort().reverse() }));
-  return { items: list, want };
+  lists.sort((a, b) => b.at.localeCompare(a.at));
+  return { items: list, want, lists };
 }
 
 /** 匯入的影評最多留幾個字（比一般貼文的 140 字寬，伺服器也是這個數字） */
