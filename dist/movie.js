@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2027.01.02-1120
+// @movie-schedule-app 電影行程 v2027.01.02-1153
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -537,7 +537,6 @@ html.ntab:not(.ntab-web) .tabbar{opacity:0;-webkit-backdrop-filter:none;backdrop
 /* 只有一排膠囊的卡片：上下留一樣的距離（.nt-form 是上 4 下 14，給下面還有輸入框的表單用的） */
 .sr-why{padding:12px var(--inset)}
 .sr-own{padding:0 var(--inset) 12px}.fb-in{display:block;width:100%;box-sizing:border-box;height:var(--h-tap);margin:0;padding:0 14px;border:0;border-radius:var(--r-box);background:var(--chip);color:var(--fg);font:inherit;font-size:var(--t-call);outline:none}
-.sv-t{margin:8px 0}.sv-k{margin-top:10px}
 .sec-title{margin:0 var(--inset) var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2);letter-spacing:.3px}
 .group{background:var(--card);border-radius:var(--r-card);overflow:hidden}
 .content>.hint:first-child{margin-top:var(--gap-s)} /* 整頁的說明放在第一張卡片之前 */
@@ -667,6 +666,7 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .gr-c img,.gr-nopic{display:flex;align-items:center;justify-content:center;width:96px;height:144px;margin:var(--gap-xs) 0 var(--gap-s);border-radius:var(--r-md);object-fit:cover;background:var(--chip);color:var(--fg2);font-size:var(--t-cap);font-style:normal}
 .gr-seg{margin-top:var(--gap-m)}.gr-seg .seg{margin:0}
 .gr-chips{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:var(--inset)}
+.sv-v{padding:var(--gap-note) var(--inset);border-bottom:1px solid var(--line)}.sv-v:last-child{border-bottom:0}.sv-v>span{display:block;margin-bottom:var(--gap-s);font-size:var(--t-sub2);color:var(--fg2)}.sv-v .gr-chips{padding:0}.gr-same small.sv-say{margin-top:var(--gap-xs);color:var(--fg);overflow-wrap:anywhere}
 .gr-chips .fl-c{min-height:var(--h-tap)}
 .gr-chips .gr-add{background:var(--tint);color:var(--accent-c);font-weight:600}.gr-chips .gr-out{background:var(--chip-off);color:var(--fg2);text-decoration:line-through}
 .gr-foot .btn:first-child{flex:0 0 auto;width:auto;padding-left:24px;padding-right:24px}

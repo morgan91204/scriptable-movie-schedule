@@ -568,6 +568,7 @@
     showKindOf: () => showKindOf,
     showMark: () => showMark,
     showMinute: () => showMinute,
+    showNowOf: () => showNowOf,
     showOver: () => showOver,
     showWhen: () => showWhen,
     shownTitle: () => shownTitle,
@@ -4734,6 +4735,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const i = showTt(title);
     return { c, d, t, k: sameMovieKey(title), l: showLabel(label), ...i ? { i } : {}, title, cn };
   }
+  function showSpot(x, versions, whole = true) {
+    const at = versions.map((v, i) => v.times.indexOf(x.t) >= 0 ? i : -1).filter((i) => i >= 0);
+    const same = at.filter((i) => showLabel(versions[i].label) === x.l || showLabel(versions[i].label, true) === x.l);
+    return same.length === 1 ? same[0] : same.length === 0 && at.length === 1 && whole ? at[0] : -1;
+  }
+  async function showNowOf(list) {
+    const x0 = list[0], c = (await loadCinemas().catch(() => EXTRA)).find((c2) => c2.id === x0.c);
+    if (!c) throw new Error("no cinema");
+    const r = await moviesOf(c, x0.d);
+    if (!r.movies.length) throw new Error("no movies");
+    const vs = r.movies.filter((m) => sameMovieKey(m.title) === x0.k || !!x0.i && showTt(m.title) === x0.i).flatMap((m) => m.versions);
+    return { labels: list.map((x) => {
+      const i = showSpot(x, vs);
+      return i < 0 ? null : vs[i].label;
+    }), url: r.sourceUrl || c.url };
+  }
   function showMark(c, d, title, versions, whole = true) {
     const day = showNow[`${c}|${d}`];
     if (!day) return versions;
@@ -4742,10 +4759,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!list.length) return versions;
     const to = {};
     for (const x of list) {
-      const at = versions.map((v, i) => v.times.indexOf(x.t) >= 0 ? i : -1).filter((i) => i >= 0);
-      const same = at.filter((i) => showLabel(versions[i].label) === x.l || showLabel(versions[i].label, true) === x.l);
-      const hit = same.length === 1 ? same : same.length === 0 && at.length === 1 && whole ? at : [];
-      if (hit.length) to[`${hit[0]}|${x.t}`] = x.e;
+      const hit = showSpot(x, versions, whole);
+      if (hit >= 0) to[`${hit}|${x.t}`] = x.e;
     }
     const out = [];
     versions.forEach((v, i) => {
@@ -10006,7 +10021,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2027.01.02-1120",
+    version: "2027.01.02-1153",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

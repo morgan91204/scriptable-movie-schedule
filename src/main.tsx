@@ -23,13 +23,15 @@ import { PRE_LABEL, inviteHeld, inviteHold, INVITE_CODE, mdY, twDayOfTmdb, force
 import { LIST_FILMS, LIST_MAX, listFav, listFilmInfo, listFilmOf, type ListCard, type ListFilm, type ListFull } from "./core";
 import { comboLike, isTv, tvKey, tvId, tvKnown, tvNote, tvTag, shownTitle, twFilmOfTitle, filmTitle, type TvBrief, type FavShow } from "./core";
 import { TV_GENRES, tvGenres, loadTvList, tvListDrop, tvRow, tvShow, tvShowNow, tvShowKeep, tvShowAgain, tvShowsOld, tvFind, tvFound, tvTwin, tvNeed, tvRatings, tvStreams, streamName, isFavShow, isWatchShow, toggleFavShow, toggleWatchShow, showNow, tvPoster, airLabel, tvLine, epLabel, seasonName, type TvRow, type TvShow, type TvList } from "./tv";
-import { SHOW_KINDS, showKindOf, showKindName, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
+import { SHOW_KINDS, showKindOf, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
 import type { StreamAt, FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setPageTop, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
 import { storeUrl, testOpen, APP_ID } from "./stores";
 import type { FilmIdent } from "./core";
 import { loadMeta, filmIdOf } from "./core";
+import { showNowOf } from "./core";
+import { showGroups, pendGroups, kindVotes, kindPick, kindWord, showAction, showKey, type ShowGroup, type ShowPend } from "./show-review";
 import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
 import { nowLinkQuery, nowLinkRead, nowLinkTitle, NOW_SHOWS_MAX, type NowLink, type NowShow } from "./nowlink";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
@@ -2467,7 +2469,7 @@ class App {
       { id: "fb", icon: "💬", title: "意見回饋", unit: "則", open: () => { this.adminFbTab = "open"; this.go(() => this.adminFeedbackView(), "讀取回饋…"); } },
       { id: "notes", icon: "🛡", title: "貼文管理", unit: "則", open: () => { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取貼文…"); } },
       { id: "genres", icon: "🏷", title: "回報審核", unit: "部", open: () => this.grOpen() },
-      { id: "shows", icon: "🎬", title: "特別場回報", unit: "場", open: () => { this.showKindPick = {}; this.showSkip = []; this.go(() => this.adminShowsView(), "讀取中…"); } },
+      { id: "shows", icon: "🎬", title: "特別場回報", unit: "場", open: () => this.srOpen() },
       { id: "stubs", icon: "🎟", title: "票根樣式回報", unit: "則", open: () => this.go(() => this.adminStubView(), "讀取中…") },
       { id: "uploads", icon: "📷", title: "使用者上傳的照片", unit: "張", open: () => this.go(() => this.adminUploadsView(), "讀取中…") },
       { id: "lists", icon: "🔖", title: "被檢舉的片單", unit: "份", open: () => this.go(() => this.adminListsView(), "讀取中…") },
@@ -4071,7 +4073,7 @@ class App {
     }
     else if (tab === "social") { if (this.sync()) this.switchTab("activity"); }
     else if (tab === "admin") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.openAdminNote(tag); } } // 管理員的通知點進來：管理員專區在下、通知說的那一頁在上
-    else if (tab === "adminshows") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.go(() => this.adminShowsView(), "讀取中…"); } } // 從「有新的特別場回報」的通知點進來
+    else if (tab === "adminshows") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.srOpen(); } } // 從「有新的特別場回報」的通知點進來
     else if (tab === "adminaudit") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.openAudit(); } } // 從「有新的電影要確認」的通知點進來：直接開那一頁
     else if (tab === "adminusage") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.openUsage("sys"); } } // 從「用量提醒」的通知點進來：直接開用量的「系統」（額度在那裡）
     else if (tab === "adminfb") {
@@ -16575,61 +16577,116 @@ class App {
     }, 900);
   }
   // ── 特別場回報（管理員專區）──
-  showKindPick: Record<string, string> = {}; // 待審的每一組：改選的種類
-  showSkip: string[] = []; // 待審的時間裡點掉、這次不處理的
+  srQ: ShowGroup[] | null = null; // 還沒處理的（第一組就是畫面上這一組；跳過的排到最後）
+  srOn: (ShowId & { e: string })[] = []; // 已經標好的
+  srKind: string | null = null; // 改選的種類（null = 照回報的）
+  srOff: string[] = []; // 點掉、這次不一起處理的場次
+  srAsk = ""; // 正在問：drop = 不採用、其他 = 要拿掉標示的那一組
+  srBusy = false;
+  srOrder: string[] = []; // 從審核頁點進電影頁時的順序：回來重讀後照舊
+  srMem: Record<string, { labels: (string | null)[]; url: string } | null> = {}; // 這一組現在寫什麼（null = 讀不到）
+  srOpen(): void { this.srQ = null; this.srOrder = []; this.srMem = {}; this.srReset(); this.go(() => this.adminShowsView(), "讀取中…"); }
+  srReset(): void { this.srKind = null; this.srOff = []; this.srAsk = ""; this.toTop = true; }
+  async srNow(g: ShowGroup): Promise<{ labels: (string | null)[]; url: string } | null> {
+    const k = g.list.map(showKey).join();
+    if (this.srMem[k] === undefined) this.srMem[k] = await Promise.race([showNowOf(g.list).catch(() => null), sleep(8000).then(() => null)]);
+    return this.srMem[k];
+  }
+  async srLoad(): Promise<void> {
+    const d: { pend: ShowPend[]; on: (ShowId & { e: string })[] } = await this.sync().admin({ op: "shows" }), was = this.srOrder, at = (g: ShowGroup) => was.indexOf(g.id) + 1 || was.length + 1;
+    this.srQ = pendGroups(d.pend || []).sort((a, b) => at(a) - at(b)); this.srOn = d.on || [];
+    if (this.adminTodo) this.adminTodo = { ...this.adminTodo, shows: (d.pend || []).length };
+    if (was.length && !(this.srQ[0] && this.srQ[0].id === was[0])) this.srReset();
+    this.srOrder = [];
+  }
+  /** 送出：一次最多 60 場。已經送出一部分才失敗的，重讀一次，不拿舊的清單繼續按 */
+  async srSend(op: "show-set" | "show-drop", list: ShowId[], e = ""): Promise<void> {
+    const ids = list.map((x): ShowId => ({ c: x.c, d: x.d, t: x.t, k: x.k, l: x.l, ...(x.i ? { i: x.i } : {}), title: x.title, cn: x.cn }));
+    for (let i = 0; i < ids.length; i += 60) {
+      const part = ids.slice(i, i + 60);
+      try { await this.sync().admin({ op, s: part, ...(op === "show-set" ? { e } : {}) }); } catch (err) { if (i) { this.srQ = null; this.srReset(); } throw err; }
+      if (op === "show-set") { await noteShows(part, e); this.evDates = {}; this.srMem = {}; }
+    }
+    this.adminTodo = null;
+  }
+  srWhen(x: ShowId): string { return isLate(x.t) ? nightLong(x.d) : dateLabel(x.d); }
+  /** 管理員：審核特別場回報，一次一組（同一間影城、同一天、同一部片）：先看現在寫什麼，再決定標成什麼（使用者要的，2027-01-02；判斷在 src/show-review.ts） */
   async adminShowsView(): Promise<string> {
-    const sy = this.sync();
-    type Row = ShowId & { title: string; cn: string };
-    type Pend = Row & { n: number; e: Record<string, number>; x: string[] };
-    let d: { pend: Pend[]; on: (Row & { e: string })[] } = { pend: [], on: [] }, failed = "";
-    try { d = await sy.admin({ op: "shows" }); } catch (e) { failed = String((e as Error)?.message || e); }
-    if (!failed) this.adminTodo = this.adminTodo ? { ...this.adminTodo, shows: d.pend.length } : null;
-    const top = (e: Record<string, number>) => Object.keys(e).sort((a, b) => e[b] - e[a])[0] || "special";
-    const kinds = [...SHOW_KINDS, { id: "no", label: "不是特別場" }], name = (id: string) => (id === "no" ? "不是特別場" : showKindName(id) || id);
-    const group = <T extends Row>(list: T[], e: (x: T) => string): { id: string; e: string; list: T[] }[] => {
-      const out: { id: string; e: string; list: T[] }[] = [];
-      for (const x of list.slice().sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t))) { const id = [x.c, x.d, x.k, e(x)].join("|"), g = out.find((y) => y.id === id); if (g) g.list.push(x); else out.push({ id, e: e(x), list: [x] }); }
-      return out;
+    let failed = "";
+    if (!this.srQ) try { await this.srLoad(); } catch (e) { failed = String((e as Error)?.message || e); }
+    const q = this.srQ || [], g = q[0], on = showGroups(this.srOn, (x) => x.e);
+    const page = (body: string, right?: string) => <Page title="特別場回報" subtitle={g ? `還有 ${q.length} 組` : "管理員專區"} noTabs={!!g} right={right} onBack={() => this.back()}>{body}</Page>;
+    if (failed) return page(<><Note kind="warn" text={failed} /><Button label="再試一次" onTap={() => undefined} /></>);
+    const done = on.length ? <Section><Item title="已經標好的" right={`${on.length} 組`} onTap={() => { this.srAsk = ""; this.go(() => this.adminShowsOnView()); }} /></Section> : "";
+    if (!g) return page(<>{await this.noneCard({ t: "都處理完了", x: "有新的回報會列在這裡。", fan: false })}{done}</>);
+    const x0 = g.list[0], t = x0.title || x0.k, [now, src] = await Promise.all([this.srNow(g), moviePoster(t).catch(() => "")]);
+    if (q[1]) this.srNow(q[1]).catch(() => undefined); // 下一組先讀好，按下去不用等
+    const votes = kindVotes(g.list), kind = this.srKind ?? kindPick(votes), isOn = (x: ShowId) => this.srOff.indexOf(showKey(x)) < 0, use = g.list.filter(isOn);
+    const label = (x: ShowPend): string | null | undefined => (now ? now.labels[g.list.indexOf(x)] : undefined);
+    const word = (x: ShowPend) => { const l = label(x); return l == null ? l : labelEvent(l)[0] || "一般場"; };
+    const act = showAction(kind, use.map(word), g.list.length), words = Array.from(new Set((use.length ? use : g.list).map(word))), known = words.filter((w): w is string => !!w), same = !!kind && !!use.length && !act.ok;
+    const gone = g.list.filter((x) => label(x) === null), notes = Array.from(new Set(g.list.flatMap((x) => x.x)));
+    const halls: { name: string; list: ShowPend[] }[] = []; // 同一個廳別版本的放一排
+    for (const x of g.list) { const l = label(x), name = l ? labelEvent(l)[1] || "一般場" : x.l || "一般場", h = halls.find((y) => y.name === name); if (h) h.list.push(x); else halls.push({ name, list: [x] }); }
+    const next = (rest: ShowPend[], skip = false) => { const l = (this.srQ || []).filter((y) => y !== g); this.srQ = skip ? [...l, g] : [...pendGroups(rest), ...l]; this.srReset(); };
+    const run = async (job: () => Promise<string>) => {
+      if (this.srBusy) return;
+      this.srBusy = true;
+      try { const left = g.list.filter((x) => !isOn(x)), say = await job(); next(left); await this.ui.toast(say + (left.length ? `，接著看剩下的 ${left.length} 場` : "")); }
+      catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+      finally { this.srBusy = false; }
     };
-    const idOf = (x: ShowId): ShowId => ({ c: x.c, d: x.d, t: x.t, k: x.k, l: x.l, ...(x.i ? { i: x.i } : {}), title: x.title, cn: x.cn });
-    const key = (x: ShowId) => [x.c, x.d, x.t, x.k, x.l].join("|");
-    const act = (op: string, list: ShowId[], e: string, done: string) => async () => {
-      if (!list.length) { await this.ui.toast("至少留一場"); return; }
-      try { for (let i = 0; i < list.length; i += 60) await sy.admin({ op, s: list.slice(i, i + 60).map(idOf), ...(op === "show-set" ? { e } : {}) }); if (op === "show-set") { await noteShows(list.map(idOf), e); this.evDates = {}; } this.adminTodo = null; await this.ui.toast(done); } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
-    };
-    const pend = group(d.pend, (x) => top(x.e)), on = group(d.on, (x) => x.e);
-    const line = (x: Row) => `${x.cn || x.c}・${isLate(x.t) ? nightLong(x.d) : dateLabel(x.d)}`;
+    const apply = () => run(async () => { await this.srSend("show-set", use, kind); const ids = use.map(showKey); this.srOn = [...this.srOn.filter((x) => ids.indexOf(showKey(x)) < 0), ...use.map((x) => ({ ...x, e: kind }))]; return `${use.length} 場${kind === "no" ? "改回一般場" : `標成${kindWord(kind)}`}了`; });
+    const kinds = [...votes.map((v) => v.id), ...SHOW_KINDS.map((x) => x.id), "no"].filter((id, i, a) => a.indexOf(id) === i), name = (id: string) => (id === "no" ? "不是特別場" : kindWord(id));
+    return page(
+      <>
+        <div class="group">
+          <div class="item tap lg-film" role="button" aria-label={`《${t}》，開電影頁`} onTap={() => { this.srOrder = q.map((x) => x.id); this.srQ = null; this.srMem = {}; return this.openTitle(t); }}>
+            <span class="en-poster p44">{this.posterBox(t, { src, url: src })}</span>
+            <div class="body"><div class="title">{esc(t)}</div><div class="sub">{Math.max(...g.list.map((x) => x.n))} 人回報</div></div>
+            <i class="cv r chev" aria-hidden="true" />
+          </div>
+        </div>
+        <Section title="哪幾場">
+          <div class="gr-same">
+            <div><b>{esc(x0.cn || x0.c)}</b><small>{esc(dateLabel(x0.d))}</small></div>
+            {now ? <span><a class="gr-site" href={now.url} target="_blank" rel="noopener">場次來源 ↗</a></span> : null}
+          </div>
+          {halls.map((hall) => (
+            <div class="sv-v">
+              <span>{verLabel(hall.name)}</span>
+              <div class="gr-chips">{hall.list.map((x) => { const ok = isOn(x), k = showKey(x); return <button class={"fl-c " + (ok ? "gr-add" : "gr-out")} aria-pressed={ok ? "true" : "false"} onTap={() => { this.srOff = ok ? [...this.srOff, k] : this.srOff.filter((y) => y !== k); }}>{esc(isLate(x.t) ? `${nightShort(x.d)} ${x.t}` : x.t)}</button>; })}</div>
+            </div>
+          ))}
+        </Section>
+        {!now ? <><Note kind="warn" text="讀不到這間影城現在的場次，沒辦法比對。" /><Button kind="secondary" label="再讀一次" onTap={() => { this.srMem = {}; }} /></>
+          : gone.length ? <Note kind="warn" text={`現在的場次表${gone.length < g.list.length ? `沒有 ${gone.map((x) => x.t).join("、")}` : `沒有這${g.list.length > 1 ? "幾" : "一"}場`}，可能演完了，或改了時間。`} /> : null}
+        <Section title="標成什麼">
+          <div class="gr-same">
+            <div><b class={same ? "ok" : undefined}>{esc(same ? `✓ 現在就是${kindWord(kind)}` : known.length ? `${known.join("、")} → ${kind ? kindWord(kind) : "？"}` : kind ? kindWord(kind) : "還沒選")}</b><small>{esc(votes.map((v) => `${v.n} 人說${v.id === "no" ? "不是特別場" : `是${kindWord(v.id)}`}`).join("、"))}</small>{notes.map((n) => <small class="sv-say">{esc(`「${n}」`)}</small>)}</div>
+          </div>
+          <div class="gr-chips">{kinds.map((id) => <button class={"fl-c" + (id === kind ? " on" : "")} aria-pressed={id === kind ? "true" : "false"} onTap={() => { this.srKind = id; }}>{esc(name(id))}</button>)}</div>
+        </Section>
+        {done}
+        <div class={"rp-foot pk-foot pk-2 gr-foot" + (act.ok ? "" : " none")}>
+          <Button kind="secondary" label="不採用" onTap={async () => { if (!use.length) { await this.ui.toast("至少留一場"); return; } this.srAsk = "drop"; }} />
+          <Button label={act.label} onTap={async () => { if (!act.ok) { await this.ui.toast(same ? "沒有要改的，可以按「不採用」" : act.label); return; } await apply(); }} />
+        </div>
+        {this.srAsk === "drop" ? this.askDlg({ title: "不採用這筆回報？", text: `${use.length} 場的回報會刪掉，片刻上的標示不變。不能復原。`, ok: "不採用", onCancel: () => { this.srAsk = ""; }, onOk: () => { this.srAsk = ""; return run(async () => { await this.srSend("show-drop", use); return `${use.length} 場的回報不採用`; }); } }) : null}
+      </>, q.length > 1 ? <button class="bar-save" onTap={() => { if (!this.srBusy) next([], true); }}>跳過</button> : undefined);
+  }
+  /** 管理員：已經標好的，可以拿掉（放映日過了會自動刪除） */
+  async adminShowsOnView(): Promise<string> {
+    const on = showGroups(this.srOn, (x) => x.e), ask = on.find((g) => g.id === this.srAsk);
     return (
-      <Page title="特別場回報" subtitle="管理員專區" onBack={() => this.back()}>
-        {failed ? <Note kind="warn" text={failed} /> : (
-          <>
-            <Section title={`待審核${pend.length ? `（${pend.length} 組）` : ""}`} hint="點時間可以先略過那一場，種類不對可以改選再套用。套用後大家的手機大約一小時內會更新。">
-              {pend.length ? <div class="nt-list">{pend.map((g) => {
-                const e = this.showKindPick[g.id] || g.e, use = g.list.filter((x) => this.showSkip.indexOf(key(x)) < 0), notes = Array.from(new Set(g.list.flatMap((x) => x.x)));
-                return (
-                  <div class="nt">
-                    <div class="nt-head"><span class="en-title">{esc(g.list[0].title || g.list[0].k)}</span><span class="nt-score">{Math.max(...g.list.map((x) => x.n))} 人回報</span></div>
-                    <div class="nt-meta">{esc(line(g.list[0]))}</div>
-                    <div class="cn-times sv-t">{g.list.map((x) => { const off = this.showSkip.indexOf(key(x)) >= 0; return <button class={"tm" + (off ? " past" : "")} aria-pressed={off ? "false" : "true"} onTap={() => { this.showSkip = off ? this.showSkip.filter((y) => y !== key(x)) : [...this.showSkip, key(x)]; }}>{esc([x.t, x.l].filter(Boolean).join(" "))}</button>; })}</div>
-                    {notes.map((t) => <div class="nt-meta">{esc(`「${t}」`)}</div>)}
-                    <div class="fb-cats sv-k">{[...Array.from(new Set(g.list.flatMap((x) => Object.keys(x.e)))).filter((x) => x.startsWith("t:")).map((x) => ({ id: x, label: name(x) })), ...kinds].map((w) => <button class={"cm-tag" + (w.id === e ? " on" : "")} aria-pressed={w.id === e ? "true" : "false"} onTap={() => { this.showKindPick[g.id] = w.id; }}>{esc(w.label)}</button>)}</div>
-                    <div class="nt-acts"><button onTap={act("show-set", use, e, `已套用：${name(e)}`)}>套用</button><button class="danger" onTap={act("show-drop", use, "", "已清掉這筆回報")}>不採用</button></div>
-                  </div>
-                );
-              })}</div> : <Note text="目前沒有待審的回報。" />}
-            </Section>
-            <Section title="已經套用的" hint="放映日過了會自動刪除。">
-              {on.length ? on.map((g) => (
-                <div class="item up-row"><div class="up-tx">
-                  <b>{esc(g.list[0].title || g.list[0].k)}</b>
-                  <span>{esc(`${line(g.list[0])}・${g.list.map((x) => x.t).join("、")}`)}</span>
-                  <span>{esc(name(g.e))}</span>
-                  <span class="up-act"><button type="button" onTap={act("show-set", g.list, "", "已拿掉標示")}>拿掉標示</button></span>
-                </div></div>
-              )).join("") : <Note text="還沒有套用過。" />}
-            </Section>
-          </>
-        )}
+      <Page title="已經標好的" subtitle="特別場回報" onBack={() => { this.srAsk = ""; this.back(); }}>
+        <Section hint={on.length ? "放映日過了會自動刪除。" : undefined}>
+          {on.length ? on.map((g) => <Item title={g.list[0].title || g.list[0].k} subtitle={`${g.list[0].cn || g.list[0].c}\n${this.srWhen(g.list[0])} ${g.list.map((x) => x.t).join("、")}\n${kindWord(g.list[0].e)}`} right="拿掉" chevron={false} onTap={() => { this.srAsk = g.id; }} />).join("") : <Note text="目前沒有標好的場次。" />}
+        </Section>
+        {ask ? this.askDlg({ title: "拿掉這個標示？", text: `《${ask.list[0].title || ask.list[0].k}》的 ${ask.list.length} 場會照影城原本寫的顯示。`, ok: "拿掉", onCancel: () => { this.srAsk = ""; }, onOk: async () => {
+          this.srAsk = "";
+          try { await this.srSend("show-set", ask.list, ""); const ids = ask.list.map(showKey); this.srOn = this.srOn.filter((x) => ids.indexOf(showKey(x)) < 0); await this.ui.toast("已拿掉標示"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+        } }) : null}
       </Page>
     );
   }

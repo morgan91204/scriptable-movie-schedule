@@ -3,7 +3,22 @@ const H = 36e5, DAY = 864e5, now = Date.now(), day = (n) => new Date(now - n * D
 const EV = { nowchain: 21, nowpick: 15, nowfilm: 18, pkfilm: 5, pknowgo: 3, nowshare: 1, stream: 47, streamgo: 19, pick: 23, pickgo: 12, wfilt: 9, mcard: 14, mshare: 8, plink: 11, spage: 4, meetnew: 4, meetopen: 6, ivopen: 16, ivshare: 5, ivlink: 9, badge: 33, year: 28, month: 12, monthnews: 7, monthbox: 3, monthfilm: 9, monthpost: 2, ncpush: 14, nccard: 6, nclist: 3, ntev: 8, ntfav: 11, ntsoc: 5, railfilm: 26, railnext: 13, recsave: 31, lnew: 2, llike: 4, stub: 7, bell: 2, textsize: 3, festlog: 2 };
 const N = (i) => ({ fetch: 9200 - i * 210, "fetch-hit": 7100, social: 8200 - i * 150, sync: 2100, push: 640, version: 900, page: 1300, login: 14, logout: 3, "act-vote": 38 - i, "act-note": 17, "act-updown": 52, "act-follow": 9, "act-seen": 44, "act-gift": 6, "fetch-fail": 4, "ff-tw": 3, "ff-atm": 1, "push-fav": 120, "push-social": 64, "push-gone": 2, "ver-s-0.1.0(192)": 61, "ver-s-0.1.0(188)": 12, "ver-g-1.1.66": 34, "ver-g-1.1.60": 7, "web-s-2026.12.28-2140": 48, "ev-os-app-d": 73 - i, "ev-og-app-d": 41, "ev-oi-app-d": 58, "ev-oa-app-d": 16, "ev-op-app-d": 3, "ev-oi-web-d": 49, "ev-oa-web-d": 27, "ev-op-web-d": 38, ...Object.fromEntries(Object.entries(EV).flatMap(([k, v]) => [["ev-" + k, Math.max(0, v - i)], [`ev-${k}-d`, Math.ceil(v / 2)]])) });
 const NAMES = ["小企鵝", "阿哲", "小美", "電影兔", "大頭", "", "夜貓子看片", "", "蘇菲的電影票", "阿凱"], COLORS = ["orange", "blue", "purple", "teal", "red", "blue", "green", "blue", "pink", "blue"], PLATS = ["ios", "android", "apple", "google", "other"];
-export function adminDemo(films = ["沙丘：第三部", "復仇者聯盟：末日", "魔法壞女巫：第二部", "名偵探柯南：高速公路的墮天使"], over = false) {
+/** 特別場回報的示範：從場次表（showtimes.json 的格式）挑三部，場次是真的、回報是假的。依序：兩種說法、一樣多票、不是特別場 */
+export function showsDemo(data, names = {}) {
+  const key = (t) => t.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""), flat = (l) => { const x = l.replace(/\s+/g, "").toUpperCase(); return x === "一般場" ? "" : x; }, d = new Date(Date.now() + 32 * H).toISOString().slice(0, 10), pend = [], on = [], used = new Set();
+  const say = [{ e: [{ poster: 2, gift: 1 }, { poster: 2 }, { poster: 1 }], x: ["影城粉專說這幾場會送海報"], n: 3 }, { e: [{ "t:映後座談場": 1, special: 1 }], x: [], n: 1 }, { e: [{ no: 1 }, { no: 1 }], x: ["官網這兩場沒有寫特別場"], n: 2 }];
+  for (const [c, v] of Object.entries(data.cinemas)) for (const m of (v.schedules || {})[d] || []) for (const r of m.versions) {
+    const s = say[pend.length ? new Set(pend.map((x) => x.k)).size : 0], k = key(m.title), ts = r.times.filter((t) => t > "05:00");
+    const one = (t) => ({ c, d, t, k, l: flat(r.label), title: m.title, cn: names[c] || c });
+    if (used.has(c) || used.has(k) || /場|[(（]/.test(r.label + m.title)) continue;
+    if (!s) { if (on.length < 2 && ts.length > 1) { used.add(c).add(k); on.push({ ...one(ts[0]), e: "cheer" }, { ...one(ts[1]), e: "cheer" }); } continue; }
+    if (ts.length < s.n) continue;
+    used.add(c).add(k);
+    for (let i = 0; i < s.n; i++) { const e = s.e[i]; pend.push({ ...one(ts[i]), e, n: Object.values(e).reduce((a, b) => a + b, 0), x: i ? [] : s.x }); }
+  }
+  return { pend, on };
+}
+export function adminDemo(films = ["沙丘：第三部", "復仇者聯盟：末日", "魔法壞女巫：第二部", "名偵探柯南：高速公路的墮天使"], over = false, shows = { pend: [], on: [] }) {
   const days = Array.from({ length: 14 }, (_, i) => ({ day: day(i), devices: 305 - i * 6, accounts: 96 - i * 2, n: N(i) }));
   const top = (l) => l.map((x, i) => ({ id: x, label: x, n: 41 - i }));
   const accounts = Array.from({ length: 60 }, (_, i) => { const k = i % 10, name = NAMES[k] && NAMES[k] + (i >= 10 ? Math.floor(i / 10) : ""), ds = Array.from({ length: [3, 1, 2, 1, 0, 1, 2, 0, 1, 0][k] }, (_, j) => ({ at: now - i * 19 * H - j * 3 * DAY, ...(j === 1 ? { qr: 1 } : {}) })), dv = Array.from({ length: [2, 1, 0, 1, 0, 0, 1, 0, 1, 0][k] }, (_, j) => ({ plat: PLATS[(i + j * 2) % 5], favs: 3 + i, kinds: ["open", "pre", "reply", "news"].slice(j), at: now - i * 7 * H }));
@@ -40,7 +55,9 @@ export function adminDemo(films = ["沙丘：第三部", "復仇者聯盟：末�
     if (path === "usage") return q.detail ? { ok: true, detail: { accounts, subs, sessions: [] } } : q.more ? { ok: true, more: more[q.more] } : q.days ? { ok: true, today: usage.today, days } : usage;
     if (path === "admin" && q.op === "genres") return { ok: true, result: { list: genres } };
     if (path === "admin" && /^genre-(apply|clear)$/.test(q.op)) { const i = genres.findIndex((x) => x.m === q.m); if (i >= 0) genres.splice(i, 1); return { ok: true, result: { ok: true } }; }
-    if (path === "admin") return { ok: true, result: q.op === "stats-more" ? { more: stats } : { ok: true, flagged: {}, recent: [], list: [], pend: q.op === "shows" ? [{ t: "甲" }, { t: "乙" }, { t: "丙" }] : [], on: [], stats: { movies: 812, votes: 4120, noteMovies: 301, notes: 1290, hosts: { [day(0)]: [1840, 2310] } } } };
+    if (path === "admin" && q.op === "shows") return { ok: true, result: { pend: shows.pend, on: shows.on } };
+    if (path === "admin" && /^show-(set|drop)$/.test(q.op)) { const id = (x) => [x.c, x.d, x.t, x.k, x.l].join("|"), ids = q.s.map(id), out = (x) => ids.indexOf(id(x)) < 0; shows.pend = shows.pend.filter(out); if (q.op === "show-set") shows.on = [...shows.on.filter(out), ...(q.e ? q.s.map((x) => ({ ...x, e: q.e })) : [])]; return { ok: true, result: { ok: true, n: ids.length } }; }
+    if (path === "admin") return { ok: true, result: q.op === "stats-more" ? { more: stats } : { ok: true, flagged: {}, recent: [], list: [], stats: { movies: 812, votes: 4120, noteMovies: 301, notes: 1290, hosts: { [day(0)]: [1840, 2310] } } } };
     if (path === "users") {
       const a = accounts.find((x) => x.name && x.name === q.name);
       if (a && q.op === "hide") a.hidden = !!q.on; if (a && q.op === "clear") delete a.reports; if (a && q.op === "rename") a.name = q.to;
