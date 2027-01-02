@@ -32,6 +32,7 @@ import type { FilmIdent } from "./core";
 import { loadMeta, filmIdOf } from "./core";
 import { showNowOf, type ShowNow } from "./core";
 import { showGroups, pendGroups, kindVotes, kindPick, kindWord, showAction, showKey, type ShowGroup, type ShowPend } from "./show-review";
+import { stubFacts, stubHex, stubLeft, type StubRep } from "./stub-review";
 import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
 import { nowLinkQuery, nowLinkRead, nowLinkTitle, NOW_SHOWS_MAX, type NowLink, type NowShow } from "./nowlink";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
@@ -2470,7 +2471,7 @@ class App {
       { id: "notes", icon: "🛡", title: "貼文管理", unit: "則", open: () => { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取貼文…"); } },
       { id: "genres", icon: "🏷", title: "回報審核", unit: "部", open: () => this.grOpen() },
       { id: "shows", icon: "🎬", title: "特別場回報", unit: "場", open: () => this.srOpen() },
-      { id: "stubs", icon: "🎟", title: "票根樣式回報", unit: "則", open: () => this.go(() => this.adminStubView(), "讀取中…") },
+      { id: "stubs", icon: "🎟", title: "票根樣式回報", unit: "則", open: () => this.tkOpen() },
       { id: "uploads", icon: "📷", title: "使用者上傳的照片", unit: "張", open: () => this.go(() => this.adminUploadsView(), "讀取中…") },
       { id: "lists", icon: "🔖", title: "被檢舉的片單", unit: "份", open: () => this.go(() => this.adminListsView(), "讀取中…") },
       { id: "same", icon: "🧾", title: "確認電影", unit: "件", open: () => this.openAudit() },
@@ -4034,7 +4035,7 @@ class App {
    *  新增管理員通知時（web/push.js、web/social.js 的 adminPush）把它的 tag 加進來 */
   openAdminNote(tag: string): void {
     if (/^admin:upload(-rm|-report)?$/.test(tag)) { this.adminUpKind = ""; this.go(() => this.adminUploadsView(), "讀取中…"); }
-    else if (tag === "admin:stub") this.go(() => this.adminStubView(), "讀取中…");
+    else if (tag === "admin:stub") this.tkOpen();
     else if (tag.startsWith("admin:note:")) { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取貼文…"); }
     else if (tag === "admin:user") this.openAccounts("rep");
     else if (tag === "admin:live") this.openLive();
@@ -14194,30 +14195,95 @@ class App {
       </Page>
     );
   }
-  /** 管理員專區：票根樣式回報。照片只在這裡看得到；「處理好了」會把照片從 ImgBB 刪掉 */
+  tkQ: StubRep[] | null = null; // 票根樣式回報：還沒審的（第一則就是畫面上這一則；跳過的排到最後）
+  tkWait: StubRep[] = []; // 等著畫的
+  tkOld: StubRep[] = []; // 處理過的
+  tkAsk = 0; // 正在問「不用改？」「畫好了？」的那一則
+  tkBusy = false;
+  tkOpen(): void { this.tkQ = null; this.tkAsk = 0; this.go(() => this.adminStubView(), "讀取中…"); }
+  async tkSet(x: StubRep, to: 1 | 2, say: string): Promise<void> {
+    if (this.tkBusy) return;
+    this.tkBusy = true;
+    try {
+      await social("stub-done", { id: x.id, to });
+      this.adminTodo = null;
+      this.tkQ = (this.tkQ || []).filter((y) => y.id !== x.id); this.tkWait = this.tkWait.filter((y) => y.id !== x.id);
+      if (to === 2) this.tkWait = [{ ...x, done: 2 }, ...this.tkWait]; else this.tkOld = [{ ...x, done: 1, url: "" }, ...this.tkOld];
+      this.toTop = true;
+      await this.ui.toast(say);
+    } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    finally { this.tkBusy = false; }
+  }
+  /** 這間影城現在的紀念票長什麼樣（用一場示範的場次畫） */
+  tkNow(cinema: string): Promise<string> {
+    const sheet = ShareSheet as any, d = todayTPE();
+    const sp: StubSpec = { ...stubStyleOf(cinema), bare: true, title: "沙丘：第三部", en: "Dune: Part Three", ver: "數位", rating: "輔12級", date: d.replace(/-/g, "/"), wd: "日一二三四五六"[new Date(d + "T00:00:00Z").getUTCDay()], time: "19:30", place: cinemaLabel(cinema), hall: "7廳", row: "F", no: "12" };
+    return sheet.stubImage ? Promise.race([sheet.stubImage(sp).catch(() => ""), sleep(9000).then(() => "")]) : Promise.resolve("");
+  }
+  /** 管理員：審核票根樣式回報，一次一則：實體票跟片刻現在的紀念票並排，再決定要不要畫（使用者要的，2027-01-02）。照片只有管理員看得到 */
   async adminStubView(): Promise<string> {
-    const r = await social<{ list: { id: number; cinema: string; paper: string; dir: string; color: string; year: number; note: string; url: string; at: number; done: number; name: string }[] }>("stub-list", {});
-    const nameOf = (list: [string, string][], id: string) => (list.find((x) => x[0] === id) || ["", id])[1];
+    let failed = "";
+    if (!this.tkQ) try {
+      const l = (await social<{ list: StubRep[] }>("stub-list", {})).list;
+      this.tkQ = l.filter((x) => !x.done).sort((a, b) => a.at - b.at); this.tkWait = l.filter((x) => x.done === 2); this.tkOld = l.filter((x) => x.done === 1); // 早的先審：照片滿 30 天會刪
+    } catch (e) { failed = String((e as Error)?.message || e); }
+    const q = this.tkQ || [], x = q[0];
+    const page = (body: string, right?: string) => <Page title="票根樣式回報" subtitle={x ? `還有 ${q.length} 則` : "管理員專區"} noTabs={!!x} right={right} onBack={() => { this.tkAsk = 0; this.back(); }}>{body}</Page>;
+    if (failed) return page(<><Note kind="warn" text={failed} /><Button label="再試一次" onTap={() => undefined} /></>);
+    const more = this.tkWait.length || this.tkOld.length ? <Section>
+      {this.tkWait.length ? <Item title="等著畫的" right={`${this.tkWait.length} 則`} onTap={() => { this.tkAsk = 0; this.go(() => this.adminStubWaitView()); }} /> : null}
+      {this.tkOld.length ? <Item title="處理過的" right={`${this.tkOld.length} 則`} onTap={() => { this.tkAsk = 0; this.go(() => this.adminStubOldView()); }} /> : null}
+    </Section> : "";
+    if (!x) return page(<>{await this.noneCard({ t: "都處理完了", x: "有新的回報會列在這裡。", fan: false })}{more}</>);
+    const own = stubHasOwn(x.cinema), now = await this.tkNow(x.cinema), hex = stubHex(x), same = this.tkWait.some((y) => y.cinema === x.cinema);
+    const pics = [now, x.url].filter(Boolean), pic = (head: string, src: string, alt: string, none: string) => <div class="gr-c tk-c"><span>{head}</span>{src ? <button aria-label={`放大${alt}`} onTap={() => this.go(() => this.photoView(pics, pics.indexOf(src), true))}><img src={src} alt={alt} /></button> : <i class="gr-nopic">{none}</i>}</div>;
+    return page(
+      <>
+        <Section>
+          <div class="gr-same"><div><b>{esc(cinemaLabel(x.cinema))}</b><small class={own ? "ok" : "no"}>{own ? "✓ 有專屬款" : "還沒有專屬款，用通用款"}</small>{same ? <small>這間已經在「等著畫的」裡面</small> : null}</div></div>
+          <div class="gr-two">{pic("現在", now, "片刻的紀念票", "畫不出來")}<i aria-hidden="true">→</i>{pic("回報", x.url, "回報的實體票", "沒有附照片")}</div>
+          <div class="gr-same"><div>
+            <b>{hex ? <i class="stub-dot tk-dot" style={`background:${hex}`} aria-hidden="true"></i> : null}{esc(stubFacts(x))}</b>
+            {x.note ? <small class="sv-say">{esc(`「${x.note}」`)}</small> : null}
+            <small>{esc(`${x.name || "沒有暱稱的人"}・${agoLabel(x.at)}${x.url ? `・照片剩 ${stubLeft(x, Date.now())} 天` : ""}`)}</small>
+          </div></div>
+        </Section>
+        {more}
+        <div class="rp-foot pk-foot pk-2 gr-foot">
+          <Button kind="secondary" label="不用改" onTap={() => { this.tkAsk = x.id; }} />
+          <Button label={own ? "要改這一款" : "要畫專屬款"} onTap={() => this.tkSet(x, 2, "放進「等著畫的」了")} />
+        </div>
+        {this.tkAsk === x.id ? this.askDlg({ title: "不用改這間的紀念票？", text: x.url ? "這則回報會標成處理過，附的照片會刪掉，不能復原。" : "這則回報會標成處理過。", ok: "不用改", onCancel: () => { this.tkAsk = 0; }, onOk: () => { this.tkAsk = 0; return this.tkSet(x, 1, "處理好了"); } }) : null}
+      </>, q.length > 1 ? <button class="bar-save" onTap={() => { if (!this.tkBusy) { this.tkQ = [...q.slice(1), x]; this.toTop = true; } }}>跳過</button> : undefined);
+  }
+  /** 等著畫的：照片留著給人照著畫，畫好才刪 */
+  adminStubWaitView(): string {
+    const ask = this.tkWait.find((x) => x.id === this.tkAsk);
     return (
-      <Page title="票根樣式回報" subtitle="管理員專區" onBack={() => this.back()}>
-        <Section title={`最近 ${r.list.length} 則`} hint="照片只有管理員看得到。處理好了：標成已處理，附的照片從 ImgBB 刪掉；沒處理的照片滿 30 天也會自動刪。新款式要另外畫（src/stub.ts、web/stub.ts）。">
-          {r.list.length ? r.list.map((x) => (
+      <Page title="等著畫的" subtitle="票根樣式回報" onBack={() => { this.tkAsk = 0; this.back(); }}>
+        <Section hint={this.tkWait.length ? "照片滿 30 天會自動刪，要留著照著畫的請先存下來。" : undefined}>
+          {this.tkWait.length ? this.tkWait.map((x) => (
             <div class="item up-row">
               {x.url ? <img class="up-th" src={x.url} alt="" loading="lazy" /> : null}
               <div class="up-tx">
-                <b>{esc(x.cinema)}{x.done ? null : <em class="up-rep">待處理</em>}</b>
-                <span><i class="stub-dot" style={`display:inline-block;vertical-align:-2px;background:${/^#[0-9A-Fa-f]{6}$/.test(x.color) ? x.color : "transparent"}`} aria-hidden="true"></i>{esc([nameOf(STUB_PAPER, x.paper), nameOf(STUB_DIR, x.dir), nameOf(STUB_COLORS, x.color), x.year ? `${x.year} 年` : "", x.note].filter(Boolean).join("・"))}</span>
-                <span>{esc(`${x.name || "（沒有暱稱）"}・${agoLabel(x.at)}${x.done ? "・已處理" : ""}`)}</span>
+                <b>{esc(cinemaLabel(x.cinema))}</b>
+                <span>{esc(stubFacts(x))}</span>
+                {x.note ? <span>{esc(`「${x.note}」`)}</span> : null}
+                <span>{x.url ? `照片剩 ${stubLeft(x, Date.now())} 天` : "沒有照片"}</span>
                 <span class="up-act">
-                  {x.url ? <button type="button" onTap={() => Safari.open(x.url)}>看大圖</button> : null}
-                  {x.done ? null : <button type="button" onTap={async () => { try { await social("stub-done", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成處理好了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>處理好了</button>}
+                  {x.url ? <button type="button" onTap={() => this.go(() => this.photoView([x.url], 0, true))}>看大圖</button> : null}
+                  <button type="button" onTap={() => { this.tkAsk = x.id; }}>畫好了</button>
                 </span>
               </div>
             </div>
-          )).join("") : <Note text="還沒有人回報。" />}
+          )).join("") : <Note text="目前沒有等著畫的。" />}
         </Section>
+        {ask ? this.askDlg({ title: "這間畫好了嗎？", text: ask.url ? "附的照片會刪掉，不能復原。" : "這則回報會標成處理過。", ok: "畫好了", onCancel: () => { this.tkAsk = 0; }, onOk: () => { this.tkAsk = 0; return this.tkSet(ask, 1, "處理好了"); } }) : null}
       </Page>
     );
+  }
+  adminStubOldView(): string {
+    return <Page title="處理過的" subtitle="票根樣式回報" onBack={() => this.back()}><Section>{this.tkOld.map((x) => <Item title={cinemaLabel(x.cinema)} subtitle={[stubFacts(x), x.note ? `「${x.note}」` : "", agoLabel(x.at)].filter(Boolean).join("\n")} />).join("")}</Section></Page>;
   }
 
   // ── 依電影找 ──

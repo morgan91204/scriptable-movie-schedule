@@ -2576,17 +2576,18 @@ export async function social(hub, path, b, ip = "") {
     return json({ ok: true });
   }
   if (op === "stub-list" || op === "stub-done") {
-    // 管理員：票根樣式回報。「處理好了」= 標成已處理，附的照片從 ImgBB 刪掉
+    // 管理員：票根樣式回報。done：0 還沒審、1 處理完（附的照片從 ImgBB 刪掉）、2 等著畫（照片留著，滿 30 天照樣刪）
     if (!isAdmin) return json({ error: "forbidden" }, 403);
     if (op === "stub-done") {
-      sql.exec("UPDATE stub_reports SET done = 1 WHERE id = ?", Number(b.id) || 0);
+      if (b.to !== undefined && b.to !== 1 && b.to !== 2) return json({ error: "bad request" }, 400);
+      sql.exec("UPDATE stub_reports SET done = ? WHERE id = ? AND done != 1", b.to || 1, Number(b.id) || 0); // 處理完的照片已經刪了，不能再放回去等著畫
       await stubSweep(hub, sql).catch(() => 0);
       return json({ ok: true });
     }
     const open = one(sql, "SELECT COUNT(*) AS c FROM stub_reports WHERE done = 0").c;
     if (b.count) return json({ ok: true, open });
     await stubSweep(hub, sql).catch(() => 0);
-    return json({ ok: true, open, list: all(sql, "SELECT r.id, r.cinema, r.paper, r.dir, r.color, r.year, r.note, r.url, r.at, r.done, COALESCE(s.name, '') AS name FROM stub_reports r LEFT JOIN users s ON s.uid = r.uid ORDER BY r.done, r.id DESC LIMIT 60") });
+    return json({ ok: true, open, list: all(sql, "SELECT r.id, r.cinema, r.paper, r.dir, r.color, r.year, r.note, r.url, r.at, r.done, COALESCE(s.name, '') AS name FROM stub_reports r LEFT JOIN users s ON s.uid = r.uid ORDER BY CASE r.done WHEN 1 THEN 1 ELSE 0 END, r.id DESC LIMIT 120") });
   }
   if (op === "gift-shared") {
     // 記錄特典：這部片大家分享的照片（新的在前，最多 12 張），顯示上傳的人的暱稱（不公開帳號寫「片友」）；他把這部片設成只有自己看得到的不列（upOpen）；own = 自己上傳過的這部片照片有沒有分享

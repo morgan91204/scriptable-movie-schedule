@@ -313,6 +313,7 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .gr-c{flex:1 1 0;min-width:0;max-width:200px}
 .gr-c span,.gr-c small{display:block;font-size:var(--t-sub2);color:var(--fg2)}.gr-c b{display:block;font-size:var(--t-sub);font-weight:600}
 .gr-c img,.gr-nopic{display:flex;align-items:center;justify-content:center;width:96px;height:144px;margin:var(--gap-xs) 0 var(--gap-s);border-radius:var(--r-md);object-fit:cover;background:var(--chip);color:var(--fg2);font-size:var(--t-cap);font-style:normal}
+.tk-c button{display:block;max-width:100%;margin-top:var(--gap-xs)}.tk-c img{display:block;width:auto;height:auto;max-width:100%;max-height:240px;margin:0;border-radius:var(--r-sm);object-fit:contain;background:none}.tk-dot{display:inline-block;vertical-align:-2px}.gr-same small.ok{color:var(--green-t)}.gr-same small.no{color:var(--orange-t)}
 .gr-seg{margin-top:var(--gap-m)}.gr-seg .seg{margin:0}
 .gr-chips{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:var(--inset)}
 .sv-v{padding:var(--gap-note) var(--inset);border-bottom:1px solid var(--line)}.sv-v:last-child{border-bottom:0}.sv-v>span{display:block;margin-bottom:var(--gap-s);font-size:var(--t-sub2);color:var(--fg2)}.sv-v .gr-chips{padding:0}.gr-same small.sv-say{margin-top:var(--gap-xs);color:var(--fg);overflow-wrap:anywhere}
