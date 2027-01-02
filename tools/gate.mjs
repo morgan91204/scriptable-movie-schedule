@@ -4,10 +4,10 @@
 import { spawn } from "node:child_process";
 import os from "node:os";
 const TESTS = `abuse admin-notes at-title audit badge base-poster body-cap box-facets box-release catchup deck ev-push fav-id fav-name fav-same fb-limit fcm feed
-  fest-abroad fest-log fest-poster film-catch find-film flow-alert headers ids invite late late-data listing lists live-auto mac-alert meet mono month
-  news official only-at people people-push pick pick-now play-tracks privacy qr-login quick quick-fav quick-run ratings read-retry report-review rerun
-  same-film schema search-alts short-lines show-ev show-review soon-day spare streams stub-review sync-join this-year tmdb-fresh trailer tv tv-app
-  upcoming-src upload-admin usage week-rail wipe-push wmw-year`.split(/\s+/);
+  fest-abroad fest-log fest-poster film-catch find-film flow-alert headers ids invite late late-data lbx-lists lbx-match listing lists live-auto
+  mac-alert meet mono month news official only-at people people-push pick pick-now play-tracks privacy qr-login quick quick-fav quick-run ratings
+  read-retry report-review rerun same-film schema search-alts short-lines show-ev show-review soon-day spare streams stub-review sync-join this-year
+  tmdb-fresh trailer tv tv-app upcoming-src upload-admin usage week-rail wipe-push wmw-year`.split(/\s+/);
 
 const run = (t) => new Promise((done) => {
   const p = spawn(process.execPath, [`test/${t}.mjs`], { cwd: new URL("..", import.meta.url).pathname, timeout: 60e3 });
